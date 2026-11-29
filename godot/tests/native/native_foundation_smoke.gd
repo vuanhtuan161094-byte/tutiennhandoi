@@ -2,6 +2,7 @@ extends SceneTree
 const RNG = preload("res://scripts/native/native_rng.gd")
 const Rules = preload("res://scripts/native/native_combat_rules.gd")
 const World = preload("res://scripts/native/native_world_state.gd")
+const Spawn = preload("res://scripts/native/native_spawn_service.gd")
 const Save = preload("res://scripts/native/native_candidate_save.gd")
 var failures: int = 0
 func check(value: bool, label: String) -> void:
@@ -53,6 +54,17 @@ func _run() -> void:
 	check(is_equal_approx(w.position.x, World.SAFE.x + 5.0), "20Hz movement")
 	check(w.active_chunks().size() == 9, "chunk bounds")
 	check(not w.tile_walkable(Vector2i(-1, 0)), "map boundary")
+	var spawn = Spawn.new()
+	spawn.sync(w)
+	check(spawn.actors.size() > 0 and spawn.actors.size() <= 32, "bounded spawn actors")
+	var ids: Array = spawn.actors.keys()
+	if not ids.is_empty():
+		var id: String = ids[0]
+		check(spawn.mark_defeated(id,w.tick_count),"mark defeat fixture")
+		check(not spawn.mark_defeated(id,w.tick_count),"no double defeat")
+		w.tick_count += 1200
+		spawn.step(w)
+		check(spawn.actors[id].alive,"respawn fixture")
 	var path: String = "user://tnd_native_smoke_" + str(Time.get_ticks_usec()) + ".json"
 	check(Save.write_state(w.export_candidate(), path) == OK, "save write")
 	var restored = World.new()

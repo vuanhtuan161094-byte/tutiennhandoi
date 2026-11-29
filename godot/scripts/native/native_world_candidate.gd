@@ -2,6 +2,8 @@ extends Node2D
 ## W1 movement candidate: streamed debug chunks, existing animation, no fake combat.
 const World = preload("res://scripts/native/native_world_state.gd")
 const Save = preload("res://scripts/native/native_candidate_save.gd")
+const Spawn = preload("res://scripts/native/native_spawn_service.gd")
+const Resolver = preload("res://scripts/combat/combat_asset_resolver.gd")
 const Chunk = preload("res://scripts/native/native_chunk_view.gd")
 const IDLE = "res://art/approved/character/animation_v2/presets/character_idle_01.tres"
 const HERO = "res://art/approved/character/animation_v2/stills/character_idle_01.webp"
@@ -11,8 +13,10 @@ var camera: Camera2D
 var hero: Sprite2D
 var idle: AnimatedSprite2D
 var chunks: Dictionary = {}
+var spawn = Spawn.new()
+var monster_views: Dictionary = {}
 var status: Label
-var message: String = "W1 candidate — chưa có chiến đấu"
+var message: String = "W1 candidate — quái AI, chưa có sát thương"
 var zoom_level: float = 1.0
 var chunk_anchor := Vector2i(-999, -999)
 
@@ -71,6 +75,7 @@ func _ready() -> void:
 	load_button.text = "Tải thử"
 	load_button.pressed.connect(_load)
 	controls.add_child(load_button)
+	spawn.sync(world)
 	_update_view(0.0)
 
 func _restart_idle() -> void:
@@ -82,7 +87,12 @@ func _save() -> void:
 	message = "Đã lưu candidate" if result == OK else "Lỗi lưu: %s" % result
 
 func _load() -> void:
-	message = "Đã tải candidate" if world.restore_candidate(Save.read_state()) else "Không có save candidate hợp lệ"
+	if world.restore_candidate(Save.read_state()):
+		spawn = Spawn.new()
+		spawn.sync(world)
+		message = "Đã tải candidate vị trí"
+	else:
+		message = "Không có save candidate hợp lệ"
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed:
@@ -102,6 +112,7 @@ func _process(delta: float) -> void:
 		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
 	while accumulator >= World.TICK:
 		world.step(input)
+		spawn.step(world)
 		accumulator -= World.TICK
 	_update_view(accumulator / World.TICK)
 
@@ -116,7 +127,8 @@ func _update_view(alpha: float) -> void:
 	if key != chunk_anchor:
 		chunk_anchor = key
 		_sync_chunks()
-	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk active | 20 Hz\nWASD / click · cuộn để zoom\n%s" % [world.position.x, world.position.y, chunks.size(), message]
+	_sync_monster_views()
+	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk | %d quái | 20 Hz\nWASD / click · cuộn để zoom\n%s" % [world.position.x, world.position.y, chunks.size(), spawn.actors.size(), message]
 
 func _sync_chunks() -> void:
 	var wanted: Array[Vector2i] = world.active_chunks(1)
@@ -134,3 +146,33 @@ func _sync_chunks() -> void:
 		chunk.configure(key, world)
 		add_child(chunk)
 		chunks[key] = chunk
+
+func _sync_monster_views() -> void:
+	for id in monster_views.keys():
+		if not spawn.actors.has(id):
+			var old: Node = monster_views[id]
+			remove_child(old)
+			old.queue_free()
+			monster_views.erase(id)
+	for id in spawn.actors:
+		var actor: Dictionary = spawn.actors[id]
+		if not monster_views.has(id):
+			var root := Node2D.new()
+			root.z_index = 2
+			var texture: Texture2D = Resolver.texture_for_path(str(Resolver.enemy(actor.archetype).get("spritePath","")))
+			if texture != null:
+				var sprite := Sprite2D.new()
+				sprite.texture = texture
+				sprite.scale = Vector2.ONE * (70.0/maxf(1.0,texture.get_height()))
+				sprite.offset = Vector2(0,-texture.get_height()*0.5)
+				root.add_child(sprite)
+			var label := Label.new()
+			label.text = str(actor.name) if texture != null else "◇ " + str(actor.name) + " [debug]"
+			label.position = Vector2(-55,-76 if texture != null else -18)
+			label.add_theme_font_size_override("font_size",12)
+			root.add_child(label)
+			add_child(root)
+			monster_views[id] = root
+		var view: Node2D = monster_views[id]
+		view.position = project_tile(actor.position)
+		view.visible = bool(actor.alive)

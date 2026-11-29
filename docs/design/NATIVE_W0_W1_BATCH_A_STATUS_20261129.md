@@ -16,3 +16,6 @@ Baseline b164907768490c4647344de7ef2f7a2a7c2b4866. Direct ChatGPT; no Codex, no 
 
 ## Batch A2 continuation
 Implemented chunk view node lifecycle (up to 9 visible logical terrain chunks, cached debug geometry), axis collision sliding, reused existing approved idle SpriteFrames with still fallback, and seven additional pure combat rule ports with JS oracle fixture cases. Native scene remains explicit; no canonical combat settlement, no full combat parity, no external asset transfer. Engine unavailable; all Godot validation NOT RUN. Terrain is still debug art, directional locomotion and pathfinding pending.
+
+## Batch A3 continuation
+Native spatial spawn service: six canonical archetype IDs/names from dist/content/endless-hunt.js; deterministic chunk-local spawn IDs, at most 32 active records, passive/territorial/aggressive movement, leash/return, safe-zone avoidance and 10/30/60s respawn timers (defeat is fixture-only, not live combat). Existing approved enemy texture resolver when present; explicit debug labels when missing. Spawn placement, grade distribution, ranges and speeds are reversible candidate values, not approved balance. No damage, HP, loot, real combat settlement or persistence of spawn state yet. No runtime proof; static candidate only.

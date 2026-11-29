@@ -195,3 +195,6 @@ Static implementation SHA `39da7f2fb972c7feb15cb3dc548769ab9fb37ff3`: native RNG
 
 ## Batch A2 continuation — 2026-11-29
 W1 candidate now creates/removes chunk nodes on chunk boundary, uses existing idle SpriteFrames when available, and extends W0 pure combat rules/oracle tests (five-stat scaling, cooldown, control contest/duration, crit, element damage/counter). No default-route or legacy gameplay change; no native validation or full combat parity claim. See native batch status. Continue real canonical combat port and asset integration.
+
+## Batch A3 continuation — 2026-11-29
+Added native spawn service and scene integration: canonical six archetype IDs, deterministic chunk spawn records, bounded actor count, AI chase/return/safe-area behavior, fixture-only respawn timer, existing asset resolver/debug fallback. No live combat or reward cutover. Native tests NOT RUN; current legacy route unchanged.
