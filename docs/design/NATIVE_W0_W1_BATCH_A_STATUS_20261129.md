@@ -13,3 +13,6 @@ Baseline b164907768490c4647344de7ef2f7a2a7c2b4866. Direct ChatGPT; no Codex, no 
 - Runtime NOT RUN: current environment has no Godot executable and cannot clone GitHub directly. No Windows export, FPS proof, native parser proof or visual approval.
 - W0 incomplete: full dependency inventory, legacy save mapping, actual JS oracle and native smoke execution, 8-Dao executor port and parity.
 - W1 incomplete: real chunk resource streaming, art/map integration, 6 enemy archetypes, AI/pathfinding, 4 companions, real combat/rewards/safe return and canonical save; 32/80 stress. Do not release/replace default scene. Continue actual ports from combat-m1-base, kernel and session settlement with parity tests; never invent damage/reward formulas.
+
+## Batch A2 continuation
+Implemented chunk view node lifecycle (up to 9 visible logical terrain chunks, cached debug geometry), axis collision sliding, reused existing approved idle SpriteFrames with still fallback, and seven additional pure combat rule ports with JS oracle fixture cases. Native scene remains explicit; no canonical combat settlement, no full combat parity, no external asset transfer. Engine unavailable; all Godot validation NOT RUN. Terrain is still debug art, directional locomotion and pathfinding pending.

@@ -1,16 +1,20 @@
 extends Node2D
-## Explicit W1 movement candidate: debug terrain, reused approved still, no fake combat.
+## W1 movement candidate: streamed debug chunks, existing animation, no fake combat.
 const World = preload("res://scripts/native/native_world_state.gd")
 const Save = preload("res://scripts/native/native_candidate_save.gd")
+const Chunk = preload("res://scripts/native/native_chunk_view.gd")
+const IDLE = "res://art/approved/character/animation_v2/presets/character_idle_01.tres"
 const HERO = "res://art/approved/character/animation_v2/stills/character_idle_01.webp"
 var world = World.new()
 var accumulator: float = 0.0
 var camera: Camera2D
 var hero: Sprite2D
+var idle: AnimatedSprite2D
+var chunks: Dictionary = {}
 var status: Label
 var message: String = "W1 candidate — chưa có chiến đấu"
 var zoom_level: float = 1.0
-var terrain_anchor := Vector2i(-999, -999)
+var chunk_anchor := Vector2i(-999, -999)
 
 func project_tile(p: Vector2) -> Vector2:
 	return Vector2((p.x - p.y) * 32.0, (p.x + p.y) * 16.0)
@@ -33,6 +37,21 @@ func _ready() -> void:
 			hero.offset = Vector2(0.0, -hero.texture.get_height() * 0.5)
 	hero.z_index = 2
 	add_child(hero)
+	if ResourceLoader.exists(IDLE):
+		var frames := load(IDLE) as SpriteFrames
+		if frames != null and frames.has_animation(&"character_idle_01") and frames.get_frame_count(&"character_idle_01") > 0:
+			var texture := frames.get_frame_texture(&"character_idle_01", 0)
+			if texture != null:
+				idle = AnimatedSprite2D.new()
+				idle.sprite_frames = frames
+				idle.centered = false
+				idle.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
+				idle.scale = Vector2.ONE * (100.0 / maxf(1.0, texture.get_height()))
+				idle.z_index = 2
+				add_child(idle)
+				hero.visible = false
+				idle.animation_finished.connect(_restart_idle)
+				idle.play(&"character_idle_01")
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var bar := PanelContainer.new()
@@ -54,6 +73,10 @@ func _ready() -> void:
 	controls.add_child(load_button)
 	_update_view(0.0)
 
+func _restart_idle() -> void:
+	if is_instance_valid(idle):
+		idle.play(&"character_idle_01")
+
 func _save() -> void:
 	var result: Error = Save.write_state(world.export_candidate())
 	message = "Đã lưu candidate" if result == OK else "Lỗi lưu: %s" % result
@@ -70,7 +93,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			zoom_level = maxf(0.7, zoom_level - 0.1)
 	elif event is InputEventScreenTouch and event.pressed:
-		world.set_destination(unproject_tile(get_global_mouse_position()))
+		world.set_destination(unproject_tile(get_global_transform_with_canvas().affine_inverse() * event.position))
 
 func _process(delta: float) -> void:
 	accumulator += minf(delta, 0.25)
@@ -87,23 +110,27 @@ func _update_view(alpha: float) -> void:
 	hero.position = project_tile(p)
 	camera.position = hero.position
 	camera.zoom = Vector2.ONE * zoom_level
-	var tile := Vector2i(world.position.floor())
-	if tile != terrain_anchor:
-		terrain_anchor = tile
-		queue_redraw()
-	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk active | 20 Hz\nWASD / click · cuộn để zoom\n%s" % [world.position.x, world.position.y, world.active_chunks().size(), message]
+	if is_instance_valid(idle):
+		idle.position = hero.position
+	var key := Vector2i((world.position / float(World.CHUNK_SIZE)).floor())
+	if key != chunk_anchor:
+		chunk_anchor = key
+		_sync_chunks()
+	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk active | 20 Hz\nWASD / click · cuộn để zoom\n%s" % [world.position.x, world.position.y, chunks.size(), message]
 
-func _draw() -> void:
-	# Explicit debug surface, bounded to the visible neighborhood.
-	var origin := Vector2i(world.position.floor())
-	for y in range(maxi(0, origin.y - 42), mini(World.MAP_SIZE, origin.y + 43)):
-		for x in range(maxi(0, origin.x - 42), mini(World.MAP_SIZE, origin.x + 43)):
-			var t := Vector2i(x, y)
-			var c := project_tile(Vector2(t))
-			var points := PackedVector2Array([c, c + Vector2(32, 16), c + Vector2(0, 32), c + Vector2(-32, 16)])
-			var color := Color("#345945") if world.tile_walkable(t) else Color("#26372f")
-			if absi(x - 256) < 4 or absi(y - 256) < 4:
-				color = Color("#7a6a4e")
-			draw_colored_polygon(points, color)
-			draw_polyline(PackedVector2Array([points[0], points[1], points[2], points[3], points[0]]), Color(0, 0, 0, 0.10), 1.0)
-	draw_circle(project_tile(World.SAFE), 12.0, Color("#f3d18c"))
+func _sync_chunks() -> void:
+	var wanted: Array[Vector2i] = world.active_chunks(1)
+	for key in chunks.keys():
+		if not wanted.has(key):
+			var old: Node = chunks[key]
+			remove_child(old)
+			old.queue_free()
+			chunks.erase(key)
+	for key in wanted:
+		if chunks.has(key):
+			continue
+		var chunk = Chunk.new()
+		chunk.z_index = -1
+		chunk.configure(key, world)
+		add_child(chunk)
+		chunks[key] = chunk

@@ -36,6 +36,14 @@ func step(direction: Vector2 = Vector2.ZERO) -> void:
 	var candidate: Vector2 = position + motion
 	if tile_walkable(Vector2i(candidate.floor())):
 		position = candidate
+	else:
+		# Axis slide keeps keyboard movement responsive at terrain corners.
+		var horizontal := Vector2(candidate.x, position.y)
+		var vertical := Vector2(position.x, candidate.y)
+		if tile_walkable(Vector2i(horizontal.floor())):
+			position = horizontal
+		elif tile_walkable(Vector2i(vertical.floor())):
+			position = vertical
 	if direction.length_squared() > 0.0:
 		destination = position
 

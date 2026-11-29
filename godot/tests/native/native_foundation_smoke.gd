@@ -18,7 +18,7 @@ func _run() -> void:
 		return
 	for c in fixture.cases:
 		var a: Array = c.args
-		var actual: float = 0.0
+		var actual: Variant = 0.0
 		match c.rule:
 			"rng":
 				var rng = RNG.new(int(a[0]))
@@ -31,8 +31,22 @@ func _run() -> void:
 			"resistance": actual = Rules.element_resistance_multiplier(a[0])
 			"heartcrit": actual = Rules.heart_crit_multiplier(a[0], a[1], a[2], a[3])
 			"hp": actual = Rules.combat_max_hp(a[0])
+			"fiveStat": actual = Rules.five_stat_skill_power(a[0], a[1], a[2])
+			"cooldown": actual = Rules.cooldown_profile(a[0], a[1], a[2], a[3])
+			"control": actual = Rules.control_contest(a[0], a[1], a[2])
+			"duration": actual = Rules.effective_control_duration(a[0], a[1])
+			"crit": actual = Rules.crit_profile(a[0], a[1])
+			"element": actual = Rules.raw_elemental_damage(a[0], a[1], a[2])
+			"counter": actual = Rules.five_element_counter(a[0], a[1])
 			_: check(false, "Unknown oracle rule")
-		check(is_equal_approx(actual, float(c.expected)), "Rule mismatch: " + str(c.rule))
+		if actual is Dictionary and c.expected is Dictionary:
+			check(actual.size() == c.expected.size(), "Rule field count")
+			for key in c.expected:
+				check(actual.has(key) and is_equal_approx(float(actual.get(key,0)),float(c.expected[key])), str(c.rule) + "." + str(key))
+		elif actual is bool:
+			check(actual == c.expected, "Rule mismatch: " + str(c.rule))
+		else:
+			check(is_equal_approx(float(actual), float(c.expected)), "Rule mismatch: " + str(c.rule))
 	var w = World.new()
 	for i in range(20):
 		w.step(Vector2(1, 0))

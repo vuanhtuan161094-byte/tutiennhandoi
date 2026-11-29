@@ -192,3 +192,6 @@ Read the V2.3 amendment at the end of docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_2
 
 ## Batch A W0/W1 native candidate — 2026-11-29
 Static implementation SHA `39da7f2fb972c7feb15cb3dc548769ab9fb37ff3`: native RNG/pure rule ports, JS oracle generator, isolated spatial movement/save candidate scene, existing character still reuse, partial TND/TMB asset inventory. See `docs/design/NATIVE_W0_W1_BATCH_A_STATUS_20261129.md`. W0/W1 remain incomplete; Godot not available in execution environment, all native runtime/parse/parity gates NOT RUN. Default main and legacy JS authority unchanged. No live combat/rewards or canonical save migration yet. Run `tools/native/TEST_NATIVE_W1.cmd` and `tools/native/RUN_NATIVE_W1.cmd` in a Godot-enabled environment; continue native combat/session settlement port with parity, external asset reuse and full spatial integration. Do not mark closed or ship this candidate as final.
+
+## Batch A2 continuation — 2026-11-29
+W1 candidate now creates/removes chunk nodes on chunk boundary, uses existing idle SpriteFrames when available, and extends W0 pure combat rules/oracle tests (five-stat scaling, cooldown, control contest/duration, crit, element damage/counter). No default-route or legacy gameplay change; no native validation or full combat parity claim. See native batch status. Continue real canonical combat port and asset integration.
