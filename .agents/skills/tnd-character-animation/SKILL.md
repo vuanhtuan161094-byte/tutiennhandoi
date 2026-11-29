@@ -5,7 +5,9 @@ description: Process source video and design coherent character motion using the
 
 # tnd-character-animation
 
-Read godot/AGENTS.md section 2.1, docs/tools/VIDEO_TO_GODOT_ANIMATION.md and ART01E record. Home resting and cultivation are presentation-only; Character standing uses its own registry. Use approved adult character source and fixed identity; original source must actually exist before conversion. Reference image-to-video or actual clean frame sequences, never warped pseudo-motion or unapproved rig. Inspect face, anatomy, hands, costume, actual foot placement and loop continuity. Use TAO_ANIMATION_TU_VIDEO.cmd / tools/video_to_godot_animation.py -> stable RGBA canvas -> WebP atlas -> SpriteFrames -> existing registries. No runtime MP4 playback, no baked combat VFX in body. Separate player/weapon/artifact/VFX; reject drift. Approval and Godot runtime proof are separate.
+## Active V2.3 native override (2026-11-29)
+Read docs/operations/agent-final/NATIVE_BATCH_EXECUTION_V2_3.md and the V2.3 amendment in docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_2.md first. This overrides conflicting historical JS-only, portrait, stage-playback and new-art guidance below. Godot Native/GDScript target, JS legacy oracle until verified cutover, direct ChatGPT only, one main writer. All unchanged approved decisions remain binding.
 
-## V2.0 approved product override (2026-11-29)
-Read docs/design/PRODUCT_DESIGN_LOCK_V2_0.md before V2 work. Direct ChatGPT only, no Codex. Landscape Isometric 2.5D, HD Pixel four directions, very large linked maps, multi-monster combat, 24h offline, canonical JS + Godot, Windows/Android/Web targets. Earlier portrait and single-target final-scope rules are V1 history (retain regression proof); 1280x720 is provisional. Detailed mechanics in WORLD_SPATIAL_DETAIL_OPTIONS_V2_1.md are not approved. Preserve eight Dao identity/formulas, saves, no rig, mandatory actual runtime proof and owner approval. No native gameplay rewrite. Platform adapters require actual feasibility proof. No Codex handoff.
+Reuse existing frame sequences/atlases; no new art, rig, video generation or warped poses. Normalize four directions, foot anchor, timings and action IDs; missing action uses recorded existing compatible fallback. Native combat events drive animation, not vice versa.
+
+Retain applicable non-conflicting legacy procedures from Git history and repository contracts; never weaken approval, save or runtime gates.

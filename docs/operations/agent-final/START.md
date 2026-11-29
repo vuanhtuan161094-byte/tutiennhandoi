@@ -1,4 +1,8 @@
 # TND Agent FINAL — start here (2026-11-29)
+
+## Active V2.3 native override (2026-11-29)
+Read docs/operations/agent-final/NATIVE_BATCH_EXECUTION_V2_3.md and the V2.3 amendment in docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_2.md first. This overrides conflicting historical JS-only, portrait, stage-playback and new-art guidance below. Godot Native/GDScript target, JS legacy oracle until verified cutover, direct ChatGPT only, one main writer. All unchanged approved decisions remain binding.
+
 Scope: agent orchestration and production recovery; no permission to reopen locked gameplay.
 1. Verify repository vuanhtuan161094-byte/tutiennhandoi, main, current HEAD and single-writer ownership.
 2. Read root AGENTS, relevant CURRENT_CHECKPOINT sections and docs/DEVELOPMENT_PROTOCOL.md. For Godot, read godot/AGENTS.md. Read AUDIT_AND_ROADMAP.md for the dated plan, not as a substitute for live source.

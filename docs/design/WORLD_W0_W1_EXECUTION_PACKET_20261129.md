@@ -1,4 +1,8 @@
 # W0–W1 EXECUTION PACKET — 2026-11-29
+
+## Active V2.3 native override (2026-11-29)
+Read docs/operations/agent-final/NATIVE_BATCH_EXECUTION_V2_3.md and the V2.3 amendment in docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_2.md first. This overrides conflicting historical JS-only, portrait, stage-playback and new-art guidance below. Godot Native/GDScript target, JS legacy oracle until verified cutover, direct ChatGPT only, one main writer. All unchanged approved decisions remain binding.
+
 Status: READY FOR DIRECT CHATGPT IMPLEMENTATION; W0 preliminary static audit only, W1 not started. Baseline inspected dedaa0845d554fe3353338b8b1fb77dbec389411. No Codex, no merge/force push, single writer main. Read all three approved design locks; parameter JSON is a design fixture, not loaded production config.
 ## W0 — observed source dependencies
 | Source | Static observation | Required work |

@@ -5,7 +5,9 @@ description: Acquire, organize, validate and integrate art/audio with reproducib
 
 # tnd-asset-pipeline
 
-Read assets/_pipeline/ conventions and existing Godot registries/import metadata. Catalog source URL, source hash, rights/provenance, dimensions, role, candidate status and runtime path. Prefer approved art and licensed or owner-authorized sources; record uncertainty and do not import unknown-rights material into production. Preserve master files, stable canvas, foot anchor, alpha and atlas size; lazy load and deduplicate where compatible. Batch process only compatible assets; no destructive cleanup, no fabricated file references. Follow draft -> candidate -> approved -> integrated -> locked. Record missing asset IDs; unblock unrelated work.
+## Active V2.3 native override (2026-11-29)
+Read docs/operations/agent-final/NATIVE_BATCH_EXECUTION_V2_3.md and the V2.3 amendment in docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_2.md first. This overrides conflicting historical JS-only, portrait, stage-playback and new-art guidance below. Godot Native/GDScript target, JS legacy oracle until verified cutover, direct ChatGPT only, one main writer. All unchanged approved decisions remain binding.
 
-## V2.0 approved product override (2026-11-29)
-Read docs/design/PRODUCT_DESIGN_LOCK_V2_0.md before V2 work. Direct ChatGPT only, no Codex. Landscape Isometric 2.5D, HD Pixel four directions, very large linked maps, multi-monster combat, 24h offline, canonical JS + Godot, Windows/Android/Web targets. Earlier portrait and single-target final-scope rules are V1 history (retain regression proof); 1280x720 is provisional. Detailed mechanics in WORLD_SPATIAL_DETAIL_OPTIONS_V2_1.md are not approved. Preserve eight Dao identity/formulas, saves, no rig, mandatory actual runtime proof and owner approval. No native gameplay rewrite. Platform adapters require actual feasibility proof. No Codex handoff.
+Inventory existing TND/TongMonBaDao/Naru/Dacky/ngoalong assets at pinned revisions, prioritize compatible existing sets, reuse/normalize only; no new art. Record source hash, rights, candidate status, frame coverage and fallback; deduplicate and import only needed resources.
+
+Retain applicable non-conflicting legacy procedures from Git history and repository contracts; never weaken approval, save or runtime gates.

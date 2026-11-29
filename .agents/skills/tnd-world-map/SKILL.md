@@ -2,14 +2,12 @@
 name: tnd-world-map
 description: Rebuild stage hunting into spatial map exploration, roaming monsters, auto hunt and persistent world combat while preserving canonical authority.
 ---
-# World map specialist
-Read docs/design/WORLD_MAP_REBUILD_V0_1.md, docs/systems/world-activities/MODULE.md, dist/content/realm-maps.js, relevant actual hunt/bridge/combat code and existing Godot contracts. Separate region/map/terrain/spawn/collision/position from encounter and reward authority. Use stable IDs, deterministic spawning for tests, bounded entity counts and reusable maps. Client movement must not grant rewards or duplicate hits. First build one real playable vertical slice with movement, respawn and one canonical combat path. Measure actual runtime. Treat design numbers as proposals; preserve locked eight Dao and migration-safe legacy floor IDs until approved migration. No second damage engine, no placeholder pretending to be final art, no Codex delegation. For map art use approved or properly sourced assets; inspect camera, navigation, sorting, HUD and touch interaction in real Godot. Do not call static prototype runtime PASS.
 
-## V2.0 approved product override (2026-11-29)
-Read docs/design/PRODUCT_DESIGN_LOCK_V2_0.md before V2 work. Direct ChatGPT only, no Codex. Landscape Isometric 2.5D, HD Pixel four directions, very large linked maps, multi-monster combat, 24h offline, canonical JS + Godot, Windows/Android/Web targets. Earlier portrait and single-target final-scope rules are V1 history (retain regression proof); 1280x720 is provisional. Detailed mechanics in WORLD_SPATIAL_DETAIL_OPTIONS_V2_1.md are not approved. Preserve eight Dao identity/formulas, saves, no rig, mandatory actual runtime proof and owner approval. No native gameplay rewrite. Platform adapters require actual feasibility proof. No Codex handoff.
+# tnd-world-map
 
-## V2.1 owner lock
-Use docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_1.md and PRODUCT_DESIGN_LOCK_V2_0.md as binding authority. 47C multiple simultaneous active companions, both Linh Thu and Tri Ky; counts/type caps pending. Chunk streaming, bounded multi-target combat, role AI, event-based 24h offline with safe return on death, reduced parallel cultivation, compatible save migration and platform-local adapters are approved. V2.2 parameters 61–90 are proposals only. Direct ChatGPT, no Codex, preserve canonical JS and existing eight Dao formulas/identity. No runtime claims without proof.
+## Active V2.3 native override (2026-11-29)
+Read docs/operations/agent-final/NATIVE_BATCH_EXECUTION_V2_3.md and the V2.3 amendment in docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_2.md first. This overrides conflicting historical JS-only, portrait, stage-playback and new-art guidance below. Godot Native/GDScript target, JS legacy oracle until verified cutover, direct ChatGPT only, one main writer. All unchanged approved decisions remain binding.
 
-## V2.2 active execution lock
-Read docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_2.md and WORLD_W0_W1_EXECUTION_PACKET_20261129.md. 90 owner decisions; 512x512 reference map, 32x32 chunks, 32 concurrent enemies, 80 visible actor benchmark, 4 companions, 20Hz simulation/10Hz snapshots, 1280x720, adaptive 30/60 FPS, 75% parallel cultivation, 120s loot, 10/30/60s respawn, Windows first. Preserve JS authority and legacy eight Dao/save regression. No Codex; direct ChatGPT. Start W0/W1, no more blanket decision rounds. Unspecified parameters remain proposals. Runtime and platform feasibility not yet proven; do not report PASS without actual evidence.
+Native world: 512x512 tiles / 32x32 chunks; separate terrain loading from 20Hz authoritative simulation; deterministic spawns, bounded AI, movement, real combat and safe return. Preserve legacy floor IDs for migration. 32 enemies/80 visible actors benchmarks, 4 companions; no fake rewards or static demo as final.
+
+Retain applicable non-conflicting legacy procedures from Git history and repository contracts; never weaken approval, save or runtime gates.
