@@ -1,0 +1,67 @@
+{
+  "schema": "tnd.world.design.v2.2",
+  "status": "owner-approved-design-not-runtime-config",
+  "map": {
+    "referenceTiles": [
+      512,
+      512
+    ],
+    "chunkTiles": [
+      32,
+      32
+    ],
+    "firstTheme": "mountain-village-wilderness",
+    "baseMonsterArchetypes": 6,
+    "behaviors": [
+      "passive",
+      "territorial",
+      "aggressive"
+    ]
+  },
+  "combat": {
+    "maxConcurrentEnemies": 32,
+    "maxActiveCompanions": 4,
+    "companionSlotPolicy": "shared-type-caps-tbd",
+    "companionControl": "auto-and-individual",
+    "persistHpAndResources": true,
+    "skillMigration": "representative-all-eight-dao"
+  },
+  "presentation": {
+    "visibleActorBenchmark": 80,
+    "viewport": [
+      1280,
+      720
+    ],
+    "fpsTargets": [
+      30,
+      60
+    ],
+    "art": "hd-pixel",
+    "directions": 4,
+    "vfx": "pixel-glow-particles"
+  },
+  "simulation": {
+    "tickHz": 20,
+    "snapshotHz": 10,
+    "worldClockRatio": 24,
+    "lootExpirySeconds": 120,
+    "respawnSeconds": {
+      "common": 10,
+      "enhanced": 30,
+      "elite": 60
+    },
+    "offlineMaxHours": 24,
+    "huntingCultivationRate": 0.75,
+    "offlineAlgorithm": "event-based",
+    "offlineConsumesInventory": true
+  },
+  "platform": {
+    "authority": "canonical-js",
+    "client": "godot",
+    "order": [
+      "windows",
+      "android",
+      "web"
+    ]
+  }
+}
