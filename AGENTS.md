@@ -177,3 +177,6 @@ For any change under `godot/**`:
 The vendored Godot skill snapshot is pinned in `skills/README.md`. Do not silently follow upstream `main`.
 
 Until Godot validation is wired into the unified Game CI, the local Godot import/parse/smoke gate is mandatory for Godot candidates. Existing web/backend Game CI remains authoritative for the locked web/runtime surfaces it covers.
+
+## 10. Agent FINAL routing (2026-11-29)
+For substantial production or recovery tasks, begin with `.agents/skills/tnd-luna-final/SKILL.md` and `docs/operations/agent-final/START.md`. Use the routed specialists only for active domains; keep existing `skills/godot-*` activation and all approval, scope, single-main and local gate rules above. This routing layer is not a new gameplay or release authorization. `docs/operations/agent-final/AUDIT_AND_ROADMAP.md` is a dated static audit; refresh live evidence. Continue independent authorized work if a missing asset blocks one slice. No automatic cloud launch or third-party installation. See `HANDOFF_PROMPT.md` in that directory for local Codex handoff.
