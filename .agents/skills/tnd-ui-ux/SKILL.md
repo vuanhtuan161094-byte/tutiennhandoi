@@ -12,3 +12,6 @@ Read docs/design/PRODUCT_DESIGN_LOCK_V2_0.md before V2 work. Direct ChatGPT only
 
 ## V2.1 owner lock
 Use docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_1.md and PRODUCT_DESIGN_LOCK_V2_0.md as binding authority. 47C multiple simultaneous active companions, both Linh Thu and Tri Ky; counts/type caps pending. Chunk streaming, bounded multi-target combat, role AI, event-based 24h offline with safe return on death, reduced parallel cultivation, compatible save migration and platform-local adapters are approved. V2.2 parameters 61–90 are proposals only. Direct ChatGPT, no Codex, preserve canonical JS and existing eight Dao formulas/identity. No runtime claims without proof.
+
+## V2.2 active execution lock
+Read docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_2.md and WORLD_W0_W1_EXECUTION_PACKET_20261129.md. 90 owner decisions; 512x512 reference map, 32x32 chunks, 32 concurrent enemies, 80 visible actor benchmark, 4 companions, 20Hz simulation/10Hz snapshots, 1280x720, adaptive 30/60 FPS, 75% parallel cultivation, 120s loot, 10/30/60s respawn, Windows first. Preserve JS authority and legacy eight Dao/save regression. No Codex; direct ChatGPT. Start W0/W1, no more blanket decision rounds. Unspecified parameters remain proposals. Runtime and platform feasibility not yet proven; do not report PASS without actual evidence.
