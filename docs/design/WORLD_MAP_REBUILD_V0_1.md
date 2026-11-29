@@ -20,3 +20,6 @@ W4 expand regions, monster ecology, bosses, NPCs, world art, realm-specific ambi
 W5 integrated player journey and actual build, native screenshot/video, save compatibility and mandatory scoped gates.
 ## Open design decisions
 Camera/portrait vs landscape, world/map topology, travel rule, number of simultaneous attackers and AoE, direct control vs auto default, death penalty, boss recurrence, loot pickup/offline hunting rules. Propose concrete values only after source audit; no silent balance changes.
+
+## V2.0 owner lock (2026-11-29)
+Read docs/design/PRODUCT_DESIGN_LOCK_V2_0.md as current product authority; supersedes conflicting earlier portrait, stage-first, art and single-target final-scope proposals. Direct ChatGPT only, no Codex. Landscape Isometric 2.5D, very large linked maps, simultaneous multi-monster combat, HD Pixel four directions, advanced auto, 24h offline, canonical JS + Godot, Windows/Android/Web targets. Prior portrait evidence is legacy; preserve gates and establish new landscape gates before V2 closure (1280x720 provisional). No native gameplay rewrite, no arbitrary formula/economy changes, preserve legacy saves and eight Dao identity. Detailed V2.1 options pending. W0 source/transport/migration audit next. No executable/runtime change implied.

@@ -9,3 +9,6 @@ Scope: agent orchestration and production recovery; no permission to reopen lock
 
 ## Active owner override (2026-11-29)
 Direct ChatGPT only; no Codex assignment. WORLD MAP rebuild supersedes stage-first P1/P2. Read docs/design/WORLD_MAP_REBUILD_V0_1.md. Old handoff is historical. Retain all existing skills; tnd-luna-final is a historical stable ID for the direct execution router, not a model assignment. Load tnd-world-map as the domain skill.
+
+## V2.0 owner lock (2026-11-29)
+Read docs/design/PRODUCT_DESIGN_LOCK_V2_0.md as current product authority; supersedes conflicting earlier portrait, stage-first, art and single-target final-scope proposals. Direct ChatGPT only, no Codex. Landscape Isometric 2.5D, very large linked maps, simultaneous multi-monster combat, HD Pixel four directions, advanced auto, 24h offline, canonical JS + Godot, Windows/Android/Web targets. Prior portrait evidence is legacy; preserve gates and establish new landscape gates before V2 closure (1280x720 provisional). No native gameplay rewrite, no arbitrary formula/economy changes, preserve legacy saves and eight Dao identity. Detailed V2.1 options pending. W0 source/transport/migration audit next. No executable/runtime change implied.
