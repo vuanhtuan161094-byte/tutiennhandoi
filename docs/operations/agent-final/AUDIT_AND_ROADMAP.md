@@ -12,3 +12,6 @@ P4: inventory remaining gameplay coverage, progression/expedition/economy/social
 P5: product optimization, native runtime distribution and verified launchers; inspect bridge deployment for Web/Android before claiming export. Save reload, performance and representative gameplay checks. Preserve locks, manual CI and approval rules. Release remains unapproved until real evidence.
 ## Evidence tiers
 Static inspected / runtime candidate / visual candidate / owner approved / locked. Distinct, never inferred. No percentages for whole game without inventory and runtime evidence.
+
+## Superseding owner direction (2026-11-29)
+Direct ChatGPT implementation only, no Codex. Old stage-based P1/P2 order superseded by the spatial world-map rebuild; see docs/design/WORLD_MAP_REBUILD_V0_1.md. P0 recovery, preserved authorities, scoped evidence and later art/release work remain relevant.
