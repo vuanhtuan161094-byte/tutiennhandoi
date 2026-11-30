@@ -24,6 +24,11 @@
       "id": "ngukhi-front-master-20261112",
       "briefPath": "assets/_pipeline/briefs/ngukhi-front-master-20261112.json",
       "status": "approved"
+    },
+    {
+      "id": "ultimate-sword-ink-jade-r2",
+      "briefPath": "assets/_pipeline/briefs/ultimate-sword-ink-jade-r2.json",
+      "status": "candidate"
     }
   ]
 }

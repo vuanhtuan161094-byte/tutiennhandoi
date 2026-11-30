@@ -1,0 +1,63 @@
+{
+  "size": 1024,
+  "padding": 2,
+  "rotation": false,
+  "frames": [
+    {
+      "file": "/tmp/tnd-vfx-static-source/ground-seal.png",
+      "page": 0,
+      "rect": [
+        2,
+        2,
+        512,
+        512
+      ],
+      "original_size": [
+        512,
+        512
+      ]
+    },
+    {
+      "file": "/tmp/tnd-vfx-static-source/blender-jian.png",
+      "page": 0,
+      "rect": [
+        518,
+        2,
+        256,
+        768
+      ],
+      "original_size": [
+        256,
+        768
+      ]
+    },
+    {
+      "file": "/tmp/tnd-vfx-static-source/minor-jian.png",
+      "page": 0,
+      "rect": [
+        778,
+        2,
+        128,
+        384
+      ],
+      "original_size": [
+        128,
+        384
+      ]
+    },
+    {
+      "file": "/tmp/tnd-vfx-static-source/method-a-jian.png",
+      "page": 1,
+      "rect": [
+        2,
+        2,
+        256,
+        768
+      ],
+      "original_size": [
+        256,
+        768
+      ]
+    }
+  ]
+}

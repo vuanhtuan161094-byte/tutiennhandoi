@@ -1,0 +1,78 @@
+{
+  "id": "ultimate-sword-ink-jade-r2",
+  "status": "candidate",
+  "source": "assets/_pipeline/candidates/ultimate-sword-ink-jade-r2/ink-source.png",
+  "source_sha256": "7c64fc4f66f28a517f342e452156fd752fbac08e702d316791c5e24b5e39d434",
+  "blenderRender": {
+    "engine": "Blender 4.3.2",
+    "source": "tools/native/ultimate_vfx_jian.blender.py",
+    "source_sha256": "2dd1396a14a7f6bf1563421321c299ae733c0abf6061955963ec5aa9ed19a3ab"
+  },
+  "source_prompt": "Isolated asymmetric Chinese ink-wash ground-impact plume, dark greens and celadon jade, painterly cloud with transparent background, no text, no sword, no UI; ImageGen output used only as a source texture and recolored/despilled before runtime use.",
+  "palette": {
+    "inkShadow": "#172923",
+    "inkMist": "#3B6057",
+    "jadeBody": "#598F7E",
+    "jadeLight": "#9BCFBC",
+    "whiteJade": "#D8EDE2",
+    "impactHighlight": "#F4F3E8"
+  },
+  "inkFlipbook": {
+    "frames": [
+      "ink_00.png",
+      "ink_01.png",
+      "ink_02.png",
+      "ink_03.png",
+      "ink_04.png",
+      "ink_05.png",
+      "ink_06.png",
+      "ink_07.png",
+      "ink_08.png",
+      "ink_09.png",
+      "ink_10.png",
+      "ink_11.png",
+      "ink_12.png",
+      "ink_13.png",
+      "ink_14.png",
+      "ink_15.png"
+    ],
+    "fps": 16,
+    "durationSeconds": 1.0,
+    "canvas": [
+      512,
+      512
+    ],
+    "pivot": [
+      256,
+      256
+    ],
+    "blend": "alpha_mix",
+    "loop": false,
+    "morphology": "per-frame vector-field remap, evolving noise erosion and advected edge deformation"
+  },
+  "sword": {
+    "hero": "blender_jian.png",
+    "minor": "minor_jian.png",
+    "canvas": [
+      256,
+      768
+    ],
+    "pivot": [
+      128,
+      384
+    ],
+    "blend": "alpha_mix"
+  },
+  "formation": {
+    "file": "ground_seal.png",
+    "canvas": [
+      512,
+      512
+    ],
+    "ground_projection": "isometric diamond 2:1 footprint"
+  },
+  "approval": {
+    "approvedByUser": false,
+    "productionPath": null
+  }
+}

@@ -1,0 +1,306 @@
+[
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/blender_jian.png",
+    "size": [
+      256,
+      768
+    ],
+    "alpha_bbox": [
+      58,
+      41,
+      198,
+      761
+    ],
+    "frames": 1,
+    "bytes": 42230,
+    "sha256": "700cbb833e74e4d346659a55427d518086eb5b11dae5bb2d7e20d449afdc0600"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ground_seal.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      82,
+      154,
+      459,
+      342
+    ],
+    "frames": 1,
+    "bytes": 3074,
+    "sha256": "99861a3539e66159d6ff04e475accbdfe2f0b0d743fc432cf08ff3ace5fde0d7"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_00.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      6,
+      18,
+      492,
+      488
+    ],
+    "frames": 1,
+    "bytes": 278423,
+    "sha256": "6716d4caada024734fa87789e7b448ef1dd9d1076a1d7234ead3e9594378cdb0"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_01.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      4,
+      22,
+      494,
+      497
+    ],
+    "frames": 1,
+    "bytes": 274709,
+    "sha256": "594c97b2484be99af9d1ea557e0444574458dc56725bfe5a09c97a66717f9955"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_02.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      6,
+      25,
+      485,
+      502
+    ],
+    "frames": 1,
+    "bytes": 281147,
+    "sha256": "af31ab27dcad5564a5ece7a29e186c0f9f4c5d42bc8a2067fb6463d08124e895"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_03.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      0,
+      20,
+      495,
+      499
+    ],
+    "frames": 1,
+    "bytes": 276052,
+    "sha256": "6a570881b9b8c63fae329948575e4a56183a35d846e7c26778336630d83b3517"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_04.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      5,
+      17,
+      492,
+      491
+    ],
+    "frames": 1,
+    "bytes": 279076,
+    "sha256": "918e312e272d5ca95130af0913b9e3e56c12993b5dec95645a25b72e17c757af"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_05.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      15,
+      29,
+      489,
+      493
+    ],
+    "frames": 1,
+    "bytes": 282902,
+    "sha256": "3888784fda2c939f50a889c9499d1d9f627395e31d320676e9f9b2f79376ea9d"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_06.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      6,
+      13,
+      509,
+      489
+    ],
+    "frames": 1,
+    "bytes": 287138,
+    "sha256": "7e0d4ed910044d03011f6fdd0dd37d7b2281237b32983eb2dfb5f2c87fe0cd9a"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_07.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      18,
+      31,
+      510,
+      489
+    ],
+    "frames": 1,
+    "bytes": 290252,
+    "sha256": "b3ccd796d2479a7b00eb16ac31bbee9c4386b13272d40765abaf6bd0a5925ba4"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_08.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      25,
+      25,
+      512,
+      478
+    ],
+    "frames": 1,
+    "bytes": 288792,
+    "sha256": "1833ee8358658a032757633e2625c13af64690c4cba5db3087d477e689459548"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_09.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      10,
+      32,
+      512,
+      484
+    ],
+    "frames": 1,
+    "bytes": 300063,
+    "sha256": "15e92377f93e884a394460282856872256e95f278a56f7ea122115034c661051"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_10.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      17,
+      39,
+      503,
+      464
+    ],
+    "frames": 1,
+    "bytes": 304148,
+    "sha256": "11a120017675d24fb1f9b16ed7714d3ea4c591062204610ef04f07d9bde991f6"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_11.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      8,
+      27,
+      499,
+      469
+    ],
+    "frames": 1,
+    "bytes": 298737,
+    "sha256": "8e5f314d2843d48092dadf0d834af25cd0fa842b6072e2fb523789ef217bcb24"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_12.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      11,
+      31,
+      504,
+      481
+    ],
+    "frames": 1,
+    "bytes": 302391,
+    "sha256": "c12f88a653f70e02c3270860523aeab99fa5666c896bc8fde205bc373f20c29e"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_13.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      1,
+      25,
+      497,
+      472
+    ],
+    "frames": 1,
+    "bytes": 297195,
+    "sha256": "96fc024b6dcdba0def66a36b33945d78086fb1d0dd540d7d09e2423bd9667d86"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_14.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      0,
+      29,
+      492,
+      470
+    ],
+    "frames": 1,
+    "bytes": 291698,
+    "sha256": "060863acd1fc800f7f4e7116adf0288f8a4d2818bc13b61621355626e29d2acb"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_15.png",
+    "size": [
+      512,
+      512
+    ],
+    "alpha_bbox": [
+      0,
+      21,
+      504,
+      472
+    ],
+    "frames": 1,
+    "bytes": 285471,
+    "sha256": "d04bf1841367fdcdc520f83a52e9d700144618dfb377ba12f7441ae844a2bd5c"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/minor_jian.png",
+    "size": [
+      128,
+      384
+    ],
+    "alpha_bbox": [
+      30,
+      30,
+      98,
+      370
+    ],
+    "frames": 1,
+    "bytes": 13880,
+    "sha256": "a6f1d70559ce66047b5c33ecdd71b286b3bff401932afcbdc9f5428b25da5f65"
+  }
+]

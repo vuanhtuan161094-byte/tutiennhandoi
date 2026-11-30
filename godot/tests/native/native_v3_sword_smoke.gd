@@ -26,6 +26,9 @@ func _initialize() -> void:
 	var c=Combat.new()
 	var s=Spawn.new()
 	s.actors["a"]={"id":"a","alive":true,"position":w.position+Vector2(1,0),"home":w.position+Vector2(1,0),"state":"passive","provoked":false}
+	s.actors["a"].combat=Combat.make_actor(Combat.ENEMY_STATS)
+	s.actors["a"].combat.hp=10000.0
+	s.actors["a"].combat.stats.maxHp=10000.0
 	c.core.select_main("sword")
 	c.v3_enabled=true
 	c.player.stats.heartChancePct=100.0
@@ -41,8 +44,9 @@ func _initialize() -> void:
 	c.request_attack("a",w,s)
 	w.tick_count=c.resolve_tick
 	c.step(w,s)
-	if c.v3_qi!=2 or c.impact_serial!=1:
-		print("FAIL gain ",c.v3_qi," impacts ",c.impact_serial)
+	var basic_root: int=c.pending_action_root
+	if c.v3_qi!=2 or c.impact_serial!=1 or int(c.impact_events.back().action_root)!=basic_root:
+		print("FAIL gain/root ",c.v3_qi," impacts ",c.impact_serial," root ",basic_root)
 		quit(1)
 		return
 	w.tick_count=c.ready_tick+1
@@ -53,6 +57,8 @@ func _initialize() -> void:
 		print("FAIL resource consumption")
 		quit(1)
 		return
+	w.tick_count=c.resolve_tick
+	c.step(w,s)
 	c.v3_qi=2
 	c.gauge=90
 	c.player.spirit=100
@@ -67,5 +73,22 @@ func _initialize() -> void:
 		print("FAIL auto ultimate")
 		quit(1)
 		return
-	print("V3 sword spatial, resource gate, hit gain, spend, anchored field and auto reserve PASS")
+	w.tick_count=c.ready_tick+1
+	c.request_attack("a",w,s)
+	var ultimate_root: int=c.pending_action_root
+	if c.pending_id!="a" or ultimate_root<=0:
+		print("FAIL ultimate cast identity ",ultimate_root)
+		quit(1)
+		return
+	w.tick_count=c.resolve_tick
+	c.step(w,s)
+	var matching_hit:=false
+	for event in c.impact_events:
+		if str(event.skill_id)==V3.PREFIX+"ultimate" and int(event.action_root)==ultimate_root:
+			matching_hit=true
+	if c.v3_ultimate_serial!=1 or c.v3_ultimate_root_id!=ultimate_root or not matching_hit:
+		print("FAIL ultimate resolve/action/hit root ",c.v3_ultimate_root_id," ",ultimate_root," events ",c.impact_events)
+		quit(1)
+		return
+	print("V3 sword resource gates, root-correlated cast/resolve/hit, spatial targets and natural runtime timing PASS")
 	quit(0)

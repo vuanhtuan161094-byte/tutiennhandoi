@@ -14,6 +14,7 @@ var v3_manual_id: String = ""
 var v3_ultimate_serial: int = 0
 var v3_ultimate_center: Vector2 = Vector2.ZERO
 var v3_ultimate_tick: int = -100
+var v3_ultimate_root_id: int = -1
 # dist/content/skills.js: skill.basic_strike. Spatial range is a reversible candidate.
 const SKILL_ID = "skill.basic_strike"
 const COEFFICIENT = 1.05
@@ -39,6 +40,7 @@ var pending_mastery: Dictionary = {}
 var dots: Array[Dictionary] = []
 var shield_until: int = 0
 var pending_tx: Dictionary = {}
+var pending_action_root: int = -1
 var rng = RNG.new(1293001)
 var player: Dictionary = make_actor(HERO_STATS)
 var target_id: String = ""
@@ -197,6 +199,7 @@ func request_attack(id: String, world, spawn) -> void:
 		if not bool(pending_tx.valid):
 			last_event = "Điều kiện tài nguyên Đạo chưa đủ"
 			return
+		pending_action_root = int(pending_tx.get("root",-1))
 		if v3:
 			v3_qi-=v3_spend
 			if skill_id==v3_manual_id:
@@ -263,6 +266,7 @@ func step(world,spawn) -> void:
 				v3_ultimate_serial+=1
 				v3_ultimate_center=spawn.actors[id].position
 				v3_ultimate_tick=tick
+				v3_ultimate_root_id=pending_action_root
 			var plan: Dictionary = Schedule.channel_plan(pending_skill,tick,100.0,1.0,float(channel_carry.get(str(pending_skill.get("id","")),0)))
 			if valid and not plan.is_empty() and spawn.actors.has(id) and spawn.actors[id].alive:
 				channel = {"target":id,"plan":plan,"index":0}
@@ -364,7 +368,7 @@ func _apply_extra(effect: Dictionary, skill: Dictionary, victim: String, tick: i
 		"damageOverTime":
 			if dots.size()<128 and int(effect.get("ticks",0))>0 and float(effect.get("interval",0))>0:
 				var interval: int = maxi(1,ceili(float(effect.interval)/World.TICK))
-				dots.append({"target":victim,"next":tick+interval,"interval":interval,"remaining":int(effect.ticks),"coefficient":float(effect.get("coefficientPerTick",0))*multiplier,"skill":skill.duplicate(true)})
+				dots.append({"target":victim,"next":tick+interval,"interval":interval,"remaining":int(effect.ticks),"coefficient":float(effect.get("coefficientPerTick",0))*multiplier,"skill":skill.duplicate(true),"actionRoot":pending_action_root})
 
 func _step_dots(world,spawn) -> void:
 	for i in range(dots.size()-1,-1,-1):
@@ -383,7 +387,7 @@ func _step_dots(world,spawn) -> void:
 			packet["flatDamage"] = float(dot.coefficient)*(1.0+0.08*core.poison_stage_for(id))
 		var outcome: Dictionary = direct_hit(player,enemy,rng,{},packet)
 		if outcome.hit:
-			_record_impact(actor.position,float(outcome.damage),world.tick_count,"skill.dao.poison.dot" if bool(dot.get("poison",false)) else "skill.dot")
+			_record_impact(actor.position,float(outcome.damage),world.tick_count,"skill.dao.poison.dot" if bool(dot.get("poison",false)) else "skill.dot",int(dot.get("actionRoot",-1)))
 		dot.remaining = int(dot.remaining)-1
 		dot.next = int(dot.next)+int(dot.interval)
 		if float(enemy.hp)<=0.0 and spawn.mark_defeated(id,world.tick_count):
@@ -393,9 +397,10 @@ func _step_dots(world,spawn) -> void:
 		if int(dot.remaining)<=0 or not actor.alive:
 			dots.remove_at(i)
 
-func _record_impact(pos: Vector2, damage: float, tick: int, skill_id: String="") -> void:
+func _record_impact(pos: Vector2, damage: float, tick: int, skill_id: String="", action_root: int=-1) -> void:
 	impact_serial += 1
-	impact_events.append({"serial":impact_serial,"position":pos,"damage":damage,"tick":tick,"skill_id":skill_id if not skill_id.is_empty() else str(pending_skill.get("id",SKILL_ID))})
+	var root_id: int=action_root if action_root>=0 else pending_action_root
+	impact_events.append({"serial":impact_serial,"position":pos,"damage":damage,"tick":tick,"skill_id":skill_id if not skill_id.is_empty() else str(pending_skill.get("id",SKILL_ID)),"action_root":root_id})
 	if impact_events.size()>32:
 		impact_events.pop_front()
 
@@ -449,7 +454,7 @@ func _resolve_packets(id: String, effects: Array[Dictionary], world,spawn,area: 
 						poison_packet_applied = true
 						var interval: int = maxi(1,ceili(float(effect.interval)/World.TICK))
 						var power: float = Rules.five_stat_skill_power(player.stats,pending_skill.get("fiveStatScalingV5"),float(pending_skill.get("fiveStatBaselineCoefficientV5",1)))
-						dots.append({"target":id,"next":world.tick_count+interval,"interval":interval,"remaining":mini(12,int(effect.ticks)),"coefficient":float(effect.coefficientPerTick)*power*(1.0+(float(pending_tx.get("bonus",0))+float(pending_mastery.get("effect",0)))/100.0),"poison":true})
+						dots.append({"target":id,"next":world.tick_count+interval,"interval":interval,"remaining":mini(12,int(effect.ticks)),"coefficient":float(effect.coefficientPerTick)*power*(1.0+(float(pending_tx.get("bonus",0))+float(pending_mastery.get("effect",0)))/100.0),"poison":true,"actionRoot":pending_action_root})
 				else:
 					_apply_extra(effect,pending_skill,victim,world.tick_count,victim==id)
 				continue

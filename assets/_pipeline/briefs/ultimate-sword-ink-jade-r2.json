@@ -1,0 +1,39 @@
+{
+  "schema": "tutien-asset-brief.v2",
+  "id": "ultimate-sword-ink-jade-r2",
+  "targetScreen": "Godot Native W1 Web combat, 1280x720 isometric 2.5D",
+  "role": "vfx-source",
+  "status": "candidate",
+  "styleFamily": "xianxia-traditional-ink-wash-celestial-jade",
+  "dimensions": {
+    "width": 512,
+    "height": 512
+  },
+  "transparentBackground": true,
+  "safeArea": "Ink flipbook uses a stable 512x512 canvas and center pivot [256,256]. Blender hero jian is registered at 256x768 with center pivot [128,384]. Ground seal is an isometric 2:1 diamond, not a screen-space ellipse. PNG alpha is preserved; no premultiplied pipeline.",
+  "promptIntent": "Create one premium Thiên Kiếm Quy Nhất VFX standard: layered dark ink wash, translucent jade sword qi, deliberate breathing room, clear upward convergence and a downward final blade. Use the project palette #172923 #3B6057 #598F7E #9BCFBC #D8EDE2 #F4F3E8. Keep effects readable at the 80px hero scale in the actual 1280x720 Web scene.",
+  "acceptance": [
+    "No saturated green fringe, opaque matte, or background pixels remain in generated cloud frames.",
+    "Ink morphology evolves over 16 registered frames at 16 FPS through advected distortion and changing edge erosion.",
+    "Sword silhouette has crisp central axis, jade facets, ink spine, restrained cloud guard, and stable pivot.",
+    "Ground mark follows the scene's isometric 2:1 footprint with broken brush edges and no gold circular ornament.",
+    "Alpha-mix carries dark ink and sword bodies; additive blending is not used for the whole effect.",
+    "Candidate previews use the same real scene screenshot and fighter scale; they are labelled preview-only.",
+    "The staged Godot Web candidate plays from real combat ticks and actual impact events before any production promotion.",
+    "Generated artwork remains candidate until the owner reviews the real runtime video and explicitly approves it."
+  ],
+  "candidateRefs": [
+    "assets/_pipeline/candidates/ultimate-sword-ink-jade-r2/ink-source.png#sha256:7c64fc4f66f28a517f342e452156fd752fbac08e702d316791c5e24b5e39d434",
+    "assets/_pipeline/candidates/ultimate-sword-ink-jade-r2/method-a-painterly-jian.png",
+    "godot/art/candidate/vfx/ultimate_sword_r2/manifest.json",
+    "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/",
+    "godot/art/candidate/vfx/ultimate_sword_r2/blender_jian.png",
+    "godot/scripts/native/native_ultimate_vfx.gd"
+  ],
+  "selectedCandidateRef": null,
+  "productionPath": null,
+  "approvedByUser": false,
+  "approvalNote": null,
+  "runtimeProofSha": null,
+  "runtimeProofRunId": null
+}

@@ -1,0 +1,13 @@
+{
+  "status": "CAPTURED",
+  "mode": "isolated; no combat simulation, rewards or save path",
+  "controls": [
+    "space play/pause",
+    "r restart",
+    "1 0.25x",
+    "2 0.5x",
+    "3 1x",
+    "left/right frame-step"
+  ],
+  "errors": []
+}

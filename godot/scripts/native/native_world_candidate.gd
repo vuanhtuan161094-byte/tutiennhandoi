@@ -223,6 +223,10 @@ func _load() -> void:
 	combat.v3_book=catalog.v3_book
 	seen_impact = 0
 	seen_cast = -100
+	seen_ultimate = combat.v3_ultimate_serial
+	if is_instance_valid(ultimate_fx):
+		ultimate_fx.queue_free()
+	ultimate_fx=null
 	last_web_tick = -1
 	auto_control.set_pressed_no_signal(false)
 	aoe_control.set_pressed_no_signal(false)
@@ -352,9 +356,21 @@ func _update_view(alpha: float) -> void:
 	if is_instance_valid(hud):
 		hud.refresh()
 	# Read-only browser evidence; no simulation authority or debug commands.
-	if OS.has_feature("web") and (last_web_tick<0 or world.tick_count-last_web_tick>=4):
+	var casting_ultimate: bool=not combat.pending_id.is_empty() and str(combat.pending_skill.get("id",""))==Combat.V3.PREFIX+"ultimate"
+	if OS.has_feature("web") and (casting_ultimate or last_web_tick<0 or world.tick_count-last_web_tick>=4):
 		last_web_tick=world.tick_count
-		var state: Dictionary={"tick":world.tick_count,"x":world.position.x,"y":world.position.y,"kills":combat.kills,"impacts":combat.impact_serial,"receipts":journey.receipts,"auto":combat.auto_attack,"actors":spawn.actors.size(),"safe":world.position.distance_to(World.SAFE)<14.0,"ultimate":combat.v3_ultimate_serial,"ultimateTick":combat.v3_ultimate_tick,"castingUltimate":not combat.pending_id.is_empty() and str(combat.pending_skill.get("id",""))==Combat.V3.PREFIX+"ultimate"}
+		var ultimate_progress: float=-1.0
+		if casting_ultimate:
+			ultimate_progress=clampf(float(world.tick_count-combat.last_attack_tick)/maxf(1.0,float(combat.resolve_tick-combat.last_attack_tick)),0.0,1.0)
+		var ultimate_hit_count: int=0
+		for impact in combat.impact_events:
+			if str(impact.get("skill_id",""))==Combat.V3.PREFIX+"ultimate" and int(impact.get("action_root",-2))==combat.v3_ultimate_root_id:
+				ultimate_hit_count+=1
+		var vfx_valid:=is_instance_valid(ultimate_fx)
+		var cloud_screen: Vector2=ultimate_fx.cloud.get_global_transform_with_canvas().origin if vfx_valid and is_instance_valid(ultimate_fx.cloud) else Vector2.ZERO
+		var seal_screen: Vector2=ultimate_fx.seal.get_global_transform_with_canvas().origin if vfx_valid and is_instance_valid(ultimate_fx.seal) else Vector2.ZERO
+		var sword_screen: Vector2=ultimate_fx.hero_sword.get_global_transform_with_canvas().origin if vfx_valid and is_instance_valid(ultimate_fx.hero_sword) else Vector2.ZERO
+		var state: Dictionary={"tick":world.tick_count,"x":world.position.x,"y":world.position.y,"kills":combat.kills,"impacts":combat.impact_serial,"receipts":journey.receipts,"auto":combat.auto_attack,"actors":spawn.actors.size(),"safe":world.position.distance_to(World.SAFE)<14.0,"ultimate":combat.v3_ultimate_serial,"ultimateTick":combat.v3_ultimate_tick,"ultimateRoot":combat.pending_action_root if casting_ultimate else combat.v3_ultimate_root_id,"ultimateProgress":ultimate_progress,"ultimateHitCount":ultimate_hit_count,"ultimateCastStartTick":combat.last_attack_tick if casting_ultimate else -1,"ultimateResolveTick":combat.resolve_tick if casting_ultimate else -1,"tickSeconds":World.TICK,"castingUltimate":casting_ultimate,"ultimateFxValid":vfx_valid,"ultimateFxRoot":ultimate_fx.action_root if vfx_valid else -1,"ultimateFxResolved":ultimate_fx.resolved if vfx_valid else false,"ultimateFxProgress":ultimate_fx.cast_progress if vfx_valid else -1.0,"ultimateFxSealAlpha":ultimate_fx.seal.modulate.a if vfx_valid and is_instance_valid(ultimate_fx.seal) else -1.0,"ultimateFxCloudAlpha":ultimate_fx.cloud.modulate.a if vfx_valid and is_instance_valid(ultimate_fx.cloud) else -1.0,"ultimateFxSwordAlpha":ultimate_fx.hero_sword.modulate.a if vfx_valid and is_instance_valid(ultimate_fx.hero_sword) else -1.0,"ultimateFxSwordY":ultimate_fx.hero_sword.position.y if vfx_valid and is_instance_valid(ultimate_fx.hero_sword) else -1.0,"ultimateFxCloudScreenX":cloud_screen.x,"ultimateFxCloudScreenY":cloud_screen.y,"ultimateFxSealScreenX":seal_screen.x,"ultimateFxSealScreenY":seal_screen.y,"ultimateFxSwordScreenX":sword_screen.x,"ultimateFxSwordScreenY":sword_screen.y}
 		JavaScriptBridge.eval("window.__tndM01="+JSON.stringify(state)+";",true)
 
 func _sync_chunks() -> void:
@@ -578,8 +594,10 @@ func _sync_cast_vfx() -> void:
 		var key: String=skill_id.trim_prefix(Combat.V3.PREFIX)
 		if key=="ultimate":
 			ultimate_fx=ULTIMATE_FX.new()
+			ultimate_fx.z_index=0
+			ultimate_fx.z_as_relative=false
 			add_child(ultimate_fx)
-			ultimate_fx.begin(from,to+Vector2(0,28),maxf(0.05,(combat.resolve_tick-world.tick_count)*World.TICK))
+			ultimate_fx.begin(combat.pending_action_root,from,to+Vector2(0,28),combat.last_attack_tick,combat.resolve_tick)
 			return
 		var slash_id: String=str({"basic":SLASH.SKILL_BASIC,"pierce":SLASH.SKILL_SEVER,"fan":SLASH.SKILL_CHAIN,"step":SLASH.SKILL_FLOW,"array":SLASH.SKILL_CHAIN,"ultimate":SLASH.SKILL_FINISHER}.get(key,SLASH.SKILL_BASIC))
 		var sword_fx=SLASH.new()
@@ -599,17 +617,22 @@ func _sync_ultimate_vfx() -> void:
 	if combat.v3_ultimate_serial>seen_ultimate:
 		seen_ultimate=combat.v3_ultimate_serial
 		var center: Vector2=project_tile(combat.v3_ultimate_center)
-		if not is_instance_valid(ultimate_fx):
+		if is_instance_valid(ultimate_fx) and ultimate_fx.action_root==combat.v3_ultimate_root_id:
+			ultimate_fx.resolve(combat.v3_ultimate_root_id,center)
+		elif not is_instance_valid(ultimate_fx):
 			ultimate_fx=ULTIMATE_FX.new()
+			ultimate_fx.z_index=0
+			ultimate_fx.z_as_relative=false
 			add_child(ultimate_fx)
-			ultimate_fx.begin(hero.position,center,0.1)
-		ultimate_fx.strike(center)
+			ultimate_fx.begin(combat.v3_ultimate_root_id,hero.position+Vector2(0,-28),center,combat.last_attack_tick,combat.resolve_tick)
+			ultimate_fx.resolve(combat.v3_ultimate_root_id,center)
 	elif is_instance_valid(ultimate_fx) and not ultimate_fx.resolved:
-		if str(combat.pending_skill.get("id",""))!=Combat.V3.PREFIX+"ultimate" or combat.pending_id.is_empty() or not spawn.actors.has(combat.pending_id):
-			ultimate_fx.queue_free()
+		if str(combat.pending_skill.get("id",""))!=Combat.V3.PREFIX+"ultimate" or combat.pending_id.is_empty() or not spawn.actors.has(combat.pending_id) or combat.pending_action_root!=ultimate_fx.action_root:
+			ultimate_fx.cancel(ultimate_fx.action_root)
 			ultimate_fx=null
 		else:
-			ultimate_fx.retarget(hero.position,project_tile(spawn.actors[combat.pending_id].position))
+			var render_tick: float=float(world.tick_count)+clampf(accumulator/World.TICK,0.0,1.0)
+			ultimate_fx.update_cast(ultimate_fx.action_root,render_tick,hero.position+Vector2(0,-28),project_tile(spawn.actors[combat.pending_id].position)+Vector2(0,28))
 
 func _sync_impacts() -> void:
 	for event in combat.impact_events:
@@ -620,6 +643,8 @@ func _sync_impacts() -> void:
 			continue
 		var pos: Vector2 = project_tile(event.position)
 		var is_ultimate: bool=str(event.get("skill_id",""))==Combat.V3.PREFIX+"ultimate"
+		if is_ultimate and is_instance_valid(ultimate_fx):
+			ultimate_fx.hit(int(event.get("action_root",-1)),pos,float(event.damage))
 		if not is_ultimate and impact_frames.get_frame_count(&"impact")==8:
 			var effect := AnimatedSprite2D.new()
 			effect.sprite_frames = impact_frames
