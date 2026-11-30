@@ -6,6 +6,10 @@ const DaoCore = preload("res://scripts/native/native_dao_core.gd")
 const Rules = preload("res://scripts/native/native_combat_rules.gd")
 const RNG = preload("res://scripts/native/native_rng.gd")
 const World = preload("res://scripts/native/native_world_state.gd")
+const V3 = preload("res://scripts/native/native_v3_sword.gd")
+var v3_qi: int = 0
+var v3_book: int = 0
+var v3_enabled: bool = false
 # dist/content/skills.js: skill.basic_strike. Spatial range is a reversible candidate.
 const SKILL_ID = "skill.basic_strike"
 const COEFFICIENT = 1.05
@@ -159,9 +163,11 @@ func request_attack(id: String, world, spawn) -> void:
 		return
 	target_id = id
 	var pos: Vector2 = spawn.actors[id].position
-	if pos.distance_to(world.position)>REACH:
+	var v3: bool=V3.is_v3(str(preview_skill.get("id","")))
+	var reach: float=float(preview_skill.get("v3",{}).get("reach",REACH)) if v3 else REACH
+	if pos.distance_to(world.position)>reach:
 		# Stop at melee distance rather than walking directly into the enemy sprite.
-		var approach: Vector2 = pos+pos.direction_to(world.position)*1.70
+		var approach: Vector2 = pos+pos.direction_to(world.position)*(1.70 if auto_attack or not v3 else maxf(1.70,reach-0.30))
 		world.set_destination(approach if world.tile_walkable(Vector2i(approach.floor())) else pos)
 		return
 	world.set_destination(world.position)
@@ -177,10 +183,16 @@ func request_attack(id: String, world, spawn) -> void:
 		if float(player.spirit)<cost:
 			last_event = "Không đủ Chân Nguyên"
 			return
+		var v3_spend: int=int(preview_skill.get("v3",{}).get("spend",0))
+		if v3 and v3_qi<v3_spend:
+			last_event="Chưa đủ Kiếm Ý"
+			return
 		pending_tx = core.prepare(preview_skill,id,world.tick_count)
 		if not bool(pending_tx.valid):
 			last_event = "Điều kiện tài nguyên Đạo chưa đủ"
 			return
+		if v3:
+			v3_qi-=v3_spend
 		player.spirit = maxf(0.0,float(player.spirit)-cost)
 		gauge = maxf(0.0,gauge-gauge_cost)
 		root_landed = false
@@ -214,6 +226,7 @@ func step(world,spawn) -> void:
 		player.spirit = minf(100.0,float(player.spirit)+1.0)
 		player.hp = minf(Rules.combat_max_hp(player.stats),float(player.hp)+Rules.combat_max_hp(player.stats)*0.01)
 	if safe:
+		v3_qi=0
 		if not channel.is_empty():
 			interrupt_channel(tick)
 		pending_id = ""
@@ -229,6 +242,10 @@ func step(world,spawn) -> void:
 			var effects: Array[Dictionary] = pending_effects.duplicate(true)
 			if effects.is_empty() and pending_skill.is_empty():
 				effects.append({"coefficient":COEFFICIENT})
+			if V3.is_v3(str(pending_skill.get("id",""))) and pending_skill.get("v3",{}).get("shape")=="dash" and spawn.actors.has(id) and bool(spawn.actors[id].alive):
+				var target_pos: Vector2=spawn.actors[id].position
+				if target_pos.distance_to(world.position)<=float(pending_skill.v3.reach):
+					V3.dash(world,target_pos)
 			var valid: bool = _resolve_packets(id,effects,world,spawn,pending_aoe)
 			var plan: Dictionary = Schedule.channel_plan(pending_skill,tick,100.0,1.0,float(channel_carry.get(str(pending_skill.get("id","")),0)))
 			if valid and not plan.is_empty() and spawn.actors.has(id) and spawn.actors[id].alive:
@@ -244,7 +261,8 @@ func step(world,spawn) -> void:
 		if target_id.is_empty() or not spawn.actors.has(target_id) or not spawn.actors[target_id].alive:
 			target_id = nearest(world,spawn,32.0) if auto_attack else ""
 		if not target_id.is_empty():
-			var target_pos: Vector2 = spawn.actors[target_id].position
+			if v3_enabled and auto_attack and core.dao=="sword" and pending_id.is_empty() and tick>=ready_tick:
+				_choose_v3_auto(tick)
 			request_attack(target_id,world,spawn)
 	for id in spawn.actors:
 		var actor: Dictionary = spawn.actors[id]
@@ -276,6 +294,7 @@ func step(world,spawn) -> void:
 				player = make_actor(HERO_STATS)
 				channel.clear()
 				gauge = 0.0
+				v3_qi = 0
 				dots.clear()
 				world.position = World.SAFE
 				world.previous_position = World.SAFE
@@ -341,8 +360,18 @@ func _record_impact(pos: Vector2, damage: float, tick: int, skill_id: String="")
 	if impact_events.size()>32:
 		impact_events.pop_front()
 
+func _choose_v3_auto(tick: int) -> void:
+	for key in ["ultimate","pierce","array","fan","basic"]:
+		var id: String=V3.PREFIX+key
+		var s: Dictionary=V3.skill(id,v3_book)
+		if tick<int(skill_cooldowns.get(id,0)) or v3_qi<int(s.v3.spend) or gauge<float(s.nativeGaugeCost) or float(player.spirit)<float(s.nativeFixtureCost):
+			continue
+		preview_skill=s
+		preview_effects.assign(s.effects)
+		return
+
 func _resolve_packets(id: String, effects: Array[Dictionary], world,spawn,area: bool) -> bool:
-	var targets: Array[String] = spatial_targets(id,world.position,spawn.actors,area)
+	var targets: Array[String] = V3.targets(id,world.position,spawn.actors,pending_skill) if V3.is_v3(str(pending_skill.get("id",""))) else spatial_targets(id,world.position,spawn.actors,area)
 	last_hit_ids.clear()
 	if targets.is_empty():
 		return false
@@ -411,6 +440,8 @@ func _finish_root(id: String,world,spawn,completed_channel: bool) -> void:
 	if core.dao=="poison" and completed_channel and pending_skill.get("id")=="skill.dao.poison.insects" and root_landed and alive:
 		core.add_poison(id,2)
 	core.finish(pending_tx,pending_skill,root_landed,alive,world.tick_count)
+	if V3.is_v3(str(pending_skill.get("id",""))) and root_landed:
+		v3_qi=mini(V3.MAX_QI,v3_qi+int(pending_skill.v3.gain))
 	if not alive and core.poison_target==id:
 		core.poison_target = ""
 		core.poison_stage = 0
@@ -429,7 +460,8 @@ func interrupt_channel(tick: int) -> void:
 func _advance_channel(world,spawn) -> void:
 	var id: String = str(channel.target)
 	var plan: Dictionary = channel.plan
-	if spatial_targets(id,world.position,spawn.actors,false).is_empty():
+	var valid_targets: Array[String]=V3.targets(id,world.position,spawn.actors,pending_skill) if V3.is_v3(str(pending_skill.get("id",""))) else spatial_targets(id,world.position,spawn.actors,false)
+	if valid_targets.is_empty():
 		interrupt_channel(world.tick_count)
 		return
 	while int(channel.index)<plan.ticks.size() and world.tick_count>=int(plan.ticks[int(channel.index)]):

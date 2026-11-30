@@ -2,6 +2,9 @@ extends RefCounted
 const PATH = "res://data/native_dao_catalog.json"
 const IDS = ["sword","fist","body","spell","poison","formation","artifact","mind"]
 const LABELS = ["Kiếm","Quyền","Thể","Pháp","Độc","Trận","Ngự Khí","Thần Niệm"]
+const V3 = preload("res://scripts/native/native_v3_sword.gd")
+var v3_enabled: bool = false
+var v3_book: int = 0
 var data: Dictionary = {}
 func _init() -> void:
 	if FileAccess.file_exists(PATH):
@@ -9,8 +12,12 @@ func _init() -> void:
 		if parsed is Dictionary and parsed.get("schema") == 1:
 			data = parsed
 func skill(id: String) -> Dictionary:
+	if v3_enabled and V3.is_v3(id):
+		return V3.skill(id,v3_book)
 	return data.get("skills",{}).get(id,{}).duplicate(true)
 func basic(dao: String) -> Dictionary:
+	if v3_enabled and dao=="sword":
+		return skill(V3.PREFIX+"basic")
 	return skill(str(data.get("daos",{}).get(dao,{}).get("basicSkillId","")))
 func direct_preview(dao: String) -> Dictionary:
 	# A4.2 neutral damage packet ONLY. No passives, resource transactions, extra hits,
@@ -22,6 +29,8 @@ func direct_preview(dao: String) -> Dictionary:
 	return {}
 
 func direct_skill_ids(dao: String) -> Array[String]:
+	if v3_enabled and dao=="sword":
+		return V3.ids()
 	var result: Array[String] = []
 	for id in data.get("daos",{}).get(dao,{}).get("skillIds",[]):
 		if not direct_packet(str(id)).is_empty():

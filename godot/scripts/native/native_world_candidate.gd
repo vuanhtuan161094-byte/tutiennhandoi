@@ -60,6 +60,8 @@ func unproject_tile(p: Vector2) -> Vector2:
 	return Vector2(p.x / 64.0 + p.y / 32.0, p.y / 32.0 - p.x / 64.0)
 
 func _ready() -> void:
+	catalog.v3_enabled=true
+	combat.v3_enabled=true
 	if not OS.has_feature("web"):
 		get_window().size = Vector2i(1280, 720)
 	get_window().content_scale_size = Vector2i(1280, 720)
@@ -148,6 +150,8 @@ func _select_dao(index: int) -> void:
 	if not combat.channel.is_empty():
 		combat.interrupt_channel(world.tick_count)
 	combat.pending_id = ""
+	if selected_dao!=index:
+		combat.v3_qi=0
 	selected_dao = index
 	combat.core.select_main(Catalog.IDS[index-1] if index>0 else "")
 	combat.preview_skill = {}
@@ -212,6 +216,8 @@ func _load() -> void:
 		if int(data.respawns[id])>world.tick_count and int(data.respawns[id])<=world.tick_count+1200:
 			spawn.defeated_until[id]=int(data.respawns[id])
 	combat = Combat.new()
+	combat.v3_enabled=catalog.v3_enabled
+	combat.v3_book=catalog.v3_book
 	seen_impact = 0
 	seen_cast = -100
 	last_web_tick = -1
@@ -564,7 +570,14 @@ func _sync_cast_vfx() -> void:
 	var family: String=skill_id.get_slice(".",2)
 	var from: Vector2=hero.position+Vector2(0,-28)
 	var to: Vector2=project_tile(spawn.actors[combat.pending_id].position)+Vector2(0,-28)
-	if SLASH.supports_skill(skill_id) or skill_id==Combat.SKILL_ID:
+	if Combat.V3.is_v3(skill_id):
+		var key: String=skill_id.trim_prefix(Combat.V3.PREFIX)
+		var slash_id: String=str({"basic":SLASH.SKILL_BASIC,"pierce":SLASH.SKILL_SEVER,"fan":SLASH.SKILL_CHAIN,"step":SLASH.SKILL_FLOW,"array":SLASH.SKILL_CHAIN,"ultimate":SLASH.SKILL_FINISHER}.get(key,SLASH.SKILL_BASIC))
+		var sword_fx=SLASH.new()
+		add_child(sword_fx)
+		sword_fx.play(slash_id,from,to)
+		sword_fx.z_index=4
+	elif SLASH.supports_skill(skill_id) or skill_id==Combat.SKILL_ID:
 		var slash=SLASH.new()
 		add_child(slash)
 		slash.play(SLASH.SKILL_BASIC if skill_id==Combat.SKILL_ID else skill_id,from,to)

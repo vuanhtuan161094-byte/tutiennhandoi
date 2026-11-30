@@ -157,7 +157,17 @@ func configure(owner_scene) -> void:
 	var load_v := VBoxContainer.new()
 	loadout_panel.add_child(load_v)
 	_label(load_v,"BỘ KỸ NĂNG",20,GOLD)
-	_label(load_v,"Chọn Đạo và kỹ năng đang hỗ trợ",14)
+	_label(load_v,"Công pháp · Võ kỹ · Thân pháp · Thần thông",14)
+	var manuals := OptionButton.new()
+	manuals.add_item("Tâm pháp: Kiếm Tâm — tích nhanh")
+	manuals.add_item("Tâm pháp: Kiếm Mạch — xuyên xa")
+	manuals.item_selected.connect(func(i: int):
+		scene.catalog.v3_book=i
+		scene.combat.v3_book=i
+		if scene.selected_dao==1:
+			scene._select_skill(scene.skill_selector.selected)
+	)
+	load_v.add_child(manuals)
 	scene.dao_selector.reparent(load_v)
 	scene.skill_selector.reparent(load_v)
 	scene.aoe_control.reparent(load_v)
@@ -243,6 +253,8 @@ func rebuild_slots() -> void:
 	slot_ids.fill("")
 	if scene.selected_dao==0:
 		slot_ids[0]="skill.basic_strike"
+	elif scene.selected_dao==1 and scene.catalog.v3_enabled:
+		slot_ids.assign(scene.catalog.V3.ids())
 	else:
 		var row: Dictionary=scene.catalog.data.get("daos",{}).get(scene.catalog.IDS[scene.selected_dao-1],{})
 		slot_ids[0]=str(row.get("basicSkillId",""))
@@ -307,7 +319,7 @@ func refresh() -> void:
 	cultivation.max_value=maxf(1.0,float(rows[j.realm].requiredTuVi)) if j.realm<rows.size() else 1.0
 	cultivation.value=j.tu_vi
 	resources.text="Linh Thạch %d   ·   Yêu Đan %d" % [int(j.inventory.get("resource.spirit_stone",0)),int(j.inventory.get(str(j.baseline.get("coreId","")),0))]
-	state_label.text=c.core.summary(c.target_id)
+	state_label.text=("Kiếm Ý %d/6 · %s" % [c.v3_qi,scene.catalog.V3.BOOKS[c.v3_book]]) if scene.selected_dao==1 and scene.catalog.v3_enabled else c.core.summary(c.target_id)
 	event_label.text=scene.message if safe else c.last_event
 	auto_button.text="Tự săn: BẬT" if c.auto_attack else "Tự săn: TẮT"
 	pickup_button.text="Tự nhặt: BẬT" if j.auto_pickup else "Tự nhặt: TẮT"
@@ -325,7 +337,7 @@ func refresh() -> void:
 		var skill: Dictionary=scene.catalog.skill(id)
 		var name_text: String=str(skill.get("name","Linh Kình" if id=="skill.basic_strike" else "Chưa gán"))
 		var remaining: float=maxf(0.0,(int(c.skill_cooldowns.get(id,0))-w.tick_count)*0.05)
-		var locked: bool=id.is_empty() or c.gauge<float(skill.get("nativeGaugeCost",0)) or float(c.player.spirit)<float(skill.get("nativeFixtureCost",0))
+		var locked: bool=id.is_empty() or c.gauge<float(skill.get("nativeGaugeCost",0)) or float(c.player.spirit)<float(skill.get("nativeFixtureCost",0)) or c.v3_qi<int(skill.get("v3",{}).get("spend",0))
 		slots[i].text=KEYS[i]+("  %.1fs" % remaining if remaining>0 else "")
 		slots[i].icon=_skill_icon(id)
 		slots[i].modulate=Color(0.64,0.69,0.67) if locked or remaining>0 else Color.WHITE
@@ -341,6 +353,8 @@ func _skill_icon(id: String) -> Texture2D:
 	if icon_cache.has(id):
 		return icon_cache[id]
 	var path: String="res://art/native_reuse/skill_icons/"+id.get_slice(".",2)+"/"+id.get_slice(".",3)+".webp"
+	if scene.catalog.V3.is_v3(id):
+		path="res://art/native_reuse/skill_icons/sword/"+str(scene.catalog.skill(id).get("v3",{}).get("icon","basic"))+".webp"
 	if id=="skill.basic_strike":
 		path="res://art/native_reuse/skill_icons/sword/basic.webp"
 	var icon: Texture2D=load(path) as Texture2D if ResourceLoader.exists(path) else null

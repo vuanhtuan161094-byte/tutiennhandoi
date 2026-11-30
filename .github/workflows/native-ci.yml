@@ -112,6 +112,8 @@ jobs:
           set -euo pipefail
           godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_journey_smoke.gd 2>&1 | tee artifacts/journey.log
           if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/journey.log; then exit 1; fi
+      - name: V3 Sword vertical-slice focused smoke
+        run: godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_v3_sword_smoke.gd
       - name: Boot actual Native scene
         shell: bash
         run: |
