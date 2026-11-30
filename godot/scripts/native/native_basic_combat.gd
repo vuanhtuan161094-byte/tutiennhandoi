@@ -83,6 +83,7 @@ static func direct_hit(source: Dictionary,target: Dictionary,random,skill: Dicti
 			part *= 1.2
 		part *= Rules.element_resistance_multiplier(float(dst.get("elementalResistancesPct",{}).get(element,0)))
 		raw += part
+	raw *= 1.0+maxf(0.0,float(effect.get("nativeEffectBonusPct",0)))/100.0
 	raw *= Rules.heart_crit_multiplier(heart,layers,maxf(100.0,float(src.get("heartDamagePct",125))),float(crit.damagePctPerLayer))
 	var damage: float = raw
 	if not bool(effect.get("trueDamage",false)):
@@ -208,7 +209,7 @@ func step(world,spawn) -> void:
 						_apply_extra(effect,pending_skill,victim,tick,victim==id)
 						continue
 					var packet: Dictionary = effect.duplicate(true)
-					packet["coefficient"] = float(packet.get("coefficient",0))*(1.0+float(pending_tx.get("bonus",0))/100.0)
+					packet["nativeEffectBonusPct"] = float(pending_tx.get("bonus",0))
 					var outcome: Dictionary = direct_hit(player,enemy,rng,pending_skill,packet)
 					if outcome.hit:
 						_record_impact(actor.position,float(outcome.damage),tick)
@@ -227,6 +228,7 @@ func step(world,spawn) -> void:
 						target_id = ""
 			if not targets.is_empty():
 				core.finish(pending_tx,pending_skill,primary_landed,bool(spawn.actors[id].alive),tick)
+				player.spirit = minf(100.0,float(player.spirit)+core.take_refund())
 			last_event = "%s · %d mục tiêu · %d hit · %.1f ST" % [pending_skill.get("name","Linh Kình"),targets.size(),hits,total] if not targets.is_empty() else "Mục tiêu ngoài tầm"
 
 	if (auto_attack or manual_engage) and not safe:

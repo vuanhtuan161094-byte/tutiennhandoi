@@ -16,6 +16,8 @@ var deployed: bool = false
 var nurture: float = 0.0
 var integrity: float = 0.0
 var mind_marks: Dictionary = {}
+var mind_basic_counter: int = 0
+var spirit_refund: float = 0.0
 var committed_root: int = -1
 var root_seq: int = 0
 const WHEEL_FORMS = ["Tốc Pháp","Thi Triển","Dẫn Pháp"]
@@ -38,6 +40,8 @@ func select_main(value: String) -> void:
 	nurture = 0
 	integrity = 0
 	mind_marks.clear()
+	mind_basic_counter = 0
+	spirit_refund = 0.0
 
 func prepare(skill: Dictionary, target: String, tick: int) -> Dictionary:
 	root_seq += 1
@@ -75,11 +79,18 @@ func prepare(skill: Dictionary, target: String, tick: int) -> Dictionary:
 				tx.valid = artifact_sources<3 and not merged
 			elif kind in ["recall","merge"]:
 				tx.valid = artifact_sources>=2 and not merged
+			if tx.valid and kind in ["basic","guard","strike","sync","suppress","ultimate"]:
+				var count: int = merged_from if kind=="ultimate" and merged else artifact_sources
+				tx.bonus = (count-1)*12.0+((merged_from-1)*100.0 if merged else 0.0)
 		"formation":
 			if kind == "deploy":
 				tx.valid = not deployed
 			elif kind != "basic":
 				tx.valid = deployed and nurture>=float({"small_activate":25,"full_activate":70,"convert":20}.get(kind,0))
+			if tx.valid and kind=="full_activate" and nurture==100.0:
+				tx.bonus = 60.0
+			if tx.valid and kind=="ultimate":
+				tx.bonus = nurture*0.6
 	return tx
 
 func finish(tx: Dictionary, skill: Dictionary, landed: bool, target_alive: bool, tick: int) -> void:
@@ -121,23 +132,63 @@ func finish(tx: Dictionary, skill: Dictionary, landed: bool, target_alive: bool,
 					poison_stage = 0
 				poison_stage = mini(4,poison_stage+1)
 		"artifact":
+			if skill.get("channel") != null:
+				return
+			if kind in ["basic","strike","sync","suppress","ultimate"] and not target_alive:
+				return
 			if kind in ["deploy","split"]:
 				artifact_sources = mini(3,artifact_sources+1)
+			elif kind == "recall":
+				artifact_sources -= 1
+				spirit_refund += 25.0*_local_power(skill)
 			elif kind == "merge":
 				merged_from = artifact_sources
 				artifact_sources = 1
 				merge_until = tick+120
-			# Recall CN restoration and command multipliers not yet ported.
 		"formation":
+			if skill.get("channel") != null:
+				return
+			if kind in ["small_activate","full_activate","ultimate","basic"] and not target_alive and not landed:
+				return
+			var old_nurture: float = nurture
+			var old_integrity: float = integrity
 			if kind == "deploy":
 				deployed = true
 				nurture = 0
 				integrity = 100
-			# Stat-scaled nurture, repair and payoff not yet ported.
+			if deployed:
+				var gain: float = minf(60.0,float({"basic":8,"nourish":30,"seal":20}.get(kind,0))*_local_power(skill))
+				var spend: float = float({"convert":20,"small_activate":25,"full_activate":70}.get(kind,0))
+				var wear: float = float({"small_activate":8,"full_activate":20,"ultimate":12}.get(kind,0))
+				if kind=="full_activate" and old_nurture==100.0:
+					wear += 10.0
+				var repair: float = 20.0*_local_power(skill) if kind in ["fortify","convert"] else 0.0
+				nurture = maxf(0.0,minf(100.0,nurture+gain)-spend)
+				integrity = clampf(integrity+repair-wear,0.0,100.0)
+				if kind=="break":
+					spirit_refund += minf(35.0,(old_nurture+old_integrity)*0.12)
+					deployed = false
+					nurture = 0
+					integrity = 0
+				if integrity<=0:
+					deployed = false
+					nurture = 0
 		"mind":
-			if landed and target_alive and kind == "basic":
-				var target: String = str(tx.target)
-				mind_marks[target] = mini(5,int(mind_marks.get(target,0))+1)
+			# V2 basic advances the counter, not legacy V1 Thần Ấn.
+			if kind == "basic":
+				mind_basic_counter += 1
+
+static func _local_power(skill: Dictionary) -> float:
+	# Legacy transaction with no primaryStatsV5 snapshot: every primary defaults to 100.
+	var total: float = 0.0
+	for weight in skill.get("fiveStatScalingV5",{}).values():
+		total += float(weight)
+	return clampf(total/maxf(0.0001,float(skill.get("fiveStatBaselineCoefficientV5",1))),0.5,1.75)
+
+func take_refund() -> float:
+	var amount: float = spirit_refund
+	spirit_refund = 0.0
+	return amount
 
 func mitigation(event_budget: float, ratio: float) -> void:
 	if dao == "body":
@@ -151,6 +202,6 @@ func summary(target: String) -> String:
 		"spell": return "Pháp luân %d/3 · %s" % [wheel,WHEEL_FORMS[wheel]]
 		"poison": return "Độc Chủng %d/4" % poison_stage
 		"artifact": return "Khí Linh %d/3" % artifact_sources
-		"formation": return "Chủ Trận %s" % ("đã bố" if deployed else "chưa bố")
-		"mind": return "Thần Ấn %d/5" % int(mind_marks.get(target,0))
+		"formation": return "Chủ Trận %s · Dưỡng %.0f · Bền %.0f" % ["đã bố" if deployed else "chưa bố",nurture,integrity]
+		"mind": return "Thần Niệm · đòn cơ bản %d (chưa Niệm Ảnh)" % mind_basic_counter
 	return "Linh Kình"

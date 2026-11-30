@@ -48,6 +48,7 @@ jobs:
           set -euo pipefail
           node tools/native/generate-parity-fixtures.mjs 2>&1 | tee artifacts/oracle-foundation.log
           node tools/native/generate-basic-hit-fixture.mjs 2>&1 | tee artifacts/oracle-basic.log
+          node tools/native/generate-dao-transaction-oracle.mjs 2>&1 | tee artifacts/oracle-dao.log
           cp godot/native_*_fixture.json "$RUNNER_TEMP/tnd-native/"
       - name: Import and parse native candidate
         shell: bash
@@ -84,6 +85,12 @@ jobs:
           set -euo pipefail
           godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_dao_core_smoke.gd 2>&1 | tee artifacts/dao-core.log
           if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/dao-core.log; then exit 1; fi
+      - name: Compare actual legacy Dao transactions
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_dao_oracle_smoke.gd 2>&1 | tee artifacts/dao-oracle.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/dao-oracle.log; then exit 1; fi
       - name: Native journey kill loot cultivation reload
         shell: bash
         run: |

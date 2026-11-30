@@ -220,7 +220,10 @@ func _attack_nearest() -> void:
 		combat.request_attack(id,world,spawn)
 
 func _save() -> void:
-	var state: Dictionary = {"schema":2,"world":world.export_candidate(),"journey":journey.export_state(),"hp":combat.player.hp,"spirit":combat.player.spirit,"rng":combat.rng.state,"kills":combat.kills,"deaths":combat.deaths,"respawns":spawn.defeated_until.duplicate(true),"dao":selected_dao}
+	if world.position.distance_to(World.SAFE)>=14.0 or not combat.pending_id.is_empty() or not combat.dots.is_empty():
+		message = "Về làng để lưu an toàn (candidate)"
+		return
+	var state: Dictionary = {"schema":2,"world":world.export_candidate(),"journey":journey.export_state(),"hp":combat.player.hp,"spirit":combat.player.spirit,"rng":combat.rng.state,"kills":combat.kills,"deaths":combat.deaths,"respawns":spawn.defeated_until.duplicate(true),"dao":selected_dao,"skill_id":str(combat.preview_skill.get("id",Combat.SKILL_ID)),"cooldowns":combat.skill_cooldowns.duplicate(true),"ready_tick":combat.ready_tick}
 	var result: Error = Save.write_state(state)
 	message = "Đã lưu hành trình Native" if result == OK else "Lỗi lưu: %s" % result
 
@@ -256,6 +259,16 @@ func _load() -> void:
 	selected_dao = clampi(int(data.get("dao",0)),0,Catalog.IDS.size())
 	dao_selector.select(selected_dao)
 	_select_dao(selected_dao)
+	var saved_skill: int = skill_ids.find(str(data.get("skill_id","")))
+	if saved_skill>=0:
+		skill_selector.select(saved_skill)
+		_select_skill(saved_skill)
+	var cooldowns: Variant = data.get("cooldowns",{})
+	if cooldowns is Dictionary:
+		for key in cooldowns:
+			if int(cooldowns[key])>=world.tick_count and int(cooldowns[key])<=world.tick_count+120000:
+				combat.skill_cooldowns[key]=int(cooldowns[key])
+	combat.ready_tick = clampi(int(data.get("ready_tick",world.tick_count)),world.tick_count,world.tick_count+120000)
 	spawn.sync(world)
 	message = "Đã tải túi đồ, Tu Vi, HP, Chân Nguyên; reset giao chiến đang chạy"
 
