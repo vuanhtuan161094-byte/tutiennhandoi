@@ -41,11 +41,11 @@ func configure(key: Vector2i,source) -> void:
 				width=minf(width,140.0*float(t.get_width())/maxf(1.0,float(t.get_height())))
 				_decor(t,p,width)
 	if key==Vector2i(8,8):
-		_building("main_hall/510052_clean.png",Vector2(261,253),205.0)
-		_building("residence/510076_clean.png",Vector2(253,262),144.0)
-		_building("guidance/510111_clean.png",Vector2(263,259),115.0)
+		_building("main_hall/510052_clean.png",Vector2(252,251),205.0)
+		_building("residence/510076_clean.png",Vector2(255,250),150.0)
+		_building("guidance/510111_clean.png",Vector2(252,258),104.0)
 		# Deliberate village-edge planting, outside the main crossing.
-		for tile in [Vector2(260,250),Vector2(263,252),Vector2(251,264),Vector2(249,261)]:
+		for tile in [Vector2(250,248),Vector2(258,249),Vector2(249,258),Vector2(260,263)]:
 			if not vegetation.is_empty():
 				var t: Texture2D=vegetation[0]
 				_decor(t,Vector2((tile.x-tile.y)*32,(tile.x+tile.y)*16),132.0)

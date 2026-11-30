@@ -21,6 +21,7 @@ var map_view: Control
 var slots: Array[Button] = []
 var slot_ids: Array[String] = []
 var selected_slot: int = 0
+var meter_values: Dictionary = {}
 var icon_cache: Dictionary = {}
 const GOLD = Color("#e4c58a")
 const INK = Color("#101e22")
@@ -41,20 +42,39 @@ func configure(owner_scene) -> void:
 	theme_new.set_stylebox("disabled","Button",_style(Color("#172329"),Color("#344047"),5))
 	theme_new.set_color("font_disabled_color","Button",Color("#879294"))
 	theme = theme_new
-	var player := _panel(Rect2(14,14,252,124))
+	var player := _panel(Rect2(14,14,322,118))
+	var player_row := HBoxContainer.new()
+	player_row.add_theme_constant_override("separation",9)
+	player.add_child(player_row)
+	var portrait_frame := PanelContainer.new()
+	portrait_frame.custom_minimum_size=Vector2(76,76)
+	portrait_frame.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+	portrait_frame.add_theme_stylebox_override("panel",_style(Color("#192633"),GOLD,12))
+	player_row.add_child(portrait_frame)
+	var portrait := TextureRect.new()
+	portrait.custom_minimum_size=Vector2(66,66)
+	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	var portrait_path: String="res://art/native_reuse/ui/player_portrait.webp"
+	if ResourceLoader.exists(portrait_path):
+		portrait.texture=load(portrait_path) as Texture2D
+	portrait_frame.add_child(portrait)
 	var info := VBoxContainer.new()
-	player.add_child(info)
+	info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation",3)
+	player_row.add_child(info)
 	title_label = _label(info,"Tu sĩ · Luyện Khí",18,GOLD)
-	hp = _meter(info,"Sinh lực",Color("#b95b52"))
-	spirit = _meter(info,"Chân Nguyên",Color("#528cbe"))
-	cultivation = _meter(info,"Tu Vi",Color("#bd9e58"))
-	resources = _label(info,"",14)
+	hp = _meter(info,"HP",Color("#b3403b"))
+	spirit = _meter(info,"CN",Color("#326fb0"))
+	cultivation = _meter(info,"Tu Vi",Color("#ad8742"))
+	resources = _label(info,"",12)
 	var region := _panel(Rect2(1084,182,182,30))
 	var vb := VBoxContainer.new()
 	region.add_child(vb)
 	zone = _label(vb,"THÔN SƠN CƯ",14,GOLD)
 	zone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	target_panel = _panel(Rect2(14,146,252,76))
+	target_panel = _panel(Rect2(14,140,258,76))
 	var tv := VBoxContainer.new()
 	target_panel.add_child(tv)
 	target_label = _label(tv,"",17,GOLD)
@@ -75,14 +95,17 @@ func configure(owner_scene) -> void:
 	mv.add_child(zoom)
 	_button(zoom,"−",func(): scene.zoom_level=maxf(0.7,scene.zoom_level-0.1))
 	_button(zoom,"+",func(): scene.zoom_level=minf(1.5,scene.zoom_level+0.1))
-	var right := _panel(Rect2(1104,222,162,132))
-	var rv := VBoxContainer.new()
+	var right := _panel(Rect2(1028,222,238,64))
+	var rv := GridContainer.new()
+	rv.columns=2
+	rv.add_theme_constant_override("h_separation",5)
 	right.add_child(rv)
 	_button(rv,"Ra bãi săn",scene._go_hunt)
+	_button(rv,"Về làng",scene._return_home)
 	auto_button = _button(rv,"Tự săn: TẮT",func(): scene._set_auto(not scene.combat.auto_attack))
 	pickup_button = _button(rv,"Tự nhặt: BẬT",func(): scene.journey.auto_pickup=not scene.journey.auto_pickup)
-	_button(rv,"Về làng",scene._return_home)
-	var bottom := _panel(Rect2(802,588,464,118))
+	var bottom := _panel(Rect2(788,570,478,136))
+	bottom.add_theme_stylebox_override("panel",_style(Color("#111a1b88"),Color("#8b764d88"),8))
 	var bv := VBoxContainer.new()
 	bottom.add_child(bv)
 	var head := HBoxContainer.new()
@@ -96,14 +119,18 @@ func configure(owner_scene) -> void:
 	bv.add_child(hotbar)
 	for i in range(6):
 		var slot := Button.new()
-		slot.custom_minimum_size = Vector2(62,58)
+		slot.custom_minimum_size = Vector2(64,72)
+		slot.add_theme_stylebox_override("normal",_style(Color("#142b35"),GOLD,23))
+		slot.add_theme_stylebox_override("hover",_style(Color("#2c4b59"),Color("#ffe4a5"),23))
+		slot.add_theme_stylebox_override("pressed",_style(Color("#665334"),GOLD,23))
+		slot.add_theme_stylebox_override("disabled",_style(Color("#172126"),Color("#656758"),23))
 		slot.expand_icon=true
 		slot.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		slot.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
 		slot.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.add_theme_font_size_override("font_size",12)
-		slot.add_theme_constant_override("icon_max_width",43)
+		slot.add_theme_constant_override("icon_max_width",51)
 		slot.autowrap_mode = TextServer.AUTOWRAP_OFF
 		slot.pressed.connect(func(): cast_slot(i))
 		hotbar.add_child(slot)
@@ -121,7 +148,7 @@ func configure(owner_scene) -> void:
 	_button(buttons,"Lưu",scene._save)
 	_button(buttons,"Tải",scene._load)
 	_button(buttons,"Nhặt [E]",func(): scene.journey.pickup(scene.world.position,scene.world.tick_count))
-	var help := _panel(Rect2(14,548,166,50))
+	var help := _panel(Rect2(14,550,166,48))
 	var hv := VBoxContainer.new()
 	help.add_child(hv)
 	_label(hv,"TU LUYỆN",15,GOLD)
@@ -190,14 +217,24 @@ func _meter(parent: Control,value: String,tint: Color) -> ProgressBar:
 	var row := HBoxContainer.new()
 	parent.add_child(row)
 	var l := _label(row,value,13)
-	l.custom_minimum_size.x=76
+	l.custom_minimum_size.x=50
 	var p := ProgressBar.new()
-	p.custom_minimum_size=Vector2(84,11)
+	p.custom_minimum_size=Vector2(84,15)
 	p.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	p.show_percentage=false
 	p.add_theme_stylebox_override("fill",_meter_style(tint))
 	p.add_theme_stylebox_override("background",_meter_style(Color("#252b2b")))
 	row.add_child(p)
+	var value_label := Label.new()
+	value_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	value_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	value_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	value_label.add_theme_font_size_override("font_size",11)
+	value_label.add_theme_color_override("font_outline_color",Color("#15191c"))
+	value_label.add_theme_constant_override("outline_size",3)
+	value_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	p.add_child(value_label)
+	meter_values[p]=value_label
 	return p
 
 func rebuild_slots() -> void:
@@ -295,6 +332,9 @@ func refresh() -> void:
 		slots[i].disabled=locked or remaining>0
 		slots[i].tooltip_text=name_text+"\n"+str(skill.get("description",""))
 		slots[i].add_theme_color_override("font_color",ACCENTS[i])
+	for meter in meter_values:
+		var meter_label: Label=meter_values[meter]
+		meter_label.text="%.0f / %.0f" % [meter.value,meter.max_value]
 	map_view.queue_redraw()
 
 func _skill_icon(id: String) -> Texture2D:

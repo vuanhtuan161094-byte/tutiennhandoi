@@ -31,6 +31,11 @@ icons = root / "assets/runtime/v138/icons/skills"
 assert icons.is_dir(), "Canonical skill icons missing"
 shutil.copytree(icons, dst / "art/native_reuse/skill_icons")
 assert len(list((dst / "art/native_reuse/skill_icons").glob("*/*.webp"))) >= 80
+# Match the original V138 character identity in the PvE HUD.
+portrait = root / "assets/runtime/v138/characters/immortal_swordsman_01/portrait.webp"
+ui_dir = dst / "art/native_reuse/ui"
+ui_dir.mkdir(parents=True, exist_ok=True)
+shutil.copy2(portrait, ui_dir / "player_portrait.webp")
 config = (src / "project.godot").read_text()
 config = re.sub(r'(?ms)^\[autoload\]\s*.*?(?=^\[)', '', config)
 config = config.replace("res://scenes/main/main.tscn", "res://scenes/native/world_candidate.tscn")
