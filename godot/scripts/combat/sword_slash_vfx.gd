@@ -131,8 +131,10 @@ func play(skill_id: String, from_global: Vector2, to_global_position: Vector2) -
 
 	var max_length := float(_profile.get("max_length", 280.0))
 	var current_length := _local_end.length()
-	if current_length < 72.0:
-		_local_end = Vector2(170.0, -48.0)
+	# Preserve the target bearing at melee range. Never substitute a right-facing
+	# slash for a nearby enemy on the left. Only a truly coincident target is degenerate.
+	if current_length < 0.01:
+		_local_end = Vector2(0.0, -12.0)
 	elif current_length > max_length:
 		_local_end = _local_end.normalized() * max_length
 
