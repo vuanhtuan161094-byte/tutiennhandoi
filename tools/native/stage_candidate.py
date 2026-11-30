@@ -1,5 +1,5 @@
 """Stage an export projection from the same game sources, without changing the legacy route."""
-import pathlib, shutil, sys, re
+import pathlib, shutil, sys, re, subprocess
 root = pathlib.Path(__file__).resolve().parents[2]
 src = root / "godot"
 dst = pathlib.Path(sys.argv[1]).resolve()
@@ -61,6 +61,7 @@ for family in ("spell", "poison"):
         bbox = out.getchannel("A").getbbox()
         if bbox:
             out.crop(bbox).save(fx_dir / (name + ".png"))
+subprocess.run([sys.executable, str(root / "tools/native/render_ink_jade.py"), str(dst / "art/approved/vfx/ultimate_sword_r2"), str(root / "artifacts/ink-jade-source")], check=True)
 config = (src / "project.godot").read_text()
 config = re.sub(r'(?ms)^\[autoload\]\s*.*?(?=^\[)', '', config)
 config = config.replace("res://scenes/main/main.tscn", "res://scenes/native/world_candidate.tscn")

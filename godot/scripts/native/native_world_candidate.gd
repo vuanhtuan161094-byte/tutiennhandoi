@@ -354,7 +354,7 @@ func _update_view(alpha: float) -> void:
 	# Read-only browser evidence; no simulation authority or debug commands.
 	if OS.has_feature("web") and (last_web_tick<0 or world.tick_count-last_web_tick>=4):
 		last_web_tick=world.tick_count
-		var state: Dictionary={"tick":world.tick_count,"x":world.position.x,"y":world.position.y,"kills":combat.kills,"impacts":combat.impact_serial,"receipts":journey.receipts,"auto":combat.auto_attack,"actors":spawn.actors.size(),"safe":world.position.distance_to(World.SAFE)<14.0,"ultimate":combat.v3_ultimate_serial,"ultimateTick":combat.v3_ultimate_tick,"castingUltimate":not combat.pending_id.is_empty() and str(combat.pending_skill.get("id",""))==Combat.V3.PREFIX+"ultimate"}
+		var state: Dictionary={"tick":world.tick_count,"x":world.position.x,"y":world.position.y,"kills":combat.kills,"impacts":combat.impact_serial,"receipts":journey.receipts,"auto":combat.auto_attack,"actors":spawn.actors.size(),"safe":world.position.distance_to(World.SAFE)<14.0,"ultimate":combat.v3_ultimate_serial,"ultimateTick":combat.v3_ultimate_tick,"castingUltimate":not combat.pending_id.is_empty() and str(combat.pending_skill.get("id",""))==Combat.V3.PREFIX+"ultimate","castProgress":float(world.tick_count-combat.last_attack_tick)/maxf(1.0,float(combat.resolve_tick-combat.last_attack_tick)) if not combat.pending_id.is_empty() else 0.0}
 		JavaScriptBridge.eval("window.__tndM01="+JSON.stringify(state)+";",true)
 
 func _sync_chunks() -> void:
@@ -605,11 +605,12 @@ func _sync_ultimate_vfx() -> void:
 			ultimate_fx.begin(hero.position,center,0.1)
 		ultimate_fx.strike(center)
 	elif is_instance_valid(ultimate_fx) and not ultimate_fx.resolved:
-		if str(combat.pending_skill.get("id",""))!=Combat.V3.PREFIX+"ultimate" or combat.pending_id.is_empty() or not spawn.actors.has(combat.pending_id):
+		if str(combat.pending_skill.get("id",""))!=Combat.V3.PREFIX+"ultimate" or combat.pending_id.is_empty() or not spawn.actors.has(combat.pending_id) or not bool(spawn.actors[combat.pending_id].alive):
 			ultimate_fx.queue_free()
 			ultimate_fx=null
 		else:
 			ultimate_fx.retarget(hero.position,project_tile(spawn.actors[combat.pending_id].position))
+			ultimate_fx.pose(float(world.tick_count-combat.last_attack_tick)/maxf(1.0,float(combat.resolve_tick-combat.last_attack_tick)))
 
 func _sync_impacts() -> void:
 	for event in combat.impact_events:

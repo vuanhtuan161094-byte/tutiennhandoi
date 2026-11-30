@@ -33,8 +33,11 @@ try {
     await page.waitForFunction(()=>window.__tndM01?.ultimate>0,{},{timeout:12000});
     await shot("07-ultimate-impact");
     ultimateCaptured=true;
+    await page.waitForTimeout(300);
+    await shot("08-ultimate-residue");
   } catch(e) {
     console.log("Ultimate evidence not reached during natural hunt:",String(e));
+    throw e;
   }
   fs.writeFileSync(dir+"/result.json",JSON.stringify({status:"PASS",ultimateCaptured,state:await state(),errors},null,2));
   if(errors.length)throw Error(errors.join("\n"));

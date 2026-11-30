@@ -1,98 +1,118 @@
 extends Node2D
-## Original sprite-composed benchmark. Rendering only; no hit or reward authority.
-const ROOT="res://art/approved/vfx/ultimate_sword/"
-const SWORD=preload(ROOT+"sword.svg")
-const SEAL=preload(ROOT+"seal.svg")
-const BURST=preload(ROOT+"burst.svg")
-const WAVE=preload(ROOT+"wave.svg")
+## Ink/Jade R2. Source sprites generated offline; combat remains authoritative.
+const ROOT="res://art/approved/vfx/ultimate_sword_r2/"
+const SWORD=preload(ROOT+"sword.png")
+const GROUND=preload(ROOT+"ground.png")
+const VORTEX=preload(ROOT+"vortex.png")
+const IMPACT=preload(ROOT+"impact.png")
+const RESIDUE=preload(ROOT+"residue.png")
+const TIP_OFFSET: float=183.0
 var parts: Array[Sprite2D]=[]
-var seal: Sprite2D
+var ground: Sprite2D
+var vortex: Sprite2D
+var blade: Sprite2D
+var trail: Sprite2D
+var impact: Sprite2D
+var residue: Sprite2D
 var age: float=0.0
-var duration: float=0.7
-var phase: int=0
-var caster: Vector2
+var progress: float=0.0
 var field: Vector2
+var caster: Vector2
 var resolved: bool=false
-func _sprite(texture: Texture2D,at: Vector2,scale_value: Vector2,layer: int,additive: bool=false) -> Sprite2D:
+func _sprite(texture: Texture2D,at: Vector2,scale_value: Vector2,layer: int,atlas: bool=false) -> Sprite2D:
 	var s:=Sprite2D.new()
 	s.texture=texture
 	s.position=at
 	s.scale=scale_value
 	s.z_index=layer
-	if additive:
-		var m:=CanvasItemMaterial.new()
-		m.blend_mode=CanvasItemMaterial.BLEND_MODE_ADD
-		s.material=m
+	if atlas:
+		s.region_enabled=true
+		s.region_rect=Rect2(0,0,256,256)
+		s.region_filter_clip_enabled=true
 	add_child(s)
 	return s
-func begin(from: Vector2,center: Vector2,cast_seconds: float) -> void:
+func _frame(s: Sprite2D,p: float) -> void:
+	var i: int=clampi(int(p*15.999),0,15)
+	s.region_rect=Rect2((i%4)*256,(i/4)*256,256,256)
+func begin(from: Vector2,center: Vector2,_cast_seconds: float) -> void:
 	caster=from
 	field=center
-	duration=maxf(0.12,cast_seconds)
-	seal=_sprite(SEAL,field,Vector2(0.73,0.365),1)
-	seal.modulate.a=0.0
+	ground=_sprite(GROUND,field,Vector2(1.44,0.72),1,true)
+	vortex=_sprite(VORTEX,field+Vector2(0,-60),Vector2(1.05,0.67),2,true)
 	for i in range(12):
-		var s:=_sprite(SWORD,field,Vector2.ONE*0.16,4)
-		s.modulate.a=0.0
+		var s:=_sprite(SWORD,field,Vector2.ONE*0.20,4)
 		parts.append(s)
+	blade=_sprite(SWORD,field,Vector2.ONE*0.94,4)
+	blade.rotation=PI
+	trail=_sprite(VORTEX,field,Vector2(0.68,1.22),3,true)
+	blade.hide()
+	trail.hide()
+	pose(0.0)
 func retarget(from: Vector2,center: Vector2) -> void:
 	caster=from
 	field=center
+func pose(p: float) -> void:
+	if resolved:
+		return
+	progress=clampf(p,0.0,1.0)
+	var q: float=progress
+	ground.position=field
+	ground.modulate.a=smoothstep(0.0,0.18,q)*0.92
+	_frame(ground,q)
+	vortex.position=field+Vector2(0,-60-45.0*q)
+	_frame(vortex,q)
+	vortex.modulate.a=smoothstep(0.05,0.28,q)*(1.0-smoothstep(0.60,0.94,q))*0.8
+	for i in range(parts.size()):
+		var s: Sprite2D=parts[i]
+		var a: float=TAU*float(i)/float(parts.size())+q*3.1
+		var gather: float=smoothstep(0.36,0.67,q)
+		var r: float=lerpf(143.0+float(i%3)*13.0,10.0,gather)
+		var altitude: float=lerpf(70.0+float(i%3)*28.0,218.0,gather)
+		s.position=field+Vector2(cos(a)*r,sin(a)*r*0.44-altitude)
+		# The tip points along the path toward the converging focus.
+		s.rotation=(field+Vector2(0,-218)-s.position).angle()+PI*0.5
+		s.scale=Vector2.ONE*lerpf(0.13,0.25,smoothstep(0.1,0.40,q))*(1.0-0.45*gather)
+		s.modulate.a=smoothstep(0.04+float(i%4)*0.032,0.27,q)*(1.0-smoothstep(0.52,0.70,q))
+		s.z_index=3 if sin(a)<0.0 else 4
+	if q>=0.55:
+		var fall: float=clampf((q-0.66)/0.34,0.0,1.0)
+		var height: float=lerpf(275.0,0.0,fall*fall)
+		blade.show()
+		blade.position=field+Vector2(0,-TIP_OFFSET*blade.scale.y-height)
+		blade.modulate.a=smoothstep(0.55,0.72,q)
+		trail.show()
+		trail.position=blade.position+Vector2(0,-65)
+		trail.modulate.a=smoothstep(0.62,0.82,q)*0.65
+		_frame(trail,q)
 func strike(center: Vector2) -> void:
 	if resolved:
 		return
-	resolved=true
-	phase=1
-	age=0.0
 	field=center
-	seal.position=field
+	pose(1.0)
+	resolved=true
+	age=0.0
 	for s in parts:
 		s.queue_free()
 	parts.clear()
-	var blade:=_sprite(SWORD,field+Vector2(0,-145),Vector2.ONE*0.82,4)
-	blade.rotation=PI
-	var fall:=create_tween().set_parallel(true)
-	fall.tween_property(blade,"position",field+Vector2(0,-105),0.085)
-	fall.tween_property(blade,"modulate:a",0.0,0.48).set_delay(0.12)
-	fall.chain().tween_callback(blade.queue_free)
-	var flash:=_sprite(BURST,field+Vector2(0,-12),Vector2.ONE*0.66,4,true)
-	var t:=create_tween().set_parallel(true)
-	t.tween_property(flash,"scale",Vector2.ONE*1.03,0.30)
-	t.tween_property(flash,"modulate:a",0.0,0.44)
-	t.chain().tween_callback(flash.queue_free)
-	for i in range(2):
-		var wave:=_sprite(WAVE,field,Vector2(0.15,0.075),1,true)
-		var tw:=create_tween().set_parallel(true)
-		tw.tween_property(wave,"scale",Vector2(1.02,0.51),0.60).set_delay(i*0.12)
-		tw.tween_property(wave,"modulate:a",0.0,0.50).set_delay(i*0.12+0.12)
-		tw.chain().tween_callback(wave.queue_free)
-	for i in range(16):
-		var a: float=TAU*float(i)/16.0
-		var spark:=_sprite(SWORD,field+Vector2(0,-22),Vector2(0.036,0.065),4,true)
-		var dest: Vector2=field+Vector2(cos(a)*165.0,sin(a)*82.0-34.0)
-		spark.rotation=a+PI*0.5
-		var tw:=create_tween().set_parallel(true)
-		tw.tween_property(spark,"position",dest,0.48)
-		tw.tween_property(spark,"modulate:a",0.0,0.48)
-		tw.chain().tween_callback(spark.queue_free)
+	vortex.hide()
+	trail.hide()
+	# Keep tip at the actual ground contact; no post-hit falling tween.
+	blade.position=field+Vector2(0,-TIP_OFFSET*blade.scale.y)
+	impact=_sprite(IMPACT,field+Vector2(0,-14),Vector2(1.65,0.91),4,true)
+	residue=_sprite(RESIDUE,field,Vector2(1.66,0.83),1,true)
+	residue.modulate.a=0.0
+	_frame(impact,0.0)
 func _process(delta: float) -> void:
-	age+=delta
-	if resolved:
-		seal.modulate.a=maxf(0.0,0.9-age/0.88)
-		if age>=0.95:
-			queue_free()
+	if not resolved:
 		return
-	var p: float=clampf(age/duration,0.0,1.0)
-	seal.position=field
-	seal.modulate.a=minf(0.92,p*4.0)
-	seal.rotation=p*0.35
-	for i in range(parts.size()):
-		var a: float=TAU*float(i)/float(parts.size())+p*1.8
-		var radius: float=lerpf(160.0,42.0,smoothstep(0.20,1.0,p))
-		var s: Sprite2D=parts[i]
-		s.position=field+Vector2(cos(a)*radius,sin(a)*radius*0.42-lerpf(95.0,175.0,p))
-		s.rotation=(field+Vector2(0,-50)-s.position).angle()+PI*0.5
-		s.scale=Vector2.ONE*lerpf(0.11,0.25,p)
-		s.modulate.a=minf(1.0,p*5.0)
-	if age>duration+0.6:
+	age+=delta
+	var p: float=clampf(age/0.68,0.0,1.0)
+	_frame(impact,p)
+	impact.modulate.a=1.0-smoothstep(0.56,1.0,p)
+	blade.modulate.a=1.0-smoothstep(0.08,0.43,age)
+	ground.modulate.a=0.92*(1.0-smoothstep(0.08,0.75,age))
+	var r: float=clampf((age-0.10)/1.05,0.0,1.0)
+	_frame(residue,r)
+	residue.modulate.a=smoothstep(0.10,0.22,age)*(1.0-smoothstep(0.75,1.15,age))
+	if age>=1.2:
 		queue_free()
