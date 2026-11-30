@@ -1,4 +1,4 @@
-name: Native A0 - Godot CI and candidate build
+name: M01 - Web playable and browser evidence
 on:
   workflow_dispatch:
   push:
@@ -42,7 +42,7 @@ jobs:
           sudo apt-get install -y -qq python3-pil
           /usr/bin/python3 tools/native/fetch_reused_assets.py
       - name: Stage exact candidate export scope
-        run: python3 tools/native/stage_candidate.py "$RUNNER_TEMP/tnd-native"
+        run: /usr/bin/python3 tools/native/stage_candidate.py "$RUNNER_TEMP/tnd-native"
       - name: Generate legacy JS oracle fixtures
         id: oracle
         continue-on-error: true
@@ -118,38 +118,6 @@ jobs:
           set -euo pipefail
           godot --headless --path "$RUNNER_TEMP/tnd-native" --quit-after 300 2>&1 | tee artifacts/boot.log
           if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/boot.log; then exit 1; fi
-      - name: Capture actual Godot scene at 1280x720
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri ffmpeg
-          NATIVE_CAPTURE="$PWD/artifacts/world-candidate.png" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$RUNNER_TEMP/tnd-native" --audio-driver Dummy --rendering-method gl_compatibility --script res://tests/native/native_capture.gd 2>&1 | tee artifacts/capture.log
-          test -s artifacts/world-candidate.png
-          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/capture.log; then exit 1; fi
-      - name: Capture actual Native combat video
-        shell: bash
-        run: |
-          set -euo pipefail
-          NATIVE_GAMEPLAY_FRAMES="$RUNNER_TEMP/tnd-frames" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$RUNNER_TEMP/tnd-native" --audio-driver Dummy --rendering-method gl_compatibility --script res://tests/native/native_gameplay_capture.gd 2>&1 | tee artifacts/gameplay-capture.log
-          ffmpeg -hide_banner -loglevel error -y -framerate 20 -i "$RUNNER_TEMP/tnd-frames/%04d.png" -c:v libx264 -pix_fmt yuv420p artifacts/gameplay.mp4
-          test -s artifacts/gameplay.mp4
-          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/gameplay-capture.log; then exit 1; fi
-      - name: Capture M01 eight actual world states
-        shell: bash
-        run: |
-          set -euo pipefail
-          NATIVE_M01_CAPTURE="$PWD/artifacts/m01" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$RUNNER_TEMP/tnd-native" --audio-driver Dummy --rendering-method gl_compatibility --script res://tests/native/native_m01_capture.gd 2>&1 | tee artifacts/m01-capture.log
-          test "$(find artifacts/m01 -name '*.png' | wc -l)" -eq 8
-          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/m01-capture.log; then exit 1; fi
-      - name: Upload M01 screenshots separately
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: M01-runtime-${{ github.sha }}
-          path: artifacts/m01/
-          if-no-files-found: warn
-          retention-days: 7
       - name: Install pinned export templates
         shell: bash
         run: |
@@ -159,23 +127,51 @@ jobs:
           unzip -q /tmp/templates.tpz -d /tmp/tnd-templates
           mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
           cp -a /tmp/tnd-templates/templates/. "$HOME/.local/share/godot/export_templates/4.7.2.stable/"
-      - name: Export Windows and Web development candidates
+      - name: Export Web development candidate
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p artifacts/windows artifacts/web
-          godot --headless --path "$RUNNER_TEMP/tnd-native" --export-debug "Windows" "$PWD/artifacts/windows/TuTienNativeCandidate.exe" 2>&1 | tee artifacts/windows-export.log
+          mkdir -p artifacts/web
           godot --headless --path "$RUNNER_TEMP/tnd-native" --export-debug "Web" "$PWD/artifacts/web/index.html" 2>&1 | tee artifacts/web-export.log
-          test -s artifacts/windows/TuTienNativeCandidate.exe
           test -s artifacts/web/index.html
           test -s artifacts/web/index.wasm
-          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/windows-export.log artifacts/web-export.log; then exit 1; fi
-          find artifacts/windows artifacts/web -type f -print0 | sort -z | xargs -0 sha256sum > artifacts/build-sha256.txt
+          test -s artifacts/web/index.pck
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/web-export.log; then exit 1; fi
+          find artifacts/web -type f -print0 | sort -z | xargs -0 sha256sum > artifacts/build-sha256.txt
+      - name: Install browser for real Web capture
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Run actual Web PvE in Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/web-evidence
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory artifacts/web > artifacts/web-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node tools/native/web-m01-smoke.mjs 2>&1 | tee artifacts/web-browser.log
+      - name: Upload browser evidence separately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: M01-web-runtime-${{ github.sha }}
+          path: artifacts/web-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload Web playable separately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: M01-web-playable-${{ github.sha }}
+          path: artifacts/web/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Upload evidence and candidate artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: native-candidate-${{ github.sha }}
+          name: M01-web-diagnostics-${{ github.sha }}
           path: artifacts/
           if-no-files-found: warn
           retention-days: 3

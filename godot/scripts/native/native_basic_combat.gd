@@ -325,7 +325,7 @@ func _step_dots(world,spawn) -> void:
 			packet["flatDamage"] = float(dot.coefficient)*(1.0+0.08*core.poison_stage_for(id))
 		var outcome: Dictionary = direct_hit(player,enemy,rng,{},packet)
 		if outcome.hit:
-			_record_impact(actor.position,float(outcome.damage),world.tick_count)
+			_record_impact(actor.position,float(outcome.damage),world.tick_count,"skill.dao.poison.dot" if bool(dot.get("poison",false)) else "skill.dot")
 		dot.remaining = int(dot.remaining)-1
 		dot.next = int(dot.next)+int(dot.interval)
 		if float(enemy.hp)<=0.0 and spawn.mark_defeated(id,world.tick_count):
@@ -335,9 +335,9 @@ func _step_dots(world,spawn) -> void:
 		if int(dot.remaining)<=0 or not actor.alive:
 			dots.remove_at(i)
 
-func _record_impact(pos: Vector2, damage: float, tick: int) -> void:
+func _record_impact(pos: Vector2, damage: float, tick: int, skill_id: String="") -> void:
 	impact_serial += 1
-	impact_events.append({"serial":impact_serial,"position":pos,"damage":damage,"tick":tick})
+	impact_events.append({"serial":impact_serial,"position":pos,"damage":damage,"tick":tick,"skill_id":skill_id if not skill_id.is_empty() else str(pending_skill.get("id",SKILL_ID))})
 	if impact_events.size()>32:
 		impact_events.pop_front()
 

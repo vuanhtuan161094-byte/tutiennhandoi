@@ -7,7 +7,8 @@ if dst.exists():
     raise SystemExit("Staging directory must be new")
 dst.mkdir(parents=True)
 required = [
-    "scripts/native", "scripts/combat/combat_asset_resolver.gd",
+    "scripts/native", "scripts/combat/combat_asset_resolver.gd", "scripts/combat/sword_slash_vfx.gd",
+    "third_party/godot_vfx_library_curated",
     "scenes/native", "tests/native", "data/combat_asset_manifest.json",
     "art/approved/character/animation_v2/presets/character_idle_01.tres",
     "art/approved/character/animation_v2/presets/character_idle_01_atlas.webp",
@@ -36,6 +37,29 @@ portrait = root / "assets/runtime/v138/characters/immortal_swordsman_01/portrait
 ui_dir = dst / "art/native_reuse/ui"
 ui_dir.mkdir(parents=True, exist_ok=True)
 shutil.copy2(portrait, ui_dir / "player_portrait.webp")
+# Extract chromatic strokes from original Hunt V2 art with a pale baked matte.
+# Keep original art unchanged; generated transparent PNGs are for this preview only.
+from PIL import Image
+fx_dir = dst / "art/native_reuse/vfx_clean"
+fx_dir.mkdir(parents=True, exist_ok=True)
+for family in ("spell", "poison"):
+    for phase in ("cast", "travel", "impact"):
+        name = family + "-" + phase
+        src_img = Image.open(root / "assets/huntv2/fx" / (name + ".webp")).convert("RGBA")
+        out = Image.new("RGBA", src_img.size)
+        pixels = []
+        for r,g,b,a in src_img.getdata():
+            chroma = (b - min(r,g)) if family == "spell" else (g - max(r,b))
+            strength = max(0.0, min(1.0, (chroma - 12) / 65.0))
+            alpha = round(a * strength)
+            tint = (134, 124, 255) if family == "spell" else (118, 226, 60)
+            glow = min(1.0, max(r,g,b) / 230.0)
+            rgb = tuple(round(c * (0.72 + 0.28 * glow)) for c in tint)
+            pixels.append((*rgb, alpha))
+        out.putdata(pixels)
+        bbox = out.getchannel("A").getbbox()
+        if bbox:
+            out.crop(bbox).save(fx_dir / (name + ".png"))
 config = (src / "project.godot").read_text()
 config = re.sub(r'(?ms)^\[autoload\]\s*.*?(?=^\[)', '', config)
 config = config.replace("res://scenes/main/main.tscn", "res://scenes/native/world_candidate.tscn")

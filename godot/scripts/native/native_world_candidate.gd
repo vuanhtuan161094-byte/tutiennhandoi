@@ -32,6 +32,11 @@ var auto_control: CheckButton
 var aoe_control: CheckButton
 var impact_frames: SpriteFrames
 var seen_impact: int = 0
+var seen_cast: int = -100
+var last_web_tick: int = -1
+const SLASH = preload("res://scripts/combat/sword_slash_vfx.gd")
+const BURST = preload("res://third_party/godot_vfx_library_curated/energy_burst.tscn")
+var effect_textures: Dictionary = {}
 var last_receipts: int = 0
 var autosave_tick: int = 0
 var reused_hero: AnimatedSprite2D
@@ -55,7 +60,8 @@ func unproject_tile(p: Vector2) -> Vector2:
 	return Vector2(p.x / 64.0 + p.y / 32.0, p.y / 32.0 - p.x / 64.0)
 
 func _ready() -> void:
-	get_window().size = Vector2i(1280, 720)
+	if not OS.has_feature("web"):
+		get_window().size = Vector2i(1280, 720)
 	get_window().content_scale_size = Vector2i(1280, 720)
 	# Feet-based depth sorting among monsters; hero stays on the higher actor layer.
 	y_sort_enabled = true
@@ -207,6 +213,8 @@ func _load() -> void:
 			spawn.defeated_until[id]=int(data.respawns[id])
 	combat = Combat.new()
 	seen_impact = 0
+	seen_cast = -100
+	last_web_tick = -1
 	auto_control.set_pressed_no_signal(false)
 	aoe_control.set_pressed_no_signal(false)
 	combat.player.hp = hp
@@ -326,12 +334,18 @@ func _update_view(alpha: float) -> void:
 		_sync_chunks()
 	_sync_monster_views()
 	_sync_loot_views()
+	_sync_cast_vfx()
 	_sync_impacts()
 	if journey.receipts>last_receipts:
 		message="Đã nhận chiến lợi phẩm · "+str(journey.receipts)+" lượt nhặt"
 	last_receipts=journey.receipts
 	if is_instance_valid(hud):
 		hud.refresh()
+	# Read-only browser evidence; no simulation authority or debug commands.
+	if OS.has_feature("web") and (last_web_tick<0 or world.tick_count-last_web_tick>=4):
+		last_web_tick=world.tick_count
+		var state: Dictionary={"tick":world.tick_count,"x":world.position.x,"y":world.position.y,"kills":combat.kills,"impacts":combat.impact_serial,"receipts":journey.receipts,"auto":combat.auto_attack,"actors":spawn.actors.size(),"safe":world.position.distance_to(World.SAFE)<14.0}
+		JavaScriptBridge.eval("window.__tndM01="+JSON.stringify(state)+";",true)
 
 func _sync_chunks() -> void:
 	var wanted: Array[Vector2i] = world.active_chunks(1)
@@ -517,6 +531,48 @@ func _build_impact_frames() -> void:
 		if ResourceLoader.exists(path):
 			impact_frames.add_frame(&"impact",load(path) as Texture2D)
 
+func _fx_texture(name: String) -> Texture2D:
+	if effect_textures.has(name):
+		return effect_textures[name]
+	var path: String="res://art/native_reuse/vfx_clean/"+name+".png"
+	var result: Texture2D=load(path) as Texture2D if ResourceLoader.exists(path) else null
+	effect_textures[name]=result
+	return result
+
+func _fx_sprite(name: String, from: Vector2, to: Vector2, width: float, duration: float, tint: Color=Color.WHITE) -> void:
+	var tex: Texture2D=_fx_texture(name)
+	if tex==null:
+		return
+	var effect := Sprite2D.new()
+	effect.texture=tex
+	effect.position=from
+	effect.scale=Vector2.ONE*(width/maxf(1.0,float(tex.get_width())))
+	effect.z_index=4
+	effect.modulate=tint
+	add_child(effect)
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(effect,"position",to,duration)
+	tween.tween_property(effect,"scale",effect.scale*1.16,duration)
+	tween.tween_property(effect,"modulate:a",0.0,duration).set_delay(duration*0.30)
+	tween.chain().tween_callback(effect.queue_free)
+
+func _sync_cast_vfx() -> void:
+	if combat.last_attack_tick<=seen_cast or combat.pending_id.is_empty() or not spawn.actors.has(combat.pending_id):
+		return
+	seen_cast=combat.last_attack_tick
+	var skill_id: String=str(combat.pending_skill.get("id",Combat.SKILL_ID))
+	var family: String=skill_id.get_slice(".",2)
+	var from: Vector2=hero.position+Vector2(0,-28)
+	var to: Vector2=project_tile(spawn.actors[combat.pending_id].position)+Vector2(0,-28)
+	if SLASH.supports_skill(skill_id) or skill_id==Combat.SKILL_ID:
+		var slash=SLASH.new()
+		add_child(slash)
+		slash.play(SLASH.SKILL_BASIC if skill_id==Combat.SKILL_ID else skill_id,from,to)
+		slash.z_index=4
+	elif family in ["spell","poison"]:
+		_fx_sprite(family+"-cast",from,from,78.0,0.24)
+		_fx_sprite(family+"-travel",from,to,56.0,clampf(float(combat.pending_skill.get("castTime",0.38)),0.18,0.55))
+
 func _sync_impacts() -> void:
 	for event in combat.impact_events:
 		if int(event.serial)<=seen_impact:
@@ -535,6 +591,21 @@ func _sync_impacts() -> void:
 			add_child(effect)
 			effect.animation_finished.connect(effect.queue_free)
 			effect.play(&"impact")
+		var family: String=str(event.get("skill_id","")).get_slice(".",2)
+		if family in ["spell","poison"]:
+			_fx_sprite(family+"-impact",pos+Vector2(0,-30),pos+Vector2(0,-34),112.0,0.36)
+		# Licensed, pre-existing particle scene supplements sprite impact.
+		if family!="dot":
+			var burst := BURST.instantiate() as CPUParticles2D
+			if burst!=null:
+				burst.position=pos+Vector2(0,-25)
+				burst.z_index=4
+				burst.amount=14
+				burst.scale=Vector2.ONE*0.55
+				add_child(burst)
+				burst.restart()
+				burst.emitting=true
+				get_tree().create_timer(1.0).timeout.connect(burst.queue_free)
 		var number := Label.new()
 		number.text = "%.0f" % float(event.damage)
 		number.position = pos+Vector2(-10,-75)
