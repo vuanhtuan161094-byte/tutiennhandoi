@@ -24,24 +24,8 @@ for item in lock["files"]:
                     raise
                 time.sleep(1)
         dst.write_bytes(data)
-groups = {}
-for item in lock["files"]:
-    rel = item["destination"]
-    groups.setdefault(rel.split("/")[1], []).append(rel)
-lines = ['[gd_resource type="SpriteFrames" load_steps=%d format=3]' % (len(lock["files"])+1), '']
-ids = {}
-for i, item in enumerate(lock["files"]):
-    rel = item["destination"]
-    ids[rel] = str(i+1)
-    lines.append('[ext_resource type="Texture2D" path="res://art/native_reuse/aschar48/%s" id="%s"]' % (rel, ids[rel]))
-lines += ['', '[resource]', 'animations = [']
-clips = []
-for name, paths in sorted(groups.items()):
-    action = name.split("_")[0]
-    fps = {"idle":5,"walk":8,"attack":8,"cast":8,"hit":10,"downed":6}[action]
-    frames = ', '.join('{"duration": 1.0, "texture": ExtResource("%s")}' % ids[p] for p in sorted(paths))
-    clips.append('{"frames": [%s], "loop": %s, "name": &"%s", "speed": %s.0}' % (frames, str(action in ("idle","walk")).lower(), action, fps))
-lines.append(',\n'.join(clips))
-lines.append(']')
-(base / "animations.tres").write_text('\n'.join(lines)+'\n')
-print("Verified", len(lock["files"]), "existing AS48 frame blobs; 6 front clips")
+# Preserve the upstream AtlasTexture region geometry and clip timing exactly.
+source_tres = base / "AS48_V9_4DIR_CLIPS_CANDIDATE.tres"
+rewritten = source_tres.read_text().replace("res://assets/p3/baked_candidates/aschar48/", "res://art/native_reuse/aschar48/")
+(base / "animations.tres").write_text(rewritten)
+print("Verified", len(lock["files"]), "existing blobs; original 4-direction SpriteFrames")

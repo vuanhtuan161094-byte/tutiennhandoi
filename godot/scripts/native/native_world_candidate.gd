@@ -22,6 +22,10 @@ var catalog = Catalog.new()
 var reused_hero: AnimatedSprite2D
 var selected_dao: int = 0
 var dao_selector: OptionButton
+var skill_selector: OptionButton
+var skill_ids: Array[String] = []
+var facing: String = "front"
+var last_anim_tick: int = -100
 var monster_views: Dictionary = {}
 var status: Label
 var message: String = "W1 thử nghiệm · không thưởng thật"
@@ -66,16 +70,16 @@ func _ready() -> void:
 				idle.play(&"character_idle_01")
 	if ResourceLoader.exists(REUSE):
 		var reused_frames := load(REUSE) as SpriteFrames
-		if reused_frames != null and reused_frames.has_animation(&"idle"):
+		if reused_frames != null and reused_frames.has_animation(&"idle_front"):
 			reused_hero = AnimatedSprite2D.new()
 			reused_hero.sprite_frames = reused_frames
 			reused_hero.centered = false
-			var tex: Texture2D = reused_frames.get_frame_texture(&"idle",0)
+			var tex: Texture2D = reused_frames.get_frame_texture(&"idle_front",0)
 			reused_hero.offset = Vector2(-tex.get_width()*0.5,-tex.get_height()*0.9375)
 			reused_hero.scale = Vector2.ONE*(100.0/maxf(1.0,tex.get_height()))
 			reused_hero.z_index = 2
 			add_child(reused_hero)
-			reused_hero.play(&"idle")
+			reused_hero.play(&"idle_front")
 			hero.hide()
 			if is_instance_valid(idle):
 				idle.hide()
@@ -107,9 +111,18 @@ func _ready() -> void:
 	dao_selector.add_item("Linh Kình · chuẩn đối chiếu")
 	for i in range(Catalog.IDS.size()):
 		dao_selector.add_item(Catalog.LABELS[i]+" · hit thử")
-		dao_selector.set_item_disabled(i+1,catalog.direct_preview(Catalog.IDS[i]).is_empty())
+		dao_selector.set_item_disabled(i+1,catalog.direct_skill_ids(Catalog.IDS[i]).is_empty())
 	dao_selector.item_selected.connect(_select_dao)
 	controls.add_child(dao_selector)
+	skill_selector = OptionButton.new()
+	skill_selector.custom_minimum_size.x = 190
+	skill_selector.item_selected.connect(_select_skill)
+	controls.add_child(skill_selector)
+	var aoe := CheckButton.new()
+	aoe.text = "AoE thử (4)"
+	aoe.toggled.connect(func(on: bool): combat.aoe_preview = on)
+	controls.add_child(aoe)
+	_select_dao(0)
 	var load_button := Button.new()
 	load_button.text = "Tải thử"
 	load_button.pressed.connect(_load)
@@ -125,11 +138,27 @@ func _select_dao(index: int) -> void:
 	selected_dao = index
 	combat.preview_skill = {}
 	combat.preview_effect = {}
-	if index > 0:
-		var packet: Dictionary = catalog.direct_preview(Catalog.IDS[index-1])
-		combat.preview_skill = packet.get("skill",{})
-		combat.preview_effect = packet.get("effect",{})
-	message = "Chỉ thử hit trực tiếp; chưa nội tại 8 Đạo"
+	combat.preview_effects.clear()
+	skill_ids.clear()
+	skill_selector.clear()
+	if index == 0:
+		skill_selector.add_item("Linh Kình")
+		return
+	skill_ids = catalog.direct_skill_ids(Catalog.IDS[index-1])
+	for id in skill_ids:
+		var packet: Dictionary = catalog.direct_packet(id)
+		skill_selector.add_item(str(packet.skill.name))
+	if not skill_ids.is_empty():
+		_select_skill(0)
+
+func _select_skill(index: int) -> void:
+	if index < 0 or index >= skill_ids.size():
+		return
+	var packet: Dictionary = catalog.direct_packet(skill_ids[index])
+	combat.preview_skill = packet.skill
+	combat.preview_effects.assign(packet.effects)
+	combat.preview_effect = {}
+	message = "Thử thành phần sát thương · bỏ qua %d hiệu ứng khác, chưa nội tại" % int(packet.omitted)
 
 func _attack_nearest() -> void:
 	var id: String = combat.nearest(world,spawn)
@@ -156,7 +185,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			world.set_destination(unproject_tile(get_global_mouse_position()))
+			var tile: Vector2 = unproject_tile(get_global_mouse_position())
+			var best: String = ""
+			var best_distance: float = 1.25
+			for id in spawn.actors:
+				var actor: Dictionary = spawn.actors[id]
+				var pos: Vector2 = actor.position
+				if actor.alive and pos.distance_to(tile)<best_distance:
+					best = id
+					best_distance = pos.distance_to(tile)
+			if best.is_empty():
+				world.set_destination(tile)
+			else:
+				combat.request_attack(best,world,spawn)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_level = minf(1.5, zoom_level + 0.1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -185,13 +226,30 @@ func _update_view(alpha: float) -> void:
 		idle.position = hero.position
 	if is_instance_valid(reused_hero):
 		reused_hero.position = hero.position
-		var clip: StringName = &"idle"
-		if not combat.pending_id.is_empty():
-			clip = &"attack"
+		var motion: Vector2 = project_tile(world.position-world.previous_position)
+		if not combat.pending_id.is_empty() and spawn.actors.has(combat.pending_id):
+			motion = project_tile(Vector2(spawn.actors[combat.pending_id].position)-world.position)
+		if motion.length_squared()>0.01:
+			if absf(motion.x)>absf(motion.y):
+				facing = "right" if motion.x>0.0 else "left"
+			else:
+				facing = "front" if motion.y>0.0 else "back"
+		var action: String = "idle"
+		if world.tick_count-combat.last_hit_tick<5:
+			action = "hit"
+		elif not combat.pending_id.is_empty() or world.tick_count-combat.last_attack_tick<8:
+			action = "cast" if str(combat.pending_skill.get("runtimeV117",{}).get("form","")) in ["cast","channel","charge"] else "attack"
 		elif world.position.distance_to(world.previous_position)>0.001:
-			clip = &"walk"
-		if reused_hero.animation != clip:
-			reused_hero.play(clip)
+			action = "walk"
+		var clip := StringName(action+"_"+facing)
+		if reused_hero.sprite_frames.has_animation(clip):
+			var tex: Texture2D = reused_hero.sprite_frames.get_frame_texture(clip,0)
+			reused_hero.offset = Vector2(-tex.get_width()*0.5,-tex.get_height()*0.9375)
+			reused_hero.scale = Vector2.ONE*(100.0/maxf(1.0,tex.get_height()))
+			if reused_hero.animation != clip or (action in ["attack","cast"] and last_anim_tick != combat.last_attack_tick):
+				reused_hero.play(clip)
+				last_anim_tick = combat.last_attack_tick
+
 	var key := Vector2i((world.position / float(World.CHUNK_SIZE)).floor())
 	if key != chunk_anchor:
 		chunk_anchor = key
@@ -241,6 +299,12 @@ func _sync_monster_views() -> void:
 			label.position = Vector2(-55,-76 if texture != null else -18)
 			label.add_theme_font_size_override("font_size",12)
 			root.add_child(label)
+			var hpbar := ProgressBar.new()
+			hpbar.name = "HP"
+			hpbar.show_percentage = false
+			hpbar.position = Vector2(-30,-62)
+			hpbar.size = Vector2(60,5)
+			root.add_child(hpbar)
 			add_child(root)
 			monster_views[id] = root
 		var view: Node2D = monster_views[id]
@@ -251,3 +315,8 @@ func _sync_monster_views() -> void:
 			var stats: Dictionary = combat.ensure_enemy(actor)
 			var prefix: String = "▶ " if id == combat.target_id else ""
 			actor_label.text = "%s%s · %.0f HP" % [prefix, actor.name, float(stats.hp)]
+			var hpbar := view.get_node_or_null("HP") as ProgressBar
+			if hpbar != null:
+				hpbar.max_value = Combat.Rules.combat_max_hp(stats.stats)
+				hpbar.value = float(stats.hp)
+			view.modulate = Color(1,0.55,0.45) if world.tick_count-int(actor.get("hit_tick",-100))<3 else Color.WHITE

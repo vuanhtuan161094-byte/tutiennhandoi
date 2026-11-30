@@ -25,3 +25,6 @@ Added isolated real-time basic-hit candidate using source skill.basic_strike (co
 
 ## A4.2 / A5 candidate
 Registry export preserves canonical 8 Dao data including 80 skills, progression, passives and effect inventory; only first direct damage effect preview is enabled, all specialized state/effects remain unported. AS48 source manifest identifies existing ImageGen candidate; 24 exact blob-pinned front frames fetched during CI, six clips assembled; W1 candidate uses idle/walk/attack, not full four-direction animation. No new art, no unsupported external art imports. A0 visual failure due ALSA; explicit Dummy audio fix. CI must verify export, import, parity, actual asset use and build. No native canonical rewards/save.
+
+## A4.3 + A5.2 candidate
+Previous CI PASS including exports. Extended direct damage preview to selectable canonical skills with damage packets, per-skill cooldown, all direct damage packets and explicit test-only AoE (2.5 tiles radius/4 targets), stable ordering, targeting and actor HP presentation. Unsupported effects remain unported; preview does not enforce canonical Dao resource/loadout or unlock progression. Original AS48 directional atlas dependencies and .tres pinned; 24 clips/96 frames checked by expansion smoke. New CI pending; no full combat or art acceptance.

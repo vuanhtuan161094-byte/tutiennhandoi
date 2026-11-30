@@ -26,6 +26,14 @@ var preview_skill: Dictionary = {}
 var preview_effect: Dictionary = {}
 var pending_skill: Dictionary = {}
 var pending_effect: Dictionary = {}
+var preview_effects: Array[Dictionary] = []
+var pending_effects: Array[Dictionary] = []
+var aoe_preview: bool = false
+var pending_aoe: bool = false
+var last_hit_tick: int = -100
+var last_attack_tick: int = -100
+var last_hit_ids: Array[String] = []
+var skill_cooldowns: Dictionary = {}
 
 static func make_actor(stats: Dictionary) -> Dictionary:
 	return {"stats":stats.duplicate(true),"hp":Rules.combat_max_hp(stats),"dodge_pressure":0.0,"ready_tick":0,"resolve_tick":-1}
@@ -94,6 +102,30 @@ func nearest(world, spawn, limit: float = 8.0) -> String:
 			distance = d
 	return best
 
+static func spatial_targets(primary: String, origin: Vector2, actors: Dictionary, area: bool, cap: int = 4) -> Array[String]:
+	var result: Array[String] = []
+	if not actors.has(primary) or not bool(actors[primary].alive):
+		return result
+	var center: Vector2 = actors[primary].position
+	if center.distance_to(origin)>REACH or center.distance_to(World.SAFE)<14.0:
+		return result
+	result.append(primary)
+	if not area:
+		return result
+	var others: Array[String] = []
+	for id in actors:
+		if id == primary or not bool(actors[id].alive):
+			continue
+		var pos: Vector2 = actors[id].position
+		if pos.distance_to(center)<=2.5 and pos.distance_to(World.SAFE)>=14.0:
+			others.append(str(id))
+	others.sort()
+	for id in others:
+		if result.size()>=maxi(1,cap):
+			break
+		result.append(id)
+	return result
+
 func request_attack(id: String, world, spawn) -> void:
 	if not spawn.actors.has(id) or not spawn.actors[id].alive:
 		return
@@ -103,14 +135,19 @@ func request_attack(id: String, world, spawn) -> void:
 		world.set_destination(pos)
 		return
 	world.set_destination(world.position)
-	if pending_id.is_empty() and world.tick_count >= ready_tick and world.position.distance_to(World.SAFE)>=14.0:
+	var skill_id: String = str(preview_skill.get("id",SKILL_ID))
+	if pending_id.is_empty() and world.tick_count >= ready_tick and world.tick_count >= int(skill_cooldowns.get(skill_id,0)) and world.position.distance_to(World.SAFE)>=14.0:
 		pending_id = id
 		pending_skill = preview_skill.duplicate(true)
 		pending_effect = preview_effect.duplicate(true)
+		pending_effects.assign(preview_effects.duplicate(true))
+		pending_aoe = aoe_preview
+		last_attack_tick = world.tick_count
 		var cast: float = float(pending_skill.get("castTime",0.38))
 		var recovery: float = float(pending_skill.get("recoveryTime",0.0))
 		resolve_tick = world.tick_count+maxi(1,ceili(cast/World.TICK))
-		ready_tick = world.tick_count+maxi(1,ceili(maxf(cast+recovery,float(pending_skill.get("cooldown",1.35)))/World.TICK))
+		ready_tick = world.tick_count+maxi(1,ceili((cast+recovery)/World.TICK))
+		skill_cooldowns[skill_id] = world.tick_count+maxi(1,ceili(float(pending_skill.get("cooldown",1.35))/World.TICK))
 		last_event = str(pending_skill.get("name","Linh Kình"))+" · vận chiêu thử"
 
 func step(world,spawn) -> void:
@@ -122,27 +159,40 @@ func step(world,spawn) -> void:
 	if not pending_id.is_empty() and tick>=resolve_tick:
 		var id: String = pending_id
 		pending_id = ""
-		if spawn.actors.has(id) and spawn.actors[id].alive and not safe:
-			var actor: Dictionary = spawn.actors[id]
-			var p: Vector2 = actor.position
-			if p.distance_to(world.position)<=REACH:
+		last_hit_ids.clear()
+		if not safe:
+			var targets: Array[String] = spatial_targets(id,world.position,spawn.actors,pending_aoe)
+			var total: float = 0.0
+			var hits: int = 0
+			var effects: Array[Dictionary] = pending_effects.duplicate(true)
+			if effects.is_empty():
+				effects.append(pending_effect if not pending_effect.is_empty() else {"coefficient":COEFFICIENT})
+			for victim in targets:
+				var actor: Dictionary = spawn.actors[victim]
 				var enemy: Dictionary = ensure_enemy(actor)
-				var outcome: Dictionary = basic_hit(player,enemy,rng) if pending_effect.is_empty() else direct_hit(player,enemy,rng,pending_skill,pending_effect)
-				last_event = "%s: %.1f" % [pending_skill.get("name","Linh Kình"),float(outcome.damage)] if outcome.hit else "Quái né tránh"
+				for effect in effects:
+					if float(enemy.hp)<=0.0:
+						break
+					var outcome: Dictionary = direct_hit(player,enemy,rng,pending_skill,effect)
+					if outcome.hit:
+						total += float(outcome.damage)
+						hits += 1
 				actor["provoked"] = true
-				if float(enemy.hp)<=0.0 and spawn.mark_defeated(id,tick):
+				actor["hit_tick"] = tick
+				last_hit_ids.append(victim)
+				if float(enemy.hp)<=0.0 and spawn.mark_defeated(victim,tick):
 					kills += 1
-					target_id = ""
-					last_event = "Hạ quái · thử nghiệm, không thưởng thật"
-			else:
-				last_event = "Mục tiêu ngoài tầm"
+					actor["death_tick"] = tick
+					if target_id == victim:
+						target_id = ""
+			last_event = "%s · %d mục tiêu · %d hit · %.1f ST" % [pending_skill.get("name","Linh Kình"),targets.size(),hits,total] if not targets.is_empty() else "Mục tiêu ngoài tầm"
+
 	if auto_attack and not safe:
 		if target_id.is_empty() or not spawn.actors.has(target_id) or not spawn.actors[target_id].alive:
 			target_id = nearest(world,spawn)
 		if not target_id.is_empty():
 			var target_pos: Vector2 = spawn.actors[target_id].position
-			if target_pos.distance_to(world.position)<=REACH:
-				request_attack(target_id,world,spawn)
+			request_attack(target_id,world,spawn)
 	for id in spawn.actors:
 		var actor: Dictionary = spawn.actors[id]
 		if not actor.alive:
@@ -162,6 +212,8 @@ func step(world,spawn) -> void:
 			enemy.resolve_tick = -1
 			var result: Dictionary = basic_hit(enemy,player,rng)
 			last_event = "Quái phản công: %.1f" % float(result.damage)
+			if result.hit:
+				last_hit_tick = tick
 			if float(player.hp)<=0.0:
 				deaths += 1
 				player = make_actor(HERO_STATS)

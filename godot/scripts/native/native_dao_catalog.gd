@@ -20,3 +20,27 @@ func direct_preview(dao: String) -> Dictionary:
 		if effect.get("type") == "damage":
 			return {"skill":s,"effect":effect}
 	return {}
+
+func direct_skill_ids(dao: String) -> Array[String]:
+	var result: Array[String] = []
+	for id in data.get("daos",{}).get(dao,{}).get("skillIds",[]):
+		if not direct_packet(str(id)).is_empty():
+			result.append(str(id))
+	return result
+
+func direct_packet(id: String) -> Dictionary:
+	var s: Dictionary = skill(id)
+	# Explicit direct-packet preview only. Mixed effects are not executed silently:
+	# expose how many are omitted and never call this complete skill parity.
+	var effects: Array[Dictionary] = []
+	var omitted: int = 0
+	for effect in s.get("effects",[]):
+		if effect.get("type") == "damage":
+			effects.append(effect.duplicate(true))
+		else:
+			omitted += 1
+	if s.get("channel") != null:
+		omitted += 1
+	if effects.is_empty():
+		return {}
+	return {"skill":s,"effects":effects,"omitted":omitted}

@@ -3,7 +3,7 @@
   "repository": "vuanhtuan161094-byte/TongMonBaDao",
   "revision": "3069ef2e41914b112407205621940ac0facb48a8",
   "source_manifest": "godot/assets/p3/baked_candidates/aschar48/AS48_FRONT_CLIPS_manifest.json",
-  "provenance": "Existing ImageGen candidate art from owner's project; visual approval pending. No new artwork. Front only; no directional completeness claim.",
+  "provenance": "Existing ImageGen candidate art from owner's project; visual approval pending. Original 4-direction SpriteFrames, exact front frame and atlas blobs. No new artwork.",
   "files": [
     {
       "source": "godot/assets/p3/baked_candidates/aschar48/frames/attack_front/AS48_attack_front_00.png",
@@ -148,6 +148,30 @@
       "blob": "077350d7a2162b07e9b6ffd3b422cac34c76bee8",
       "bytes": 236223,
       "destination": "frames/walk_front/AS48_walk_front_03.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/AS48_V9_4DIR_CLIPS_CANDIDATE.tres",
+      "blob": "39136bf43f26fa5c2d86a00e223a78839c1b0e30",
+      "bytes": 22566,
+      "destination": "AS48_V9_4DIR_CLIPS_CANDIDATE.tres"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/directional_sheets/AS48_back_6clips_4x6.png",
+      "blob": "af3262210923bd48c033418e9ab43c42ab65ab32",
+      "bytes": 2746807,
+      "destination": "directional_sheets/AS48_back_6clips_4x6.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/directional_sheets/AS48_left_6clips_4x6.png",
+      "blob": "ba6c8d4bbe68b5ab59b351d5b151c86000cdc570",
+      "bytes": 2943915,
+      "destination": "directional_sheets/AS48_left_6clips_4x6.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/directional_sheets/AS48_right_6clips_4x6.png",
+      "blob": "24ae9c59f5241123451ecf97b07903507a7daca6",
+      "bytes": 2912451,
+      "destination": "directional_sheets/AS48_right_6clips_4x6.png"
     }
   ]
 }
