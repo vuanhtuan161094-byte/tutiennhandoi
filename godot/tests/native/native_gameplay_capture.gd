@@ -37,6 +37,7 @@ func _run() -> void:
 	scene.world.previous_position = start
 	scene.world.destination = start
 	scene.spawn.sync(scene.world)
+	scene._select_dao(0)
 	scene.combat.auto_attack = true
 	scene.zoom_level = 1.4
 	var max_delta: float = 0.0

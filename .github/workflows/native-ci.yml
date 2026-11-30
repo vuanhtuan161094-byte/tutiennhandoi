@@ -132,6 +132,21 @@ jobs:
           ffmpeg -hide_banner -loglevel error -y -framerate 20 -i "$RUNNER_TEMP/tnd-frames/%04d.png" -c:v libx264 -pix_fmt yuv420p artifacts/gameplay.mp4
           test -s artifacts/gameplay.mp4
           if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/gameplay-capture.log; then exit 1; fi
+      - name: Capture M01 eight actual world states
+        shell: bash
+        run: |
+          set -euo pipefail
+          NATIVE_M01_CAPTURE="$PWD/artifacts/m01" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$RUNNER_TEMP/tnd-native" --audio-driver Dummy --rendering-method gl_compatibility --script res://tests/native/native_m01_capture.gd 2>&1 | tee artifacts/m01-capture.log
+          test "$(find artifacts/m01 -name '*.png' | wc -l)" -eq 8
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/m01-capture.log; then exit 1; fi
+      - name: Upload M01 screenshots separately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: M01-runtime-${{ github.sha }}
+          path: artifacts/m01/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Install pinned export templates
         shell: bash
         run: |

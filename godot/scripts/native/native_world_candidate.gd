@@ -1,5 +1,6 @@
 extends Node2D
 ## W1 movement candidate: streamed debug chunks, existing animation, no fake combat.
+const HUD = preload("res://scripts/native/native_world_hud.gd")
 const World = preload("res://scripts/native/native_world_state.gd")
 const Save = preload("res://scripts/native/native_candidate_save.gd")
 const Journey = preload("res://scripts/native/native_journey.gd")
@@ -11,6 +12,7 @@ const Resolver = preload("res://scripts/combat/combat_asset_resolver.gd")
 const Chunk = preload("res://scripts/native/native_chunk_view.gd")
 const IDLE = "res://art/approved/character/animation_v2/presets/character_idle_01.tres"
 const HERO = "res://art/approved/character/animation_v2/stills/character_idle_01.webp"
+var hud
 var world = World.new()
 var accumulator: float = 0.0
 var camera: Camera2D
@@ -41,7 +43,7 @@ var last_anim_tick: int = -100
 var monster_views: Dictionary = {}
 var status: Label
 var message: String = "W1 hành trình thử · kinh tế tách riêng"
-var zoom_level: float = 1.0
+var zoom_level: float = 1.2
 var chunk_anchor := Vector2i(-999, -999)
 
 func project_tile(p: Vector2) -> Vector2:
@@ -60,7 +62,7 @@ func _ready() -> void:
 	if ResourceLoader.exists(HERO):
 		hero.texture = load(HERO) as Texture2D
 		if hero.texture != null:
-			var s: float = 100.0 / maxf(1.0, hero.texture.get_height())
+			var s: float = 132.0 / maxf(1.0, hero.texture.get_height())
 			hero.scale = Vector2(s, s)
 			hero.offset = Vector2(0.0, -hero.texture.get_height() * 0.5)
 	hero.z_index = 2
@@ -88,7 +90,7 @@ func _ready() -> void:
 			reused_hero.centered = false
 			var tex: Texture2D = reused_frames.get_frame_texture(&"idle_front",0)
 			reused_hero.offset = Vector2(-tex.get_width()*0.5,-tex.get_height()*0.9375)
-			reused_hero.scale = Vector2.ONE*(100.0/maxf(1.0,tex.get_height()))
+			reused_hero.scale = Vector2.ONE*(132.0/maxf(1.0,tex.get_height()))
 			reused_hero.z_index = 2
 			add_child(reused_hero)
 			reused_hero.play(&"idle_front")
@@ -98,86 +100,32 @@ func _ready() -> void:
 				idle.stop()
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var bar := PanelContainer.new()
-	bar.position = Vector2(16, 16)
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color("#17251fec")
-	panel.border_color = Color("#9e8b54")
-	panel.set_border_width_all(1)
-	panel.set_corner_radius_all(8)
-	panel.content_margin_left = 12
-	panel.content_margin_right = 12
-	panel.content_margin_top = 8
-	panel.content_margin_bottom = 8
-	bar.add_theme_stylebox_override("panel",panel)
-	layer.add_child(bar)
-	var layout := VBoxContainer.new()
-	bar.add_child(layout)
-	status = Label.new()
-	layout.add_child(status)
-	var controls := HBoxContainer.new()
-	layout.add_child(controls)
-	var save_button := Button.new()
-	save_button.text = "Lưu thử"
-	save_button.pressed.connect(_save)
-	controls.add_child(save_button)
-	var attack_button := Button.new()
-	attack_button.text = "Linh Kình (Space)"
-	attack_button.pressed.connect(_attack_nearest)
-	controls.add_child(attack_button)
+	# Option controls belong to the dedicated loadout overlay, not a debug panel.
+	var controls := Control.new()
+	layer.add_child(controls)
+	controls.hide()
 	auto_control = CheckButton.new()
-	auto_control.text = "Tự săn"
-	auto_control.toggled.connect(_set_auto)
 	controls.add_child(auto_control)
 	dao_selector = OptionButton.new()
-	dao_selector.add_item("Linh Kình · chuẩn đối chiếu")
+	dao_selector.add_item("Linh Kình")
 	for i in range(Catalog.IDS.size()):
-		dao_selector.add_item(Catalog.LABELS[i]+" · hit thử")
+		dao_selector.add_item(Catalog.LABELS[i]+" Đạo")
 		dao_selector.set_item_disabled(i+1,catalog.direct_skill_ids(Catalog.IDS[i]).is_empty())
 	dao_selector.item_selected.connect(_select_dao)
 	controls.add_child(dao_selector)
 	skill_selector = OptionButton.new()
-	skill_selector.custom_minimum_size.x = 190
 	skill_selector.item_selected.connect(_select_skill)
 	controls.add_child(skill_selector)
 	aoe_control = CheckButton.new()
-	aoe_control.text = "AoE thử (4)"
+	aoe_control.text = "AoE thử nghiệm (4 mục tiêu)"
 	aoe_control.toggled.connect(func(on: bool): combat.aoe_preview = on)
 	controls.add_child(aoe_control)
-	_select_dao(0)
-	var load_button := Button.new()
-	load_button.text = "Tải thử"
-	load_button.pressed.connect(_load)
-	controls.add_child(load_button)
 	combat.defeated.connect(journey.drop)
-	journey_status = Label.new()
-	layout.add_child(journey_status)
-	hp_meter = _meter(layout,"Sinh lực",Color("#b9504d"))
-	spirit_meter = _meter(layout,"Chân nguyên",Color("#4f8fc0"))
-	cultivation_meter = _meter(layout,"Tu vi",Color("#c0a45f"))
-	var journey_controls := HBoxContainer.new()
-	layout.add_child(journey_controls)
-	var pick := Button.new()
-	pick.text = "Nhặt đồ (E)"
-	pick.pressed.connect(func(): journey.pickup(world.position,world.tick_count))
-	journey_controls.add_child(pick)
-	var hunt := Button.new()
-	hunt.text = "Ra bãi săn"
-	hunt.pressed.connect(_go_hunt)
-	journey_controls.add_child(hunt)
-	var retreat := Button.new()
-	retreat.text = "Về làng"
-	retreat.pressed.connect(_return_home)
-	journey_controls.add_child(retreat)
-	var pickup := CheckButton.new()
-	pickup.text = "Tự nhặt"
-	pickup.button_pressed = true
-	pickup.toggled.connect(func(on: bool): journey.auto_pickup = on)
-	journey_controls.add_child(pickup)
-	var advance := Button.new()
-	advance.text = "Tiến cấp nhỏ"
-	advance.pressed.connect(func(): message = "Tiến cấp thử" if journey.breakthrough() else "Chưa đủ Tu Vi hoặc cần đột phá chính thức")
-	journey_controls.add_child(advance)
+	hud = HUD.new()
+	layer.add_child(hud)
+	hud.configure(self)
+	dao_selector.select(1)
+	_select_dao(1)
 	_build_impact_frames()
 	spawn.sync(world)
 	_update_view(0.0)
@@ -199,6 +147,8 @@ func _select_dao(index: int) -> void:
 	skill_selector.clear()
 	if index == 0:
 		skill_selector.add_item("Linh Kình")
+		if is_instance_valid(hud):
+			hud.rebuild_slots()
 		return
 	skill_ids = catalog.direct_skill_ids(Catalog.IDS[index-1])
 	for id in skill_ids:
@@ -206,6 +156,8 @@ func _select_dao(index: int) -> void:
 		skill_selector.add_item(str(packet.skill.name))
 	if not skill_ids.is_empty():
 		_select_skill(0)
+	if is_instance_valid(hud):
+		hud.rebuild_slots()
 
 func _select_skill(index: int) -> void:
 	if index < 0 or index >= skill_ids.size():
@@ -277,11 +229,17 @@ func _load() -> void:
 	message = "Đã tải túi đồ, Tu Vi, HP, Chân Nguyên; reset giao chiến đang chạy"
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		var keys: Array = [KEY_Q,KEY_1,KEY_2,KEY_3,KEY_4,KEY_R]
+		var index: int = keys.find(event.keycode)
+		if index>=0:
+			hud.cast_slot(index)
+			return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
 		journey.pickup(world.position,world.tick_count)
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
-		_attack_nearest()
+		hud.cast_slot(0)
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -365,15 +323,8 @@ func _update_view(alpha: float) -> void:
 	_sync_monster_views()
 	_sync_loot_views()
 	_sync_impacts()
-	hp_meter.max_value = Combat.Rules.combat_max_hp(combat.player.stats)
-	hp_meter.value = float(combat.player.hp)
-	spirit_meter.max_value = 100
-	spirit_meter.value = float(combat.player.spirit)
-	var rows: Array = journey.baseline.get("cultivation",[])
-	cultivation_meter.max_value = maxf(1.0,float(rows[journey.realm].requiredTuVi)) if journey.realm<rows.size() else 1.0
-	cultivation_meter.value = journey.tu_vi
-	journey_status.text = "Luyện Khí %d · Tu Vi %.1f · CN %.0f/100 · Tuyệt kỹ %.0f/100 · Linh Thạch %d · Yêu Đan %d · Nhặt %d" % [journey.realm,journey.tu_vi,float(combat.player.spirit),combat.gauge,int(journey.inventory.get("resource.spirit_stone",0)),int(journey.inventory.get(str(journey.baseline.get("coreId","")),0)),journey.receipts]
-	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk | %d quái | 20 Hz\nWASD / click · Space · cuộn để zoom\nHP %.0f/%.0f | Hạ %d | Tử vong %d\n%s\n%s" % [world.position.x, world.position.y, chunks.size(), spawn.actors.size(), float(combat.player.hp), Combat.HERO_STATS.maxHp, combat.kills, combat.deaths, combat.last_event, message+" · "+combat.core.summary(combat.target_id)]
+	if is_instance_valid(hud):
+		hud.refresh()
 
 func _sync_chunks() -> void:
 	var wanted: Array[Vector2i] = world.active_chunks(1)

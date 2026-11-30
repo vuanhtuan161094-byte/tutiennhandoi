@@ -1,0 +1,284 @@
+extends Control
+## Presentation only: all actions route back to the world scene.
+var scene
+var hp: ProgressBar
+var spirit: ProgressBar
+var gauge: ProgressBar
+var cultivation: ProgressBar
+var title_label: Label
+var resources: Label
+var zone: Label
+var target_label: Label
+var target_hp: ProgressBar
+var target_poise: ProgressBar
+var target_panel: PanelContainer
+var event_label: Label
+var state_label: Label
+var auto_button: Button
+var pickup_button: Button
+var loadout_panel: PanelContainer
+var map_view: Control
+var slots: Array[Button] = []
+var slot_ids: Array[String] = []
+var selected_slot: int = 0
+const GOLD = Color("#cbb277")
+const INK = Color("#101e22")
+const KEYS = ["Q","1","2","3","4","R"]
+const ACCENTS = [Color("#80b7bb"),Color("#89b5d0"),Color("#a4c88a"),Color("#d1ae73"),Color("#be9ed1"),Color("#e6b85e")]
+
+func configure(owner_scene) -> void:
+	scene = owner_scene
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var theme_new := Theme.new()
+	theme_new.default_font_size = 16
+	theme_new.set_color("font_color","Label",Color("#e9e8dc"))
+	theme_new.set_color("font_color","Button",Color("#eae1cb"))
+	theme_new.set_stylebox("normal","Button",_style(Color("#24343a"),Color("#5f6c64"),5))
+	theme_new.set_stylebox("hover","Button",_style(Color("#364b4c"),GOLD,5))
+	theme_new.set_stylebox("pressed","Button",_style(Color("#61553b"),GOLD,5))
+	theme_new.set_stylebox("disabled","Button",_style(Color("#172329"),Color("#344047"),5))
+	theme_new.set_color("font_disabled_color","Button",Color("#879294"))
+	theme = theme_new
+	var player := _panel(Rect2(18,16,288,164))
+	var info := VBoxContainer.new()
+	player.add_child(info)
+	title_label = _label(info,"Tu sĩ · Luyện Khí",20,GOLD)
+	hp = _meter(info,"Sinh lực",Color("#b95b52"))
+	spirit = _meter(info,"Chân Nguyên",Color("#528cbe"))
+	cultivation = _meter(info,"Tu Vi",Color("#bd9e58"))
+	resources = _label(info,"",14)
+	var region := _panel(Rect2(490,14,300,52))
+	var vb := VBoxContainer.new()
+	region.add_child(vb)
+	zone = _label(vb,"THÔN SƠN CƯ",19,GOLD)
+	zone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	target_panel = _panel(Rect2(438,78,404,90))
+	var tv := VBoxContainer.new()
+	target_panel.add_child(tv)
+	target_label = _label(tv,"",17,GOLD)
+	target_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	target_hp = _meter(tv,"HP",Color("#b95b52"))
+	target_poise = _meter(tv,"Thế",Color("#c8af72"))
+	target_panel.hide()
+	var mini := _panel(Rect2(1070,16,192,212))
+	var mv := VBoxContainer.new()
+	mini.add_child(mv)
+	_label(mv,"SƠN CƯ",17,GOLD)
+	map_view = preload("res://scripts/native/native_world_minimap.gd").new()
+	map_view.custom_minimum_size = Vector2(166,143)
+	map_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_view.scene = scene
+	mv.add_child(map_view)
+	var zoom := HBoxContainer.new()
+	mv.add_child(zoom)
+	_button(zoom,"−",func(): scene.zoom_level=maxf(0.7,scene.zoom_level-0.1))
+	_button(zoom,"+",func(): scene.zoom_level=minf(1.5,scene.zoom_level+0.1))
+	var right := _panel(Rect2(1104,242,158,176))
+	var rv := VBoxContainer.new()
+	right.add_child(rv)
+	_button(rv,"Ra bãi săn",scene._go_hunt)
+	auto_button = _button(rv,"Tự săn: TẮT",func(): scene._set_auto(not scene.combat.auto_attack))
+	pickup_button = _button(rv,"Tự nhặt: BẬT",func(): scene.journey.auto_pickup=not scene.journey.auto_pickup)
+	_button(rv,"Về làng",scene._return_home)
+	var bottom := _panel(Rect2(326,565,628,137))
+	var bv := VBoxContainer.new()
+	bottom.add_child(bv)
+	var head := HBoxContainer.new()
+	bv.add_child(head)
+	state_label = _label(head,"Kiếm Đạo",15,GOLD)
+	state_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(head,"Bộ kỹ năng",func(): loadout_panel.visible=not loadout_panel.visible)
+	gauge = _meter(bv,"Tuyệt kỹ",Color("#d7ad55"))
+	var hotbar := HBoxContainer.new()
+	hotbar.add_theme_constant_override("separation",6)
+	bv.add_child(hotbar)
+	for i in range(6):
+		var slot := Button.new()
+		slot.custom_minimum_size = Vector2(94,62)
+		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot.add_theme_font_size_override("font_size",14)
+		slot.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		slot.pressed.connect(func(): cast_slot(i))
+		hotbar.add_child(slot)
+		slots.append(slot)
+	var left := _panel(Rect2(18,580,286,122))
+	var lv := VBoxContainer.new()
+	left.add_child(lv)
+	_label(lv,"HÀNH TRÌNH",15,GOLD)
+	event_label = _label(lv,"",14)
+	event_label.custom_minimum_size.y = 42
+	event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	event_label.max_lines_visible = 2
+	var buttons := HBoxContainer.new()
+	lv.add_child(buttons)
+	_button(buttons,"Lưu",scene._save)
+	_button(buttons,"Tải",scene._load)
+	_button(buttons,"Nhặt [E]",func(): scene.journey.pickup(scene.world.position,scene.world.tick_count))
+	var help := _panel(Rect2(976,580,286,122))
+	var hv := VBoxContainer.new()
+	help.add_child(hv)
+	_label(hv,"ĐIỀU KHIỂN",15,GOLD)
+	_label(hv,"WASD / chuột · cuộn để zoom",14)
+	_label(hv,"Q, 1–4, R · Space đánh thường",14)
+	_button(hv,"Tiến cấp",func(): scene.message="Tiến cấp thành công" if scene.journey.breakthrough() else "Chưa đủ Tu Vi")
+	loadout_panel = _panel(Rect2(418,245,444,270))
+	var load_v := VBoxContainer.new()
+	loadout_panel.add_child(load_v)
+	_label(load_v,"BỘ KỸ NĂNG · THỬ NGHIỆM",20,GOLD)
+	_label(load_v,"Chọn Đạo và kỹ năng đang hỗ trợ",14)
+	scene.dao_selector.reparent(load_v)
+	scene.skill_selector.reparent(load_v)
+	scene.aoe_control.reparent(load_v)
+	_button(load_v,"Gán kỹ năng đã chọn vào ô 1–4",_assign_active)
+	var choose := HBoxContainer.new()
+	load_v.add_child(choose)
+	for i in range(1,5):
+		_button(choose,str(i),func(): selected_slot=i)
+	_button(load_v,"Đóng",func(): loadout_panel.hide())
+	loadout_panel.hide()
+
+func _style(bg: Color,border: Color,radius: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left=8
+	s.content_margin_right=8
+	s.content_margin_top=4
+	s.content_margin_bottom=4
+	return s
+
+func _panel(rect: Rect2) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.position=rect.position
+	p.size=rect.size
+	p.add_theme_stylebox_override("panel",_style(Color("#102026e8"),Color("#9d8859"),7))
+	add_child(p)
+	return p
+
+func _label(parent: Control,value: String,font_size: int,tint: Color=Color("#e9e8dc")) -> Label:
+	var l := Label.new()
+	l.text=value
+	l.add_theme_font_size_override("font_size",font_size)
+	l.add_theme_color_override("font_color",tint)
+	parent.add_child(l)
+	return l
+
+func _button(parent: Control,value: String,action: Callable) -> Button:
+	var b := Button.new()
+	b.text=value
+	b.pressed.connect(action)
+	b.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	parent.add_child(b)
+	return b
+
+func _meter(parent: Control,value: String,tint: Color) -> ProgressBar:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var l := _label(row,value,13)
+	l.custom_minimum_size.x=86
+	var p := ProgressBar.new()
+	p.custom_minimum_size=Vector2(96,13)
+	p.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	p.show_percentage=false
+	p.add_theme_stylebox_override("fill",_style(tint,tint,3))
+	p.add_theme_stylebox_override("background",_style(Color("#263237"),Color("#35464a"),3))
+	row.add_child(p)
+	return p
+
+func rebuild_slots() -> void:
+	slot_ids.clear()
+	slot_ids.resize(6)
+	slot_ids.fill("")
+	if scene.selected_dao==0:
+		slot_ids[0]="skill.basic_strike"
+	else:
+		var row: Dictionary=scene.catalog.data.get("daos",{}).get(scene.catalog.IDS[scene.selected_dao-1],{})
+		slot_ids[0]=str(row.get("basicSkillId",""))
+		var i: int=1
+		for id in scene.skill_ids:
+			var s: Dictionary=scene.catalog.skill(id)
+			if s.get("runtimeV117",{}).get("slotClass")=="active" and i<5:
+				slot_ids[i]=id
+				i+=1
+		slot_ids[5]=str(row.get("ultimateSkillId",""))
+		for j in range(6):
+			if scene.catalog.direct_packet(slot_ids[j]).is_empty():
+				slot_ids[j]=""
+	refresh()
+
+func _assign_active() -> void:
+	if selected_slot<1 or selected_slot>4:
+		selected_slot=1
+	var id: String=str(scene.combat.preview_skill.get("id",""))
+	if scene.catalog.skill(id).get("runtimeV117",{}).get("slotClass")!="active":
+		return
+	if slot_ids.has(id):
+		var previous: int=slot_ids.find(id)
+		slot_ids[previous]=slot_ids[selected_slot]
+	slot_ids[selected_slot]=id
+	refresh()
+
+func cast_slot(index: int) -> void:
+	if index<0 or index>=slot_ids.size() or slot_ids[index].is_empty():
+		return
+	var id: String=slot_ids[index]
+	if id=="skill.basic_strike":
+		scene.combat.preview_skill={}
+		scene.combat.preview_effects.clear()
+	else:
+		var at: int=scene.skill_ids.find(id)
+		if at<0:
+			return
+		scene.skill_selector.select(at)
+		scene._select_skill(at)
+	scene._attack_nearest()
+
+func refresh() -> void:
+	if not is_instance_valid(hp):
+		return
+	var c=scene.combat
+	var j=scene.journey
+	var w=scene.world
+	var safe: bool=w.position.distance_to(scene.World.SAFE)<14.0
+	zone.text="THÔN SƠN CƯ · AN TOÀN" if safe else "SƠN LÂM · BÃI SĂN"
+	title_label.text="Tu sĩ  |  Luyện Khí %d" % j.realm
+	hp.max_value=scene.Combat.Rules.combat_max_hp(c.player.stats)
+	hp.value=float(c.player.hp)
+	hp.tooltip_text="%.0f / %.0f" % [hp.value,hp.max_value]
+	spirit.max_value=100
+	spirit.value=float(c.player.spirit)
+	spirit.tooltip_text="%.0f / 100" % spirit.value
+	gauge.max_value=100
+	gauge.value=c.gauge
+	gauge.tooltip_text="%.0f / 100" % c.gauge
+	var rows: Array=j.baseline.get("cultivation",[])
+	cultivation.max_value=maxf(1.0,float(rows[j.realm].requiredTuVi)) if j.realm<rows.size() else 1.0
+	cultivation.value=j.tu_vi
+	resources.text="Linh Thạch %d   ·   Yêu Đan %d" % [int(j.inventory.get("resource.spirit_stone",0)),int(j.inventory.get(str(j.baseline.get("coreId","")),0))]
+	state_label.text=c.core.summary(c.target_id)
+	event_label.text=scene.message if safe else c.last_event
+	auto_button.text="Tự săn: BẬT" if c.auto_attack else "Tự săn: TẮT"
+	pickup_button.text="Tự nhặt: BẬT" if j.auto_pickup else "Tự nhặt: TẮT"
+	target_panel.visible=scene.spawn.actors.has(c.target_id)
+	if target_panel.visible:
+		var actor: Dictionary=scene.spawn.actors[c.target_id]
+		var stats: Dictionary=c.ensure_enemy(actor)
+		target_label.text=str(actor.name)+(" · THẤT THẾ" if w.tick_count<int(stats.get("broken_until",0)) else "")
+		target_hp.max_value=scene.Combat.Rules.combat_max_hp(stats.stats)
+		target_hp.value=float(stats.hp)
+		target_poise.max_value=100
+		target_poise.value=float(stats.get("poise",100))
+	for i in range(slots.size()):
+		var id: String=slot_ids[i] if i<slot_ids.size() else ""
+		var skill: Dictionary=scene.catalog.skill(id)
+		var name_text: String=str(skill.get("name","Linh Kình" if id=="skill.basic_strike" else "Chưa gán"))
+		var remaining: float=maxf(0.0,(int(c.skill_cooldowns.get(id,0))-w.tick_count)*0.05)
+		var locked: bool=id.is_empty() or c.gauge<float(skill.get("nativeGaugeCost",0)) or float(c.player.spirit)<float(skill.get("nativeFixtureCost",0))
+		slots[i].text=KEYS[i]+"  "+(" %.1fs" % remaining if remaining>0 else "")+"\n"+name_text
+		slots[i].disabled=locked or remaining>0
+		slots[i].tooltip_text=name_text+"\n"+str(skill.get("description",""))
+		slots[i].add_theme_color_override("font_color",ACCENTS[i])
+	map_view.queue_redraw()
