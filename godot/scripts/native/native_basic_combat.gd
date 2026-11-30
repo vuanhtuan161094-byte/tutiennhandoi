@@ -39,6 +39,9 @@ var pending_aoe: bool = false
 var last_hit_tick: int = -100
 var last_attack_tick: int = -100
 var last_hit_ids: Array[String] = []
+var impact_serial: int = 0
+var impact_events: Array[Dictionary] = []
+var manual_engage: bool = false
 var skill_cooldowns: Dictionary = {}
 
 static func make_actor(stats: Dictionary) -> Dictionary:
@@ -106,7 +109,7 @@ func nearest(world, spawn, limit: float = 8.0) -> String:
 			continue
 		var p: Vector2 = actor.position
 		var d: float = p.distance_to(world.position)
-		if d < distance:
+		if d < distance and p.distance_to(World.SAFE)>=14.0:
 			best = id
 			distance = d
 	return best
@@ -176,9 +179,12 @@ func step(world,spawn) -> void:
 	_step_dots(world,spawn)
 	if safe and tick%20==0:
 		player.spirit = minf(100.0,float(player.spirit)+1.0)
+		player.hp = minf(Rules.combat_max_hp(player.stats),float(player.hp)+Rules.combat_max_hp(player.stats)*0.01)
 	if safe:
 		pending_id = ""
 		target_id = ""
+		manual_engage = false
+		dots.clear()
 	if not pending_id.is_empty() and tick>=resolve_tick:
 		var id: String = pending_id
 		pending_id = ""
@@ -205,6 +211,7 @@ func step(world,spawn) -> void:
 					packet["coefficient"] = float(packet.get("coefficient",0))*(1.0+float(pending_tx.get("bonus",0))/100.0)
 					var outcome: Dictionary = direct_hit(player,enemy,rng,pending_skill,packet)
 					if outcome.hit:
+						_record_impact(actor.position,float(outcome.damage),tick)
 						total += float(outcome.damage)
 						hits += 1
 						if victim == id:
@@ -222,9 +229,9 @@ func step(world,spawn) -> void:
 				core.finish(pending_tx,pending_skill,primary_landed,bool(spawn.actors[id].alive),tick)
 			last_event = "%s · %d mục tiêu · %d hit · %.1f ST" % [pending_skill.get("name","Linh Kình"),targets.size(),hits,total] if not targets.is_empty() else "Mục tiêu ngoài tầm"
 
-	if auto_attack and not safe:
+	if (auto_attack or manual_engage) and not safe:
 		if target_id.is_empty() or not spawn.actors.has(target_id) or not spawn.actors[target_id].alive:
-			target_id = nearest(world,spawn)
+			target_id = nearest(world,spawn,32.0) if auto_attack else ""
 		if not target_id.is_empty():
 			var target_pos: Vector2 = spawn.actors[target_id].position
 			request_attack(target_id,world,spawn)
@@ -296,6 +303,8 @@ func _step_dots(world,spawn) -> void:
 		var actor: Dictionary = spawn.actors[id]
 		var enemy: Dictionary = ensure_enemy(actor)
 		var outcome: Dictionary = direct_hit(player,enemy,rng,{},{"coefficient":dot.coefficient,"canDodge":false,"canCrit":false,"canHeart":false})
+		if outcome.hit:
+			_record_impact(actor.position,float(outcome.damage),world.tick_count)
 		dot.remaining = int(dot.remaining)-1
 		dot.next = int(dot.next)+int(dot.interval)
 		if float(enemy.hp)<=0.0 and spawn.mark_defeated(id,world.tick_count):
@@ -304,3 +313,9 @@ func _step_dots(world,spawn) -> void:
 			defeated.emit(actor,world.tick_count)
 		if int(dot.remaining)<=0 or not actor.alive:
 			dots.remove_at(i)
+
+func _record_impact(pos: Vector2, damage: float, tick: int) -> void:
+	impact_serial += 1
+	impact_events.append({"serial":impact_serial,"position":pos,"damage":damage,"tick":tick})
+	if impact_events.size()>32:
+		impact_events.pop_front()

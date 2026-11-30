@@ -11,6 +11,7 @@ var receipts: int = 0
 var realm: int = 1
 var tu_vi: float = 0.0
 var cultivation_ticks: int = 0
+var cultivation_weight: float = 0.0
 var reward_rng = RNG.new(90517)
 var auto_pickup: bool = true
 
@@ -58,10 +59,12 @@ func step(world, hunting: bool) -> void:
 	if not safe and not hunting:
 		return
 	cultivation_ticks += 1
+	cultivation_weight += 1.0 if safe else 0.75
 	if cultivation_ticks>=300:
 		cultivation_ticks -= 300
 		var row: Dictionary = rows[realm]
-		tu_vi = minf(float(row.requiredTuVi),tu_vi+float(row.baseTuViPer15s)*(1.0 if safe else 0.75))
+		tu_vi = minf(float(row.requiredTuVi),tu_vi+float(row.baseTuViPer15s)*cultivation_weight/300.0)
+		cultivation_weight = 0.0
 
 func breakthrough() -> bool:
 	var rows: Array = baseline.get("cultivation",[])
@@ -73,7 +76,7 @@ func breakthrough() -> bool:
 	return true
 
 func export_state() -> Dictionary:
-	return {"inventory":inventory.duplicate(true),"loot":loot.duplicate(true),"receipts":receipts,"realm":realm,"tu_vi":tu_vi,"cultivation_ticks":cultivation_ticks,"rng":reward_rng.state,"auto_pickup":auto_pickup}
+	return {"inventory":inventory.duplicate(true),"loot":loot.duplicate(true),"receipts":receipts,"realm":realm,"tu_vi":tu_vi,"cultivation_ticks":cultivation_ticks,"cultivation_weight":cultivation_weight,"rng":reward_rng.state,"auto_pickup":auto_pickup}
 
 func restore(data: Dictionary, tick: int) -> bool:
 	var rows: Array = baseline.get("cultivation",[])
@@ -104,8 +107,20 @@ func restore(data: Dictionary, tick: int) -> bool:
 	var rng_state: int = int(data.get("rng",0))
 	if rng_state<=0 or rng_state>0xffffffff or int(data.get("receipts",-1))<0 or int(data.get("cultivation_ticks",-1))<0 or int(data.get("cultivation_ticks",0))>=300:
 		return false
-	inventory = inv.duplicate(true)
-	loot = drops.duplicate(true)
+	var weight: float = float(data.get("cultivation_weight",float(data.get("cultivation_ticks",0))*0.75))
+	if not is_finite(weight) or weight<0.0 or weight>float(data.get("cultivation_ticks",0)):
+		return false
+	inventory.clear()
+	for key in inv:
+		inventory[key] = int(inv[key])
+	loot.clear()
+	for id in drops:
+		var row: Dictionary = drops[id]
+		var items: Dictionary = {}
+		for item in row.items:
+			items[item] = int(row.items[item])
+		loot[id] = {"id":str(id),"x":float(row.x),"y":float(row.y),"expires":int(row.expires),"items":items}
+	cultivation_weight = weight
 	receipts = int(data.receipts)
 	realm = level
 	tu_vi = xp

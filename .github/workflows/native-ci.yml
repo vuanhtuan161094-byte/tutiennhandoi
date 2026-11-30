@@ -101,10 +101,18 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri
+          sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri ffmpeg
           NATIVE_CAPTURE="$PWD/artifacts/world-candidate.png" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$RUNNER_TEMP/tnd-native" --audio-driver Dummy --rendering-method gl_compatibility --script res://tests/native/native_capture.gd 2>&1 | tee artifacts/capture.log
           test -s artifacts/world-candidate.png
           if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/capture.log; then exit 1; fi
+      - name: Capture actual Native combat video
+        shell: bash
+        run: |
+          set -euo pipefail
+          NATIVE_GAMEPLAY_FRAMES="$RUNNER_TEMP/tnd-frames" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$RUNNER_TEMP/tnd-native" --audio-driver Dummy --rendering-method gl_compatibility --script res://tests/native/native_gameplay_capture.gd 2>&1 | tee artifacts/gameplay-capture.log
+          ffmpeg -hide_banner -loglevel error -y -framerate 20 -i "$RUNNER_TEMP/tnd-frames/%04d.png" -c:v libx264 -pix_fmt yuv420p artifacts/gameplay.mp4
+          test -s artifacts/gameplay.mp4
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/gameplay-capture.log; then exit 1; fi
       - name: Install pinned export templates
         shell: bash
         run: |

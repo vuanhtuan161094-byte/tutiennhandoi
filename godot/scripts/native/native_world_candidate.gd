@@ -23,6 +23,14 @@ var catalog = Catalog.new()
 var journey = Journey.new(catalog.data.get("baseline",{}))
 var loot_views: Dictionary = {}
 var journey_status: Label
+var hp_meter: ProgressBar
+var spirit_meter: ProgressBar
+var cultivation_meter: ProgressBar
+var auto_control: CheckButton
+var aoe_control: CheckButton
+var impact_frames: SpriteFrames
+var seen_impact: int = 0
+var autosave_tick: int = 0
 var reused_hero: AnimatedSprite2D
 var selected_dao: int = 0
 var dao_selector: OptionButton
@@ -92,6 +100,16 @@ func _ready() -> void:
 	add_child(layer)
 	var bar := PanelContainer.new()
 	bar.position = Vector2(16, 16)
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("#17251fec")
+	panel.border_color = Color("#9e8b54")
+	panel.set_border_width_all(1)
+	panel.set_corner_radius_all(8)
+	panel.content_margin_left = 12
+	panel.content_margin_right = 12
+	panel.content_margin_top = 8
+	panel.content_margin_bottom = 8
+	bar.add_theme_stylebox_override("panel",panel)
 	layer.add_child(bar)
 	var layout := VBoxContainer.new()
 	bar.add_child(layout)
@@ -107,10 +125,10 @@ func _ready() -> void:
 	attack_button.text = "Linh Kình (Space)"
 	attack_button.pressed.connect(_attack_nearest)
 	controls.add_child(attack_button)
-	var auto_button := CheckButton.new()
-	auto_button.text = "Auto thử"
-	auto_button.toggled.connect(func(on: bool): combat.auto_attack = on)
-	controls.add_child(auto_button)
+	auto_control = CheckButton.new()
+	auto_control.text = "Tự săn"
+	auto_control.toggled.connect(_set_auto)
+	controls.add_child(auto_control)
 	dao_selector = OptionButton.new()
 	dao_selector.add_item("Linh Kình · chuẩn đối chiếu")
 	for i in range(Catalog.IDS.size()):
@@ -122,10 +140,10 @@ func _ready() -> void:
 	skill_selector.custom_minimum_size.x = 190
 	skill_selector.item_selected.connect(_select_skill)
 	controls.add_child(skill_selector)
-	var aoe := CheckButton.new()
-	aoe.text = "AoE thử (4)"
-	aoe.toggled.connect(func(on: bool): combat.aoe_preview = on)
-	controls.add_child(aoe)
+	aoe_control = CheckButton.new()
+	aoe_control.text = "AoE thử (4)"
+	aoe_control.toggled.connect(func(on: bool): combat.aoe_preview = on)
+	controls.add_child(aoe_control)
 	_select_dao(0)
 	var load_button := Button.new()
 	load_button.text = "Tải thử"
@@ -134,16 +152,33 @@ func _ready() -> void:
 	combat.defeated.connect(journey.drop)
 	journey_status = Label.new()
 	layout.add_child(journey_status)
+	hp_meter = _meter(layout,"Sinh lực",Color("#b9504d"))
+	spirit_meter = _meter(layout,"Chân nguyên",Color("#4f8fc0"))
+	cultivation_meter = _meter(layout,"Tu vi",Color("#c0a45f"))
 	var journey_controls := HBoxContainer.new()
 	layout.add_child(journey_controls)
 	var pick := Button.new()
 	pick.text = "Nhặt đồ (E)"
 	pick.pressed.connect(func(): journey.pickup(world.position,world.tick_count))
 	journey_controls.add_child(pick)
+	var hunt := Button.new()
+	hunt.text = "Ra bãi săn"
+	hunt.pressed.connect(_go_hunt)
+	journey_controls.add_child(hunt)
+	var retreat := Button.new()
+	retreat.text = "Về làng"
+	retreat.pressed.connect(_return_home)
+	journey_controls.add_child(retreat)
+	var pickup := CheckButton.new()
+	pickup.text = "Tự nhặt"
+	pickup.button_pressed = true
+	pickup.toggled.connect(func(on: bool): journey.auto_pickup = on)
+	journey_controls.add_child(pickup)
 	var advance := Button.new()
 	advance.text = "Tiến cấp nhỏ"
 	advance.pressed.connect(func(): message = "Tiến cấp thử" if journey.breakthrough() else "Chưa đủ Tu Vi hoặc cần đột phá chính thức")
 	journey_controls.add_child(advance)
+	_build_impact_frames()
 	spawn.sync(world)
 	_update_view(0.0)
 
@@ -179,8 +214,9 @@ func _select_skill(index: int) -> void:
 	message = "Candidate · bỏ qua %d hiệu ứng chưa chuyển" % int(packet.omitted)
 
 func _attack_nearest() -> void:
-	var id: String = combat.nearest(world,spawn)
+	var id: String = combat.nearest(world,spawn,32.0)
 	if not id.is_empty():
+		combat.manual_engage = true
 		combat.request_attack(id,world,spawn)
 
 func _save() -> void:
@@ -208,6 +244,9 @@ func _load() -> void:
 		if int(data.respawns[id])>world.tick_count and int(data.respawns[id])<=world.tick_count+1200:
 			spawn.defeated_until[id]=int(data.respawns[id])
 	combat = Combat.new()
+	seen_impact = 0
+	auto_control.set_pressed_no_signal(false)
+	aoe_control.set_pressed_no_signal(false)
 	combat.player.hp = hp
 	combat.player.spirit = spirit
 	combat.rng.state = rng_state
@@ -239,8 +278,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					best = id
 					best_distance = pos.distance_to(tile)
 			if best.is_empty():
+				combat.manual_engage = false
+				combat.target_id = ""
 				world.set_destination(tile)
 			else:
+				combat.manual_engage = true
 				combat.request_attack(best,world,spawn)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			zoom_level = minf(1.5, zoom_level + 0.1)
@@ -255,6 +297,9 @@ func _process(delta: float) -> void:
 		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
 	while accumulator >= World.TICK:
+		if input.length_squared()>0.0:
+			combat.manual_engage = false
+			combat.target_id = ""
 		world.step(input)
 		spawn.step(world)
 		combat.step(world,spawn)
@@ -301,6 +346,14 @@ func _update_view(alpha: float) -> void:
 		_sync_chunks()
 	_sync_monster_views()
 	_sync_loot_views()
+	_sync_impacts()
+	hp_meter.max_value = Combat.Rules.combat_max_hp(combat.player.stats)
+	hp_meter.value = float(combat.player.hp)
+	spirit_meter.max_value = 100
+	spirit_meter.value = float(combat.player.spirit)
+	var rows: Array = journey.baseline.get("cultivation",[])
+	cultivation_meter.max_value = maxf(1.0,float(rows[journey.realm].requiredTuVi)) if journey.realm<rows.size() else 1.0
+	cultivation_meter.value = journey.tu_vi
 	journey_status.text = "Luyện Khí %d · Tu Vi %.1f · CN %.0f/100 · Linh Thạch %d · Yêu Đan %d · Nhặt %d" % [journey.realm,journey.tu_vi,float(combat.player.spirit),int(journey.inventory.get("resource.spirit_stone",0)),int(journey.inventory.get(str(journey.baseline.get("coreId","")),0)),journey.receipts]
 	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk | %d quái | 20 Hz\nWASD / click · Space · cuộn để zoom\nHP %.0f/%.0f | Hạ %d | Tử vong %d\n%s\n%s" % [world.position.x, world.position.y, chunks.size(), spawn.actors.size(), float(combat.player.hp), Combat.HERO_STATS.maxHp, combat.kills, combat.deaths, combat.last_event, message+" · "+combat.core.summary(combat.target_id)]
 
@@ -410,3 +463,80 @@ func _sync_loot_views() -> void:
 		label.position = project_tile(Vector2(float(entry.x),float(entry.y)))+Vector2(-25,-12)
 		add_child(label)
 		loot_views[id] = label
+
+func _meter(parent: VBoxContainer, label_text: String, tint: Color) -> ProgressBar:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var label := Label.new()
+	label.text = label_text
+	label.custom_minimum_size.x = 100
+	row.add_child(label)
+	var meter := ProgressBar.new()
+	meter.custom_minimum_size = Vector2(200,12)
+	meter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	meter.show_percentage = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = tint
+	fill.set_corner_radius_all(4)
+	meter.add_theme_stylebox_override("fill",fill)
+	row.add_child(meter)
+	return meter
+
+func _go_hunt() -> void:
+	world.set_destination(Vector2(256.5,276.5))
+	combat.auto_attack = true
+	auto_control.set_pressed_no_signal(true)
+	message = "Đang ra bãi săn"
+
+func _set_auto(on: bool) -> void:
+	combat.auto_attack = on
+	if on and world.position.distance_to(World.SAFE)<14.0:
+		_go_hunt()
+
+func _return_home() -> void:
+	combat.auto_attack = false
+	combat.manual_engage = false
+	combat.target_id = ""
+	combat.pending_id = ""
+	auto_control.set_pressed_no_signal(false)
+	world.set_destination(World.SAFE)
+	message = "Trở về khu an toàn"
+
+func _build_impact_frames() -> void:
+	impact_frames = SpriteFrames.new()
+	impact_frames.add_animation(&"impact")
+	impact_frames.set_animation_speed(&"impact",20.0)
+	impact_frames.set_animation_loop(&"impact",false)
+	for i in range(8):
+		var path: String = "res://art/native_reuse/vfx/qi_impact_%02d.svg" % i
+		if ResourceLoader.exists(path):
+			impact_frames.add_frame(&"impact",load(path) as Texture2D)
+
+func _sync_impacts() -> void:
+	for event in combat.impact_events:
+		if int(event.serial)<=seen_impact:
+			continue
+		seen_impact = int(event.serial)
+		if world.tick_count-int(event.tick)>8:
+			continue
+		var pos: Vector2 = project_tile(event.position)
+		if impact_frames.get_frame_count(&"impact")==8:
+			var effect := AnimatedSprite2D.new()
+			effect.sprite_frames = impact_frames
+			effect.z_index = 4
+			effect.position = pos+Vector2(0,-34)
+			var tex: Texture2D = impact_frames.get_frame_texture(&"impact",0)
+			effect.scale = Vector2.ONE*(84.0/maxf(1.0,tex.get_width()))
+			add_child(effect)
+			effect.animation_finished.connect(effect.queue_free)
+			effect.play(&"impact")
+		var number := Label.new()
+		number.text = "%.0f" % float(event.damage)
+		number.position = pos+Vector2(-10,-75)
+		number.modulate = Color("#ffe7a4")
+		number.z_index = 5
+		add_child(number)
+		var tween := create_tween().set_parallel(true)
+		tween.tween_property(number,"position",number.position+Vector2(0,-30),0.65)
+		tween.tween_property(number,"modulate:a",0.0,0.65)
+		tween.chain().tween_callback(number.queue_free)

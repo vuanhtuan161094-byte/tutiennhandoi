@@ -268,6 +268,54 @@
       "blob": "ce11cb8273b412b8ccea18da860d4bb96f947ff8",
       "bytes": 89576,
       "destination": "../monster/atlas_002.webp"
+    },
+    {
+      "source": "godot/assets/p3/vfx/factory_r2/1a1c7895cf41_qi_impact_06.svg",
+      "blob": "1a1c7895cf41c6ad1309aaae239070f1f5fc31c2",
+      "bytes": 3846,
+      "destination": "../vfx/qi_impact_06.svg"
+    },
+    {
+      "source": "godot/assets/p3/vfx/factory_r2/28ff5cdb428b_qi_impact_00.svg",
+      "blob": "28ff5cdb428b539e0607a9a7ca5956157791c98c",
+      "bytes": 3981,
+      "destination": "../vfx/qi_impact_00.svg"
+    },
+    {
+      "source": "godot/assets/p3/vfx/factory_r2/5f83c637032e_qi_impact_04.svg",
+      "blob": "5f83c637032e4a3eac45c45a8c3e7ffe893a195a",
+      "bytes": 3977,
+      "destination": "../vfx/qi_impact_04.svg"
+    },
+    {
+      "source": "godot/assets/p3/vfx/factory_r2/a61844872927_qi_impact_02.svg",
+      "blob": "a61844872927eb27a7ead9e2d112ab22279d4f16",
+      "bytes": 3982,
+      "destination": "../vfx/qi_impact_02.svg"
+    },
+    {
+      "source": "godot/assets/p3/vfx/factory_r2/a951773569db_qi_impact_01.svg",
+      "blob": "a951773569db6288cd0f1b9ea505b19cf626e1d4",
+      "bytes": 3982,
+      "destination": "../vfx/qi_impact_01.svg"
+    },
+    {
+      "source": "godot/assets/p3/vfx/factory_r2/aba6df9f3712_qi_impact_07.svg",
+      "blob": "aba6df9f3712eb89438de65eaf339f604cbbc037",
+      "bytes": 3846,
+      "destination": "../vfx/qi_impact_07.svg"
+    },
+    {
+      "source": "godot/assets/p3/vfx/factory_r2/b4f67a85ca9d_qi_impact_05.svg",
+      "blob": "b4f67a85ca9da3b88d6865a6fd04ea0c914ab610",
+      "bytes": 3846,
+      "destination": "../vfx/qi_impact_05.svg"
+    },
+    {
+      "source": "godot/assets/p3/vfx/factory_r2/dc26a2c20c2d_qi_impact_03.svg",
+      "blob": "dc26a2c20c2db5d1ecddda364362c108d9a66388",
+      "bytes": 3979,
+      "destination": "../vfx/qi_impact_03.svg"
     }
   ]
 }
