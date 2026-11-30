@@ -15,6 +15,14 @@ func _initialize() -> void:
 		print("FAIL spatial line ",hits)
 		quit(1)
 		return
+	var field: Dictionary=V3.skill(V3.PREFIX+"array")
+	var center: Vector2=actors["a"].position
+	actors["a"].alive=false
+	var field_hits: Array[String]=V3.field_targets(center,actors,field,"a")
+	if field_hits.has("a") or not field_hits.has("b"):
+		print("FAIL field after primary death ",field_hits)
+		quit(1)
+		return
 	var c=Combat.new()
 	var s=Spawn.new()
 	s.actors["a"]={"id":"a","alive":true,"position":w.position+Vector2(1,0),"home":w.position+Vector2(1,0),"state":"passive","provoked":false}
@@ -45,5 +53,19 @@ func _initialize() -> void:
 		print("FAIL resource consumption")
 		quit(1)
 		return
-	print("V3 sword spatial, resource gate, hit gain and spend PASS")
+	c.v3_qi=2
+	c.gauge=90
+	c.player.spirit=100
+	c.skill_cooldowns.clear()
+	if not c._choose_v3_auto(w.tick_count) or int(c.preview_skill.v3.spend)!=0:
+		print("FAIL auto reserve")
+		quit(1)
+		return
+	c.v3_qi=5
+	c.gauge=100
+	if not c._choose_v3_auto(w.tick_count) or c.preview_skill.id!=V3.PREFIX+"ultimate":
+		print("FAIL auto ultimate")
+		quit(1)
+		return
+	print("V3 sword spatial, resource gate, hit gain, spend, anchored field and auto reserve PASS")
 	quit(0)

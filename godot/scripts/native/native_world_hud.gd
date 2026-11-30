@@ -286,6 +286,20 @@ func cast_slot(index: int) -> void:
 	if index<0 or index>=slot_ids.size() or slot_ids[index].is_empty():
 		return
 	var id: String=slot_ids[index]
+	if scene.catalog.V3.is_v3(id):
+		var c=scene.combat
+		var w=scene.world
+		var skill: Dictionary=scene.catalog.skill(id)
+		if w.position.distance_to(scene.World.SAFE)<14.0 or not c._v3_usable(skill,w.tick_count):
+			return
+		var target: String=c.target_id
+		if not scene.spawn.actors.has(target) or not bool(scene.spawn.actors[target].alive):
+			target=c.nearest(w,scene.spawn,32.0)
+		if not target.is_empty():
+			c.target_id=target
+			c.v3_manual_id=id
+			c.manual_engage=true
+		return
 	if id=="skill.basic_strike":
 		scene.combat.preview_skill={}
 		scene.combat.preview_effects.clear()

@@ -10,6 +10,7 @@ const V3 = preload("res://scripts/native/native_v3_sword.gd")
 var v3_qi: int = 0
 var v3_book: int = 0
 var v3_enabled: bool = false
+var v3_manual_id: String = ""
 # dist/content/skills.js: skill.basic_strike. Spatial range is a reversible candidate.
 const SKILL_ID = "skill.basic_strike"
 const COEFFICIENT = 1.05
@@ -164,6 +165,8 @@ func request_attack(id: String, world, spawn) -> void:
 	target_id = id
 	var pos: Vector2 = spawn.actors[id].position
 	var v3: bool=V3.is_v3(str(preview_skill.get("id","")))
+	if v3 and (not pending_id.is_empty() or not channel.is_empty()):
+		return
 	var reach: float=float(preview_skill.get("v3",{}).get("reach",REACH)) if v3 else REACH
 	if pos.distance_to(world.position)>reach:
 		# Stop at melee distance rather than walking directly into the enemy sprite.
@@ -193,6 +196,8 @@ func request_attack(id: String, world, spawn) -> void:
 			return
 		if v3:
 			v3_qi-=v3_spend
+			if skill_id==v3_manual_id:
+				v3_manual_id=""
 		player.spirit = maxf(0.0,float(player.spirit)-cost)
 		gauge = maxf(0.0,gauge-gauge_cost)
 		root_landed = false
@@ -225,7 +230,11 @@ func step(world,spawn) -> void:
 	if safe and tick%20==0:
 		player.spirit = minf(100.0,float(player.spirit)+1.0)
 		player.hp = minf(Rules.combat_max_hp(player.stats),float(player.hp)+Rules.combat_max_hp(player.stats)*0.01)
+	if not safe and v3_enabled and core.dao=="sword" and tick%20==0:
+		# V3-only provisional sustain, matching historical Sword benchmark baseline.
+		player.spirit=minf(100.0,float(player.spirit)+2.0)
 	if safe:
+		v3_manual_id=""
 		v3_qi=0
 		if not channel.is_empty():
 			interrupt_channel(tick)
@@ -250,6 +259,9 @@ func step(world,spawn) -> void:
 			var plan: Dictionary = Schedule.channel_plan(pending_skill,tick,100.0,1.0,float(channel_carry.get(str(pending_skill.get("id","")),0)))
 			if valid and not plan.is_empty() and spawn.actors.has(id) and spawn.actors[id].alive:
 				channel = {"target":id,"plan":plan,"index":0}
+				if V3.is_v3(str(pending_skill.get("id",""))) and pending_skill.v3.shape=="circle":
+					channel["field_center"]=spawn.actors[id].position
+					channel["field_origin"]=world.position
 				channel_carry[str(pending_skill.id)] = plan.carry
 				last_event = str(pending_skill.get("name",""))+" · Duy trì"
 			elif valid and plan.is_empty():
@@ -261,9 +273,28 @@ func step(world,spawn) -> void:
 		if target_id.is_empty() or not spawn.actors.has(target_id) or not spawn.actors[target_id].alive:
 			target_id = nearest(world,spawn,32.0) if auto_attack else ""
 		if not target_id.is_empty():
-			if v3_enabled and auto_attack and core.dao=="sword" and pending_id.is_empty() and tick>=ready_tick:
-				_choose_v3_auto(tick)
-			request_attack(target_id,world,spawn)
+			if v3_enabled and core.dao=="sword":
+				if pending_id.is_empty() and tick>=ready_tick:
+					if not v3_manual_id.is_empty():
+						var manual: Dictionary=V3.skill(v3_manual_id,v3_book)
+						if _v3_usable(manual,tick):
+							preview_skill=manual
+							preview_effects.assign(manual.effects)
+							request_attack(target_id,world,spawn)
+							if not pending_id.is_empty() and not auto_attack:
+								manual_engage=false
+						else:
+							v3_manual_id=""
+					elif auto_attack and _choose_v3_auto(tick):
+						request_attack(target_id,world,spawn)
+					elif not auto_attack:
+						# Clicking a target remains a repeat-basic manual attack.
+						var basic: Dictionary=V3.skill(V3.PREFIX+"basic",v3_book)
+						preview_skill=basic
+						preview_effects.assign(basic.effects)
+						request_attack(target_id,world,spawn)
+			else:
+				request_attack(target_id,world,spawn)
 	for id in spawn.actors:
 		var actor: Dictionary = spawn.actors[id]
 		if not actor.alive:
@@ -295,6 +326,7 @@ func step(world,spawn) -> void:
 				channel.clear()
 				gauge = 0.0
 				v3_qi = 0
+				v3_manual_id=""
 				dots.clear()
 				world.position = World.SAFE
 				world.previous_position = World.SAFE
@@ -360,21 +392,30 @@ func _record_impact(pos: Vector2, damage: float, tick: int, skill_id: String="")
 	if impact_events.size()>32:
 		impact_events.pop_front()
 
-func _choose_v3_auto(tick: int) -> void:
-	for key in ["ultimate","pierce","array","fan","basic"]:
-		var id: String=V3.PREFIX+key
-		var s: Dictionary=V3.skill(id,v3_book)
-		if tick<int(skill_cooldowns.get(id,0)) or v3_qi<int(s.v3.spend) or gauge<float(s.nativeGaugeCost) or float(player.spirit)<float(s.nativeFixtureCost):
+func _v3_usable(s: Dictionary,tick: int) -> bool:
+	return not s.is_empty() and tick>=int(skill_cooldowns.get(str(s.id),0)) and v3_qi>=int(s.v3.spend) and gauge>=float(s.nativeGaugeCost) and float(player.spirit)>=float(s.nativeFixtureCost)
+
+func _choose_v3_auto(tick: int) -> bool:
+	var ultimate: Dictionary=V3.skill(V3.PREFIX+"ultimate",v3_book)
+	# Reserve fuel when the gauge is nearing full and the ultimate is coming off CD.
+	var reserve: bool=gauge>=80.0 and float(player.spirit)>=float(ultimate.nativeFixtureCost) and int(skill_cooldowns.get(str(ultimate.id),0))<=tick+80
+	var order: Array=["ultimate","fan","basic"] if reserve else ["ultimate","pierce","array","fan","basic"]
+	for key in order:
+		var s: Dictionary=V3.skill(V3.PREFIX+key,v3_book)
+		if not _v3_usable(s,tick):
 			continue
 		preview_skill=s
 		preview_effects.assign(s.effects)
-		return
+		return true
+	return false
 
-func _resolve_packets(id: String, effects: Array[Dictionary], world,spawn,area: bool) -> bool:
-	var targets: Array[String] = V3.targets(id,world.position,spawn.actors,pending_skill) if V3.is_v3(str(pending_skill.get("id",""))) else spatial_targets(id,world.position,spawn.actors,area)
+func _resolve_packets(id: String, effects: Array[Dictionary], world,spawn,area: bool, field_center: Variant=null) -> bool:
+	var v3: bool=V3.is_v3(str(pending_skill.get("id","")))
+	var targets: Array[String] = V3.field_targets(field_center,spawn.actors,pending_skill,id) if field_center is Vector2 else (V3.targets(id,world.position,spawn.actors,pending_skill) if v3 else spatial_targets(id,world.position,spawn.actors,area))
 	last_hit_ids.clear()
 	if targets.is_empty():
-		return false
+		# Empty waves still consume their scheduled time; they grant no damage.
+		return field_center is Vector2
 	root_targets = maxi(root_targets,targets.size())
 	for victim in targets:
 		var actor: Dictionary = spawn.actors[victim]
@@ -417,7 +458,7 @@ func _resolve_packets(id: String, effects: Array[Dictionary], world,spawn,area: 
 				_record_impact(actor.position,float(outcome.damage),world.tick_count)
 				root_total += float(outcome.damage)
 				root_hits += 1
-				if victim==id and float(outcome.damage)>0.0:
+				if (victim==id or v3) and float(outcome.damage)>0.0:
 					root_landed = true
 				actor["hit_tick"] = world.tick_count
 		if not effects.is_empty():
@@ -446,7 +487,8 @@ func _finish_root(id: String,world,spawn,completed_channel: bool) -> void:
 		core.poison_target = ""
 		core.poison_stage = 0
 	player.spirit = minf(100.0,float(player.spirit)+core.take_refund())
-	gauge = minf(100.0,gauge+float(pending_skill.get("nativeGaugeGain",0)))
+	if not V3.is_v3(str(pending_skill.get("id",""))) or root_landed:
+		gauge = minf(100.0,gauge+float(pending_skill.get("nativeGaugeGain",0)))
 	_recovery(world.tick_count)
 	last_event = "%s · %d mục tiêu · %d hit · %.1f ST" % [pending_skill.get("name","Linh Kình"),root_targets,root_hits,root_total]
 
@@ -460,10 +502,16 @@ func interrupt_channel(tick: int) -> void:
 func _advance_channel(world,spawn) -> void:
 	var id: String = str(channel.target)
 	var plan: Dictionary = channel.plan
-	var valid_targets: Array[String]=V3.targets(id,world.position,spawn.actors,pending_skill) if V3.is_v3(str(pending_skill.get("id",""))) else spatial_targets(id,world.position,spawn.actors,false)
-	if valid_targets.is_empty():
-		interrupt_channel(world.tick_count)
-		return
+	var field_center: Variant=channel.get("field_center",null)
+	if field_center is Vector2:
+		if world.position.distance_to(Vector2(channel.field_origin))>0.35:
+			interrupt_channel(world.tick_count)
+			return
+	else:
+		var valid_targets: Array[String]=V3.targets(id,world.position,spawn.actors,pending_skill) if V3.is_v3(str(pending_skill.get("id",""))) else spatial_targets(id,world.position,spawn.actors,false)
+		if valid_targets.is_empty():
+			interrupt_channel(world.tick_count)
+			return
 	while int(channel.index)<plan.ticks.size() and world.tick_count>=int(plan.ticks[int(channel.index)]):
 		if float(player.spirit)+1e-9<float(plan.cost):
 			interrupt_channel(world.tick_count)
@@ -471,11 +519,11 @@ func _advance_channel(world,spawn) -> void:
 		player.spirit = maxf(0.0,float(player.spirit)-float(plan.cost))
 		var effects: Array[Dictionary] = []
 		effects.assign(pending_skill.get("nativeChannelEffects",[]))
-		if not _resolve_packets(id,effects,world,spawn,pending_aoe):
+		if not _resolve_packets(id,effects,world,spawn,pending_aoe,field_center):
 			interrupt_channel(world.tick_count)
 			return
 		channel.index = int(channel.index)+1
-		if not spawn.actors[id].alive and int(channel.index)<plan.ticks.size():
+		if not field_center is Vector2 and (not spawn.actors.has(id) or not spawn.actors[id].alive) and int(channel.index)<plan.ticks.size():
 			interrupt_channel(world.tick_count)
 			return
 	if int(channel.index)>=plan.ticks.size() and world.tick_count>=int(plan.end):

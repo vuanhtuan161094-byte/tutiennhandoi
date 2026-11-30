@@ -46,11 +46,13 @@ static func targets(primary: String,origin: Vector2,actors: Dictionary,skill_dat
 		return out
 	var p: Dictionary=skill_data.get("v3",{})
 	var center: Vector2=actors[primary].position
-	var reach: float=float(p.get("reach",2.0))
+	var reach: float=2.0 if p.get("shape")=="dash" else float(p.get("reach",2.0))
 	if center.distance_to(origin)>reach or center.distance_to(World.SAFE)<14.0:
 		return out
 	out.append(primary)
 	var shape: String=str(p.get("shape","single"))
+	if shape=="circle":
+		return field_targets(center,actors,skill_data,primary)
 	if shape in ["single","dash"]:
 		return out
 	var axis: Vector2=origin.direction_to(center)
@@ -75,6 +77,33 @@ static func targets(primary: String,origin: Vector2,actors: Dictionary,skill_dat
 				eligible=pos.distance_to(center)<=float(p.get("radius",2.0))
 		if eligible:
 			out.append(str(id))
+	return out
+# A placed sword field is anchored to the cast location, not an enemy actor.
+static func field_targets(center: Vector2,actors: Dictionary,skill_data: Dictionary,primary: String="") -> Array[String]:
+	var out: Array[String]=[]
+	var p: Dictionary=skill_data.get("v3",{})
+	var radius: float=float(p.get("radius",2.0))
+	var cap: int=int(p.get("cap",1))
+	var candidates: Array[String]=[]
+	for id in actors:
+		var actor: Dictionary=actors[id]
+		if not bool(actor.alive):
+			continue
+		var pos: Vector2=actor.position
+		if pos.distance_to(World.SAFE)>=14.0 and pos.distance_to(center)<=radius:
+			candidates.append(str(id))
+	candidates.sort_custom(func(a: String,b: String) -> bool:
+		var da: float=Vector2(actors[a].position).distance_squared_to(center)
+		var db: float=Vector2(actors[b].position).distance_squared_to(center)
+		return a<b if is_equal_approx(da,db) else da<db
+	)
+	if candidates.has(primary):
+		out.append(primary)
+	for id in candidates:
+		if out.size()>=cap:
+			break
+		if id!=primary:
+			out.append(id)
 	return out
 static func dash(world, target: Vector2) -> void:
 	var start: Vector2=world.position
