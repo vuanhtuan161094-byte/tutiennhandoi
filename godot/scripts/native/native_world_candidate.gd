@@ -57,6 +57,8 @@ func unproject_tile(p: Vector2) -> Vector2:
 func _ready() -> void:
 	get_window().size = Vector2i(1280, 720)
 	get_window().content_scale_size = Vector2i(1280, 720)
+	# Feet-based depth sorting among monsters; hero stays on the higher actor layer.
+	y_sort_enabled = true
 	camera = Camera2D.new()
 	camera.enabled = true
 	add_child(camera)
@@ -67,7 +69,7 @@ func _ready() -> void:
 			var s: float = HERO_HEIGHT / maxf(1.0, hero.texture.get_height())
 			hero.scale = Vector2(s, s)
 			hero.offset = Vector2(0.0, -hero.texture.get_height() * 0.5)
-	hero.z_index = 2
+	hero.z_index = 3
 	add_child(hero)
 	if ResourceLoader.exists(IDLE):
 		var frames := load(IDLE) as SpriteFrames
@@ -79,7 +81,7 @@ func _ready() -> void:
 				idle.centered = false
 				idle.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
 				idle.scale = Vector2.ONE * (HERO_HEIGHT / maxf(1.0, texture.get_height()))
-				idle.z_index = 2
+				idle.z_index = 3
 				add_child(idle)
 				hero.visible = false
 				idle.animation_finished.connect(_restart_idle)
@@ -93,7 +95,7 @@ func _ready() -> void:
 			var tex: Texture2D = reused_frames.get_frame_texture(&"idle_front",0)
 			reused_hero.offset = Vector2(-tex.get_width()*0.5,-tex.get_height()*0.9375)
 			reused_hero.scale = Vector2.ONE*(HERO_HEIGHT/maxf(1.0,tex.get_height()))
-			reused_hero.z_index = 2
+			reused_hero.z_index = 3
 			add_child(reused_hero)
 			reused_hero.play(&"idle_front")
 			hero.hide()
@@ -426,12 +428,16 @@ func _sync_monster_views() -> void:
 			var stats: Dictionary = combat.ensure_enemy(actor)
 			var prefix: String = "▶ " if id == combat.target_id else ""
 			actor_label.text = prefix+str(actor.name)
-			actor_label.visible = bool(actor.alive) and (id==combat.target_id or Vector2(actor.position).distance_to(world.position)<7.0)
+			var hero_body := Rect2(Vector2(-32,-HERO_HEIGHT),Vector2(64,HERO_HEIGHT+4.0))
+			var label_rect := Rect2(view.position-hero.position+actor_label.position,Vector2(120,20))
+			var label_clear: bool = not hero_body.intersects(label_rect)
+			actor_label.visible = bool(actor.alive) and label_clear and (id==combat.target_id or Vector2(actor.position).distance_to(world.position)<7.0)
 			var hpbar := view.get_node_or_null("HP") as ProgressBar
 			if hpbar != null:
 				hpbar.max_value = Combat.Rules.combat_max_hp(stats.stats)
 				hpbar.value = float(stats.hp)
-				hpbar.visible=bool(actor.alive) and (actor_label.visible or float(stats.hp)<hpbar.max_value)
+				var hp_rect := Rect2(view.position-hero.position+hpbar.position,hpbar.size)
+				hpbar.visible=bool(actor.alive) and not hero_body.intersects(hp_rect) and (actor_label.visible or float(stats.hp)<hpbar.max_value)
 			view.modulate = Color(1,0.55,0.45) if world.tick_count-int(actor.get("hit_tick",-100))<3 else Color.WHITE
 
 func _sync_loot_views() -> void:

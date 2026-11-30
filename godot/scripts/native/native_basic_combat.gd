@@ -160,7 +160,9 @@ func request_attack(id: String, world, spawn) -> void:
 	target_id = id
 	var pos: Vector2 = spawn.actors[id].position
 	if pos.distance_to(world.position)>REACH:
-		world.set_destination(pos)
+		# Stop at melee distance rather than walking directly into the enemy sprite.
+		var approach: Vector2 = pos+pos.direction_to(world.position)*1.70
+		world.set_destination(approach if world.tile_walkable(Vector2i(approach.floor())) else pos)
 		return
 	world.set_destination(world.position)
 	var skill_id: String = str(preview_skill.get("id",SKILL_ID))

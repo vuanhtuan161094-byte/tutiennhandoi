@@ -7,6 +7,13 @@ const NAMES = ["Hắc Phong Lang","U Minh Xà","Thạch Khôi","Linh Hỏa Tinh"
 const GRADES = ["common","enhanced","elite"]
 const RESPAWN_TICKS = {"common":200,"enhanced":600,"elite":1200}
 const MAX_ACTIVE: int = 32
+# Six close attack positions within the existing 2-tile melee reach.
+const MELEE_SLOTS: int = 6
+const MELEE_RADIUS: float = 1.78
+const WAIT_SLOTS: int = 8
+const WAIT_RADIUS: float = 2.65
+const PERSONAL_SPACE: float = 1.10
+const HERO_CLEARANCE: float = 0.95
 var actors: Dictionary = {}
 var defeated_until: Dictionary = {}
 var active_keys: Array[Vector2i] = []
@@ -44,11 +51,50 @@ func sync(world) -> void:
 		actor.alive = world.tick_count >= int(defeated_until.get(id,0))
 		actors[id] = actor
 
+# Stable reserved positions rather than every monster steering into the hero's feet.
+func _claim_attack_position(actor: Dictionary, world, occupied: Dictionary) -> Vector2:
+	var origin: Vector2 = world.position
+	var pos: Vector2 = actor.position
+	var previous: int = int(actor.get("approach_slot",-1))
+	for ring in range(2):
+		var count: int = MELEE_SLOTS if ring==0 else WAIT_SLOTS
+		var radius: float = MELEE_RADIUS if ring==0 else WAIT_RADIUS
+		var best: int = -1
+		var best_score: float = INF
+		var best_pos: Vector2 = origin
+		for i in range(count):
+			var slot: int = i if ring==0 else MELEE_SLOTS+i
+			if occupied.has(slot):
+				continue
+			var angle: float = PI/12.0 + float(i)*TAU/float(count) + (PI/8.0 if ring==1 else 0.0)
+			var point: Vector2 = origin + Vector2.from_angle(angle)*radius
+			if point.distance_to(World.SAFE)<14.0 or not world.tile_walkable(Vector2i(point.floor())):
+				continue
+			var score: float = point.distance_squared_to(pos) - (1.2 if slot==previous else 0.0)
+			if score<best_score:
+				best_score=score
+				best=slot
+				best_pos=point
+		if best>=0:
+			occupied[best]=true
+			actor["approach_slot"]=best
+			return best_pos
+	actor.erase("approach_slot")
+	var outward: Vector2 = origin.direction_to(pos)
+	if outward.is_zero_approx():
+		outward=Vector2.RIGHT
+	return origin+outward*3.25
+
 func step(world) -> void:
 	sync(world)
 	for id in defeated_until.keys():
 		if world.tick_count >= int(defeated_until[id]):
 			defeated_until.erase(id)
+	var occupied: Dictionary = {}
+	var snapshot: Dictionary = {}
+	for id in actors:
+		if bool(actors[id].alive):
+			snapshot[id]=Vector2(actors[id].position)
 	for id in actors:
 		var actor: Dictionary = actors[id]
 		if not actor.alive:
@@ -58,6 +104,7 @@ func step(world) -> void:
 				actor.state = "idle"
 				actor.erase("combat")
 				actor.erase("provoked")
+				actor.erase("approach_slot")
 			continue
 		var pos: Vector2 = actor.position
 		var home: Vector2 = actor.home
@@ -71,14 +118,42 @@ func step(world) -> void:
 			target = home
 		elif near < radius or (bool(actor.get("provoked",false)) and near < 10.0):
 			actor.state = "chase"
-			if near > 1.5:
-				target = world.position
+			target = _claim_attack_position(actor,world,occupied)
 		elif pos.distance_to(home) > 0.2:
 			actor.state = "return"
 			target = home
 		else:
 			actor.state = "idle"
-		var next: Vector2 = pos.move_toward(target, 2.0 * World.TICK)
+		if actor.state!="chase":
+			actor.erase("approach_slot")
+		var speed: float = 2.0 * World.TICK
+		var next: Vector2 = pos.move_toward(target,speed)
+		if actor.state=="chase":
+			# Soft local separation: keep moving even when paths cross; no teleport or hard wall.
+			var push := Vector2.ZERO
+			for other_id in snapshot:
+				if other_id==id:
+					continue
+				var gap: Vector2 = pos-Vector2(snapshot[other_id])
+				var distance: float = gap.length()
+				if distance<PERSONAL_SPACE:
+					var direction: Vector2 = gap/distance if distance>0.001 else world.position.direction_to(target)
+					push+=direction*(1.0-distance/PERSONAL_SPACE)
+			next=pos+((next-pos)+push.limit_length(1.0)*speed*0.45).limit_length(speed)
+			# Route tangentially around the player instead of cutting across the character.
+			if next.distance_to(world.position)<HERO_CLEARANCE:
+				var outward: Vector2 = world.position.direction_to(pos)
+				if outward.is_zero_approx():
+					outward=world.position.direction_to(target)
+				if outward.is_zero_approx():
+					outward=Vector2.RIGHT
+				if near<HERO_CLEARANCE:
+					next=pos+outward*speed
+				else:
+					var tangent: Vector2 = outward.orthogonal()
+					if tangent.dot(target-pos)<0.0:
+						tangent=-tangent
+					next=pos+(tangent+outward*0.2).normalized()*speed
 		if world.tile_walkable(Vector2i(next.floor())):
 			actor.position = next
 

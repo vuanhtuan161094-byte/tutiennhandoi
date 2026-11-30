@@ -1,6 +1,8 @@
 extends SceneTree
 const Combat = preload("res://scripts/native/native_basic_combat.gd")
 const Catalog = preload("res://scripts/native/native_dao_catalog.gd")
+const Spawn = preload("res://scripts/native/native_spawn_service.gd")
+const World = preload("res://scripts/native/native_world_state.gd")
 func _initialize() -> void:
 	var failures: int = 0
 	var cat = Catalog.new()
@@ -23,6 +25,23 @@ func _initialize() -> void:
 		failures += 1
 	if not Combat.spatial_targets("0",Vector2(300,300),actors,true).is_empty():
 		failures += 1
+	# Seven attackers reserve distinct positions; the inner ring remains in melee range.
+	var world = World.new()
+	world.position=Vector2(280.0,280.0)
+	var spawn = Spawn.new()
+	var occupied: Dictionary = {}
+	var positions: Array[Vector2] = []
+	var melee_count: int = 0
+	for i in range(7):
+		var actor: Dictionary = {"position":world.position+Vector2(4.0,0.0)}
+		var point: Vector2 = spawn._claim_attack_position(actor,world,occupied)
+		if positions.has(point) or point.distance_to(world.position)<Spawn.HERO_CLEARANCE:
+			failures+=1
+		positions.append(point)
+		if point.distance_to(world.position)<=Combat.REACH:
+			melee_count+=1
+	if melee_count<4 or occupied.size()!=7:
+		failures+=1
 	var frames := load("res://art/native_reuse/aschar48/animations.tres") as SpriteFrames
 	if frames == null:
 		failures += 1

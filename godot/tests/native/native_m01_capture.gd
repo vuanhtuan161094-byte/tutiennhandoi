@@ -30,7 +30,7 @@ func _run() -> void:
 	root.add_child(scene)
 	scene.set_process(false)
 	await _shot("01-world")
-	scene.zoom_level=1.45
+	scene.zoom_level=1.25
 	await _shot("02-village")
 	scene.world.set_destination(World.SAFE+Vector2(0,6))
 	for i in range(15):
@@ -57,7 +57,7 @@ func _run() -> void:
 	scene.world.previous_position=start
 	scene.world.destination=start
 	scene.spawn.sync(scene.world)
-	scene.zoom_level=1.5
+	scene.zoom_level=1.25
 	scene.journey.auto_pickup=false
 	scene.hud.cast_slot(1)
 	await _shot("04-skill")
