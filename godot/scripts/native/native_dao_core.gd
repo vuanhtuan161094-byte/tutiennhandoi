@@ -73,6 +73,15 @@ func prepare(skill: Dictionary, target: String, tick: int) -> Dictionary:
 				"finisher","ultimate": spend = fist_force
 			tx.spent = mini(fist_force,spend)
 			fist_force -= int(tx.spent)
+		"body":
+			var rule: Dictionary = {"counter":[30,20],"break":[20,20],"recover":[40,20],"finisher":[100,30]}
+			if rule.has(kind) and counter_force>=float(rule[kind][1]):
+				tx.bonus = 40.0 if counter_force>=100.0 else 0.0
+				tx.spent = minf(counter_force,float(rule[kind][0]))
+				counter_force -= float(tx.spent)
+		"poison":
+			tx["poison_before"] = poison_stage_for(target)
+			tx["poison_committed"] = false
 		"spell":
 			if dien_ready and bool(skill.get("spellDaoV1",{}).get("dienPhapEligible",false)):
 				tx.bonus = 35.0
@@ -132,11 +141,7 @@ func finish(tx: Dictionary, skill: Dictionary, landed: bool, target_alive: bool,
 				if wheel == 0:
 					dien_ready = true
 		"poison":
-			if landed and kind == "basic":
-				if poison_target != str(tx.target):
-					poison_target = str(tx.target)
-					poison_stage = 0
-				poison_stage = mini(4,poison_stage+1)
+			pass # Explicit addMark/consume/channel handlers own stage transactions.
 		"artifact":
 			if skill.get("channel") != null:
 				return
@@ -211,3 +216,30 @@ func summary(target: String) -> String:
 		"formation": return "Chủ Trận %s · Dưỡng %.0f · Bền %.0f" % ["đã bố" if deployed else "chưa bố",nurture,integrity]
 		"mind": return "Thần Niệm · đòn cơ bản %d (chưa Niệm Ảnh)" % mind_basic_counter
 	return "Linh Kình"
+
+func poison_stage_for(target: String) -> int:
+	return poison_stage if poison_target==target else 0
+
+func add_poison(target: String, amount: int) -> void:
+	if poison_target!=target:
+		poison_target = target
+		poison_stage = 0
+	poison_stage = mini(4,poison_stage+clampi(amount,0,3))
+
+func poison_payoff(tx: Dictionary,effect: Dictionary,transform: bool) -> Dictionary:
+	if bool(tx.get("poison_committed",false)) or int(tx.get("poison_before",0))!=poison_stage_for(str(tx.target)):
+		return {}
+	var before: int = int(tx.get("poison_before",0))
+	var consumed: int = mini(before,mini(4,int(effect.get("maxConsume",0))))
+	tx["poison_consume"] = consumed
+	var full: bool = not transform and before==4
+	return {"coefficient":(float(effect.get("baseCoefficient",0))+consumed*float(effect.get("coefficientPerStack",0)))*(1.5 if full else 1.0),"breakDamagePct":mini(8,before*2)}
+
+func commit_poison(tx: Dictionary,transform: bool) -> void:
+	if bool(tx.get("poison_committed",false)) or poison_target!=str(tx.target) or poison_stage!=int(tx.get("poison_before",0)):
+		return
+	var consumed: int = int(tx.get("poison_consume",0))
+	if consumed<=0:
+		return
+	tx["poison_committed"] = true
+	poison_stage = maxi(1 if not transform and poison_stage==4 else 0,poison_stage-consumed)

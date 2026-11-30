@@ -31,7 +31,7 @@ func direct_skill_ids(dao: String) -> Array[String]:
 func supported_effects(effects: Array) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for effect in effects:
-		if effect.get("type") in ["damage","damageOverTime","restoreSpirit","shield"] or (effect.get("type")=="heal" and effect.get("target","self")!="target"):
+		if effect.get("type") in ["damage","damageOverTime","restoreSpirit","shield"] or (effect.get("mark")=="Độc Tầng" and effect.get("type") in ["addMark","consumeMarkDamage"]) or (effect.get("type")=="heal" and effect.get("target","self")!="target"):
 			out.append(effect.duplicate(true))
 	return out
 
@@ -48,8 +48,6 @@ func direct_packet(id: String) -> Dictionary:
 		var channel_effects: Array[Dictionary] = supported_effects(channel_authored)
 		omitted += channel_authored.size()-channel_effects.size()
 		# Poison insects requires V2 first-hit application/epoch tracking; don't repeat DoT every tick.
-		if id == "skill.dao.poison.insects":
-			return {}
 		s["nativeChannelEffects"] = channel_effects
 		return {"skill":s,"effects":effects,"omitted":omitted}
 	if effects.is_empty():

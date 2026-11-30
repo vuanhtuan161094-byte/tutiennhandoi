@@ -26,8 +26,8 @@ func _initialize() -> void:
 	c.select_main("poison")
 	var poison: Dictionary = {"id":"skill.dao.poison.basic"}
 	for i in range(5):
-		c.finish(c.prepare(poison,"a",20+i),poison,true,true,20+i)
-	c.finish(c.prepare(poison,"b",26),poison,true,true,26)
+		c.add_poison("a",1)
+	c.add_poison("b",1)
 	if c.poison_stage!=1 or c.poison_target!="b":
 		failures+=1
 	c.select_main("artifact")

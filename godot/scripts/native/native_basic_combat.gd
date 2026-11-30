@@ -1,5 +1,6 @@
 extends RefCounted
 ## A4 isolated basic-hit candidate. No Dao passives, shields, settlement or real save authority.
+const BreakState = preload("res://scripts/native/native_break_state.gd")
 const Schedule = preload("res://scripts/native/native_action_schedule.gd")
 const DaoCore = preload("res://scripts/native/native_dao_core.gd")
 const Rules = preload("res://scripts/native/native_combat_rules.gd")
@@ -23,6 +24,10 @@ var root_landed: bool = false
 var root_total: float = 0.0
 var root_hits: int = 0
 var root_targets: int = 0
+var poison_packet_applied: bool = false
+var poison_stage_applied: bool = false
+var mastery_tiers: Dictionary = {}
+var pending_mastery: Dictionary = {}
 var dots: Array[Dictionary] = []
 var shield_until: int = 0
 var pending_tx: Dictionary = {}
@@ -53,7 +58,7 @@ var manual_engage: bool = false
 var skill_cooldowns: Dictionary = {}
 
 static func make_actor(stats: Dictionary) -> Dictionary:
-	return {"stats":stats.duplicate(true),"hp":Rules.combat_max_hp(stats),"dodge_pressure":0.0,"spirit":float(stats.get("maxSpirit",100)),"shield":0.0,"ready_tick":0,"resolve_tick":-1}
+	return {"stats":stats.duplicate(true),"hp":Rules.combat_max_hp(stats),"dodge_pressure":0.0,"spirit":float(stats.get("maxSpirit",100)),"shield":0.0,"poise":100.0,"broken_until":0,"stable_until":0,"ready_tick":0,"resolve_tick":-1}
 
 static func dodge_chance(mobility: float, accuracy: float, direct: float, pressure: float) -> float:
 	# dist/core/stats.js: evadeChancePct + contestedDodgeChancePctV5.
@@ -95,14 +100,16 @@ static func direct_hit(source: Dictionary,target: Dictionary,random,skill: Dicti
 	raw *= Rules.heart_crit_multiplier(heart,layers,maxf(100.0,float(src.get("heartDamagePct",125))),float(crit.damagePctPerLayer))
 	var damage: float = raw
 	if not bool(effect.get("trueDamage",false)):
-		damage *= Rules.defense_factor(float(src.attack),float(dst.defense),float(src.get("armorPenPct",0)))
+		damage *= Rules.defense_factor(float(src.attack),float(dst.defense)*BreakState.defense_multiplier(target,int(effect.get("nativeTick",0))),float(src.get("armorPenPct",0)))
 		damage *= 1.0-clampf(float(dst.get("damageReductionPct",0)),0.0,80.0)/100.0
+	damage *= 1.0-clampf(float(effect.get("nativeIncomingReductionPct",0)),0.0,80.0)/100.0
 	var before_shield: float = maxf(0.0,float(target.get("shield",0)))
 	var absorbed: float = minf(before_shield,maxf(0.0,damage))
 	target.shield = before_shield-absorbed
-	damage = minf(float(target.hp),maxf(0.0,damage-absorbed))
+	var remaining: float = maxf(0.0,damage-absorbed)
+	damage = minf(float(target.hp),remaining)
 	target.hp = maxf(0.0,float(target.hp)-damage)
-	return {"hit":true,"damage":damage,"heart":heart,"crit_layers":layers,"shield_damage":absorbed}
+	return {"hit":true,"damage":damage,"heart":heart,"crit_layers":layers,"shield_damage":absorbed,"mitigated_ratio":clampf(1.0-remaining/maxf(raw,0.0000001),0.0,1.0)}
 
 func ensure_enemy(actor: Dictionary) -> Dictionary:
 	if not actor.has("combat"):
@@ -162,7 +169,9 @@ func request_attack(id: String, world, spawn) -> void:
 		if gauge+1e-9<gauge_cost:
 			last_event = "Chưa đủ Thanh Tuyệt Kỹ"
 			return
-		var cost: float = float(preview_skill.get("nativeFixtureCost",0))
+		var tier: int = int(mastery_tiers.get(skill_id,0))
+		var mastery: Dictionary = preview_skill.get("nativeMastery",{}).get(str(tier),{})
+		var cost: float = float(preview_skill.get("nativeFixtureCost",0))*maxf(0.60,(1.0-float(mastery.get("practiceCost",0))/100.0)*(1.0-float(mastery.get("growthCost",0))/100.0))
 		if float(player.spirit)<cost:
 			last_event = "Không đủ Chân Nguyên"
 			return
@@ -176,17 +185,21 @@ func request_attack(id: String, world, spawn) -> void:
 		root_total = 0.0
 		root_hits = 0
 		root_targets = 0
+		poison_packet_applied = false
+		poison_stage_applied = false
+		pending_mastery = mastery
 		pending_id = id
 		pending_skill = preview_skill.duplicate(true)
 		pending_effect = preview_effect.duplicate(true)
 		pending_effects.assign(preview_effects.duplicate(true))
 		pending_aoe = aoe_preview
 		last_attack_tick = world.tick_count
-		var cast: float = float(pending_skill.get("castTime",0.38))
-		var recovery: float = float(pending_skill.get("recoveryTime",0.0))
+		var cast: float = float(pending_skill.get("castTime",0.38))*maxf(0.4,1.0-float(pending_mastery.get("castReduction",0))/100.0)
+		var recovery: float = float(pending_skill.get("recoveryTime",0.0))*maxf(0.4,1.0-float(pending_mastery.get("recoveryReduction",0))/100.0)
 		resolve_tick = world.tick_count+maxi(1,ceili(cast/World.TICK))
 		ready_tick = world.tick_count+maxi(1,ceili((cast+recovery)/World.TICK))
-		skill_cooldowns[skill_id] = world.tick_count+maxi(1,ceili(float(pending_skill.get("cooldown",1.35))/World.TICK))
+		var cd_reduction: float = Rules.combine_bounded_pct(float(pending_mastery.get("practiceCooldown",0)),float(pending_mastery.get("growthCooldown",0)),50.0)
+		skill_cooldowns[skill_id] = world.tick_count+maxi(1,ceili(float(pending_skill.get("cooldown",1.35))*(1.0-cd_reduction/100.0)/World.TICK))
 		last_event = str(pending_skill.get("name","Linh Kình"))+" · vận chiêu thử"
 
 func step(world,spawn) -> void:
@@ -236,6 +249,7 @@ func step(world,spawn) -> void:
 		if not actor.alive:
 			continue
 		var enemy: Dictionary = ensure_enemy(actor)
+		BreakState.refresh(enemy,tick)
 		var pos: Vector2 = actor.position
 		if actor.state == "idle" and pos.distance_to(actor.home)<0.2 and not bool(actor.get("provoked",false)):
 			enemy.hp = Rules.combat_max_hp(enemy.stats)
@@ -248,7 +262,10 @@ func step(world,spawn) -> void:
 			continue
 		if int(enemy.resolve_tick)>=0 and tick>=int(enemy.resolve_tick):
 			enemy.resolve_tick = -1
-			var result: Dictionary = basic_hit(enemy,player,rng)
+			var reduction: float = 25.0 if core.dao=="body" and not channel.is_empty() and pending_skill.get("id")=="skill.dao.body.immovable" else 0.0
+			var result: Dictionary = direct_hit(enemy,player,rng,{},{"coefficient":COEFFICIENT,"nativeIncomingReductionPct":reduction,"nativeTick":tick})
+			if result.hit:
+				core.mitigation(18.0,float(result.get("mitigated_ratio",0)))
 			last_event = "Quái phản công: %.1f" % float(result.damage)
 			if result.hit:
 				last_hit_tick = tick
@@ -271,7 +288,7 @@ func step(world,spawn) -> void:
 
 func _apply_extra(effect: Dictionary, skill: Dictionary, victim: String, tick: int, primary: bool) -> void:
 	var kind: String = str(effect.get("type",""))
-	var multiplier: float = 1.0+float(pending_tx.get("bonus",0))/100.0
+	var multiplier: float = 1.0+(float(pending_tx.get("bonus",0))+float(pending_mastery.get("effect",0)))/100.0
 	match kind:
 		"heal":
 			if primary and effect.get("target","self")!="target":
@@ -300,7 +317,11 @@ func _step_dots(world,spawn) -> void:
 			continue
 		var actor: Dictionary = spawn.actors[id]
 		var enemy: Dictionary = ensure_enemy(actor)
-		var outcome: Dictionary = direct_hit(player,enemy,rng,{},{"coefficient":dot.coefficient,"canDodge":false,"canCrit":false,"canHeart":false})
+		var packet: Dictionary = {"coefficient":dot.coefficient,"canDodge":false,"canCrit":false,"canHeart":false,"nativeTick":world.tick_count}
+		if bool(dot.get("poison",false)):
+			packet.coefficient = 0.0
+			packet["flatDamage"] = float(dot.coefficient)*(1.0+0.08*core.poison_stage_for(id))
+		var outcome: Dictionary = direct_hit(player,enemy,rng,{},packet)
 		if outcome.hit:
 			_record_impact(actor.position,float(outcome.damage),world.tick_count)
 		dot.remaining = int(dot.remaining)-1
@@ -330,13 +351,38 @@ func _resolve_packets(id: String, effects: Array[Dictionary], world,spawn,area: 
 		for effect in effects:
 			if float(enemy.hp)<=0.0:
 				break
-			if str(effect.get("type","damage"))!="damage":
-				_apply_extra(effect,pending_skill,victim,world.tick_count,victim==id)
+			var kind: String = str(effect.get("type","damage"))
+			var poison: bool = core.dao=="poison" and str(pending_skill.get("id","")).begins_with("skill.dao.poison.")
+			if poison and kind=="addMark":
+				if victim==id and not poison_stage_applied and pending_skill.get("channel")==null and (root_landed or pending_skill.get("runtimeV117",{}).get("form")=="deploy"):
+					core.add_poison(id,int(effect.get("stacks",0)))
+					poison_stage_applied = true
 				continue
 			var packet: Dictionary = effect.duplicate(true)
-			packet["nativeEffectBonusPct"] = float(pending_tx.get("bonus",0))
+			var consume: bool = poison and kind=="consumeMarkDamage" and victim==id
+			if consume:
+				packet = core.poison_payoff(pending_tx,effect,str(pending_skill.get("id","")).ends_with(".transform"))
+				if packet.is_empty():
+					continue
+			elif kind!="damage":
+				if poison and kind=="damageOverTime":
+					if victim==id and not poison_packet_applied and (root_landed or pending_skill.get("runtimeV117",{}).get("form")=="deploy"):
+						poison_packet_applied = true
+						var interval: int = maxi(1,ceili(float(effect.interval)/World.TICK))
+						var power: float = Rules.five_stat_skill_power(player.stats,pending_skill.get("fiveStatScalingV5"),float(pending_skill.get("fiveStatBaselineCoefficientV5",1)))
+						dots.append({"target":id,"next":world.tick_count+interval,"interval":interval,"remaining":mini(12,int(effect.ticks)),"coefficient":float(effect.coefficientPerTick)*power*(1.0+(float(pending_tx.get("bonus",0))+float(pending_mastery.get("effect",0)))/100.0),"poison":true})
+				else:
+					_apply_extra(effect,pending_skill,victim,world.tick_count,victim==id)
+				continue
+			packet["nativeEffectBonusPct"] = float(pending_tx.get("bonus",0))+float(pending_mastery.get("effect",0))
+			packet["nativeTick"] = world.tick_count
 			var outcome: Dictionary = direct_hit(player,enemy,rng,pending_skill,packet)
+			if consume and outcome.hit:
+				core.commit_poison(pending_tx,str(pending_skill.id).ends_with(".transform"))
 			if outcome.hit:
+				var break_amount: float = float(packet.get("breakDamagePct",0))*(1.0+float(pending_mastery.get("breakBonus",0))/100.0)
+				if BreakState.apply(enemy,break_amount,world.tick_count):
+					actor["break_tick"] = world.tick_count
 				_record_impact(actor.position,float(outcome.damage),world.tick_count)
 				root_total += float(outcome.damage)
 				root_hits += 1
@@ -355,11 +401,17 @@ func _resolve_packets(id: String, effects: Array[Dictionary], world,spawn,area: 
 	return true
 
 func _recovery(tick: int) -> void:
-	ready_tick = maxi(ready_tick,tick+maxi(1,ceili(float(pending_skill.get("recoveryTime",0))/World.TICK)))
+	ready_tick = maxi(ready_tick,tick+maxi(1,ceili(float(pending_skill.get("recoveryTime",0))*maxf(0.4,1.0-float(pending_mastery.get("recoveryReduction",0))/100.0)/World.TICK)))
 
 func _finish_root(id: String,world,spawn,completed_channel: bool) -> void:
 	pending_tx["channel_completed"] = completed_channel
-	core.finish(pending_tx,pending_skill,root_landed,spawn.actors.has(id) and bool(spawn.actors[id].alive),world.tick_count)
+	var alive: bool = spawn.actors.has(id) and bool(spawn.actors[id].alive)
+	if core.dao=="poison" and completed_channel and pending_skill.get("id")=="skill.dao.poison.insects" and root_landed and alive:
+		core.add_poison(id,2)
+	core.finish(pending_tx,pending_skill,root_landed,alive,world.tick_count)
+	if not alive and core.poison_target==id:
+		core.poison_target = ""
+		core.poison_stage = 0
 	player.spirit = minf(100.0,float(player.spirit)+core.take_refund())
 	gauge = minf(100.0,gauge+float(pending_skill.get("nativeGaugeGain",0)))
 	_recovery(world.tick_count)

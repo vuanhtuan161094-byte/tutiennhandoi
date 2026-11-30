@@ -97,6 +97,12 @@ jobs:
           set -euo pipefail
           godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_channel_smoke.gd 2>&1 | tee artifacts/channel.log
           if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/channel.log; then exit 1; fi
+      - name: Break poison body and mastery smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_mechanics_smoke.gd 2>&1 | tee artifacts/mechanics.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/mechanics.log; then exit 1; fi
       - name: Native journey kill loot cultivation reload
         shell: bash
         run: |

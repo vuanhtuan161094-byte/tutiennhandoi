@@ -7,6 +7,8 @@ import { economyBandScale, economyMaterialResourceId } from '../../dist/core/eco
 import { skillTrueEssenceCost } from '../../dist/core/combat-rules.js';
 import { skillUltimateGaugeCostV117, skillUltimateGaugeGenerateV117 } from '../../dist/core/skill-runtime-v117.js';
 import { SPIRIT_BEAST_SPECIES_V147 } from '../../dist/core/spirit-beast-v147.js';
+import {skillPracticeProfileFromTierV125} from '../../dist/core/specialization-skill-progression-v125.js';
+import {battleDaoSkillGrowthProfileV126} from '../../dist/core/battle-dao-skill-growth-v126.js';
 const registry=buildRegistry();
 const map=realmMapDefinitionForFloor(1);
 const baseline={floor:1,stones:Math.max(1,Math.round((1.8+Math.pow(Math.max(1,map.localFloor),.56)*.42)*map.rewardDepthMultiplier*economyBandScale(map.majorRealmIndex))),coreChance:Math.min(36,9+map.zone*1.35+Math.log10(1+map.localFloor)*1.2),coreId:economyMaterialResourceId('beastCore',map.zone,'beast'),cultivation:CULTIVATION_REALMS_V140.slice(0,10)};
@@ -19,7 +21,7 @@ for(const dao of daos){
  rows[dao]={...c,skillIds:ids};
  for(const id of ids){
    const s=registry.skill(id); if(!s) throw Error('Missing '+id);
-   skills[id]={...structuredClone(s),nativeFixtureCost:skillTrueEssenceCost(s,{maxSpirit:100,spiritStandard:100}),nativeGaugeCost:skillUltimateGaugeCostV117(s),nativeGaugeGain:skillUltimateGaugeGenerateV117(s)};
+   const nativeMastery={}; for(const tier of [0,100,250,500,750,1000]){const p=skillPracticeProfileFromTierV125(tier),g=battleDaoSkillGrowthProfileV126(s,tier)??{}; nativeMastery[tier]={effect:p.effectBonusPct+(g.effectBonusPct??0),practiceCost:p.spiritCostReductionPct,growthCost:g.spiritCostReductionPct??0,practiceCooldown:p.cooldownReductionPct,growthCooldown:g.cooldownReductionPct??0,castReduction:g.castTimeReductionPct??0,recoveryReduction:g.recoveryReductionPct??0,breakBonus:g.breakBonusPct??0};} skills[id]={...structuredClone(s),nativeMastery,nativeFixtureCost:skillTrueEssenceCost(s,{maxSpirit:100,spiritStandard:100}),nativeGaugeCost:skillUltimateGaugeCostV117(s),nativeGaugeGain:skillUltimateGaugeGenerateV117(s)};
    for(const e of [...(s.effects??[]),...(s.channel?.effects??[])]) effectTypes[e.type]=(effectTypes[e.type]??0)+1;
  }
 }

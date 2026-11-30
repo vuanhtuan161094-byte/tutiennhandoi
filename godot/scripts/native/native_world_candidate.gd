@@ -457,7 +457,7 @@ func _sync_monster_views() -> void:
 		if actor_label != null:
 			var stats: Dictionary = combat.ensure_enemy(actor)
 			var prefix: String = "▶ " if id == combat.target_id else ""
-			actor_label.text = "%s%s · %.0f HP" % [prefix, actor.name, float(stats.hp)]
+			actor_label.text = "%s%s · %.0f HP · Thế %.0f%s" % [prefix, actor.name, float(stats.hp),float(stats.get("poise",100))," · THẤT THẾ" if world.tick_count<int(stats.get("broken_until",0)) else ""]
 			var hpbar := view.get_node_or_null("HP") as ProgressBar
 			if hpbar != null:
 				hpbar.max_value = Combat.Rules.combat_max_hp(stats.stats)
