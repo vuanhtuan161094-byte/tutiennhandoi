@@ -12,7 +12,7 @@ func configure(key: Vector2i,source) -> void:
 	var shader_mat := ShaderMaterial.new()
 	shader_mat.shader=preload("res://scripts/native/native_ground.gdshader")
 	material=shader_mat
-	for id in ["570036","570037","570038","570041","570042","570043","570073","570144","570171","570172","570181","570185","570187","570399"]:
+	for id in ["570036","570037","570038","570041","570042","570043","570171","570172","570181","570185"]:
 		var tex: Texture2D=_texture("env01_assets/vegetation/"+id+".png")
 		if tex!=null:
 			vegetation.append(tex)
@@ -29,8 +29,6 @@ func configure(key: Vector2i,source) -> void:
 			var road: bool=absf(d.x)<3.0 or absf(d.y)<3.0
 			var p := Vector2((x-y)*32.0,(x+y)*16.0+16)
 			if road:
-				if scatter!=null and h<45 and d.length()>6.0:
-					_decor(scatter,p,36.0+float(h%4)*5.0)
 				continue
 			if d.length()<7.0 or tile.distance_to(camp)<5.0:
 				continue
@@ -38,12 +36,19 @@ func configure(key: Vector2i,source) -> void:
 			var density: int=62 if grove>0.1 else 25
 			if not vegetation.is_empty() and h<density:
 				var t: Texture2D=vegetation[posmod(h+x+y,vegetation.size())]
-				var width: float=48.0+float(h%13)*8.0
+				var width: float=64.0+float(h%13)*7.0
+				# Match narrow bamboo by height, not by width; keep sprites at a believable scale.
+				width=minf(width,140.0*float(t.get_width())/maxf(1.0,float(t.get_height())))
 				_decor(t,p,width)
 	if key==Vector2i(8,8):
 		_building("main_hall/510052_clean.png",Vector2(261,253),205.0)
 		_building("residence/510076_clean.png",Vector2(253,262),144.0)
 		_building("guidance/510111_clean.png",Vector2(263,259),115.0)
+		# Deliberate village-edge planting, outside the main crossing.
+		for tile in [Vector2(260,250),Vector2(263,252),Vector2(251,264),Vector2(249,261)]:
+			if not vegetation.is_empty():
+				var t: Texture2D=vegetation[0]
+				_decor(t,Vector2((tile.x-tile.y)*32,(tile.x+tile.y)*16),132.0)
 	queue_redraw()
 func _texture(path: String) -> Texture2D:
 	return load(BASE+path) as Texture2D if ResourceLoader.exists(BASE+path) else null

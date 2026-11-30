@@ -377,6 +377,7 @@ func _sync_monster_views() -> void:
 					animated.play(&"stand")
 			if texture != null and not root.has_node("CandidateMonster"):
 				var sprite := Sprite2D.new()
+				sprite.name = "SpeciesSprite"
 				sprite.texture = texture
 				sprite.scale = Vector2.ONE * (70.0/maxf(1.0,texture.get_height()))
 				sprite.offset = Vector2(0,-texture.get_height()*0.5)
@@ -439,6 +440,13 @@ func _sync_monster_views() -> void:
 				var hp_rect := Rect2(view.position-hero.position+hpbar.position,hpbar.size)
 				hpbar.visible=bool(actor.alive) and not hero_body.intersects(hp_rect) and (actor_label.visible or float(stats.hp)<hpbar.max_value)
 			view.modulate = Color(1,0.55,0.45) if world.tick_count-int(actor.get("hit_tick",-100))<3 else Color.WHITE
+			var body: CanvasItem = animation if animation!=null else view.get_node_or_null("SpeciesSprite") as CanvasItem
+			if body!=null:
+				var feet: Vector2=view.position-hero.position
+				var body_rect := Rect2(feet+Vector2(-36,-62),Vector2(72,62))
+				var overlap: Rect2=hero_body.intersection(body_rect)
+				var obstructs: bool=feet.y>0.0 and overlap.get_area()>620.0
+				body.modulate.a=0.58 if obstructs else 1.0
 
 func _sync_loot_views() -> void:
 	for id in loot_views.keys():

@@ -12,8 +12,8 @@ const MELEE_SLOTS: int = 6
 const MELEE_RADIUS: float = 1.78
 const WAIT_SLOTS: int = 8
 const WAIT_RADIUS: float = 2.65
-const PERSONAL_SPACE: float = 1.10
-const HERO_CLEARANCE: float = 0.95
+const PERSONAL_SPACE: float = 1.28
+const HERO_CLEARANCE: float = 1.12
 var actors: Dictionary = {}
 var defeated_until: Dictionary = {}
 var active_keys: Array[Vector2i] = []
@@ -70,7 +70,7 @@ func _claim_attack_position(actor: Dictionary, world, occupied: Dictionary) -> V
 			var point: Vector2 = origin + Vector2.from_angle(angle)*radius
 			if point.distance_to(World.SAFE)<14.0 or not world.tile_walkable(Vector2i(point.floor())):
 				continue
-			var score: float = point.distance_squared_to(pos) - (1.2 if slot==previous else 0.0)
+			var score: float = point.distance_squared_to(pos) - (2.2 if slot==previous else 0.0)
 			if score<best_score:
 				best_score=score
 				best=slot
@@ -154,6 +154,11 @@ func step(world) -> void:
 					if tangent.dot(target-pos)<0.0:
 						tangent=-tangent
 					next=pos+(tangent+outward*0.2).normalized()*speed
+		if actor.state!="chase" and near<HERO_CLEARANCE and world.position.distance_to(World.SAFE)>=14.0:
+			var away: Vector2=world.position.direction_to(pos)
+			if away.is_zero_approx():
+				away=Vector2.RIGHT
+			next=pos+away*speed
 		if world.tile_walkable(Vector2i(next.floor())):
 			actor.position = next
 
