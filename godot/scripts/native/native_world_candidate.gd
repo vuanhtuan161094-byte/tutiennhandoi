@@ -44,7 +44,7 @@ var last_anim_tick: int = -100
 var monster_views: Dictionary = {}
 var status: Label
 var message: String = "W1 hành trình thử · kinh tế tách riêng"
-var zoom_level: float = 1.2
+var zoom_level: float = 1.4
 var chunk_anchor := Vector2i(-999, -999)
 
 func project_tile(p: Vector2) -> Vector2:
@@ -368,20 +368,20 @@ func _sync_monster_views() -> void:
 					animated.sprite_frames = frames
 					animated.centered = false
 					animated.offset = Vector2(-149,-164)
-					animated.scale = Vector2.ONE*0.34
+					animated.scale = Vector2.ONE*0.44
 					root.add_child(animated)
 					animated.play(&"stand")
 			var texture: Texture2D = Resolver.texture_for_path(str(Resolver.enemy(actor.archetype).get("spritePath","")))
 			if texture != null and not root.has_node("CandidateMonster"):
 				var sprite := Sprite2D.new()
 				sprite.texture = texture
-				sprite.scale = Vector2.ONE * (70.0/maxf(1.0,texture.get_height()))
+				sprite.scale = Vector2.ONE * (86.0/maxf(1.0,texture.get_height()))
 				sprite.offset = Vector2(0,-texture.get_height()*0.5)
 				root.add_child(sprite)
 			var label := Label.new()
 			label.name = "ActorLabel"
 			label.text = str(actor.name) if texture != null or root.has_node("CandidateMonster") else "◇ " + str(actor.name) + " [debug]"
-			label.position = Vector2(-55,-92 if root.has_node("CandidateMonster") else (-76 if texture != null else -18))
+			label.position = Vector2(-55,-104 if root.has_node("CandidateMonster") else (-92 if texture != null else -18))
 			label.add_theme_font_size_override("font_size",11)
 			label.add_theme_color_override("font_outline_color",Color("#121b19"))
 			label.add_theme_constant_override("outline_size",4)

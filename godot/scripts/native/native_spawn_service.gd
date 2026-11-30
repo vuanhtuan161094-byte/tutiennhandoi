@@ -19,18 +19,25 @@ func sync(world) -> void:
 	var wanted: Dictionary = {}
 	for key in keys:
 		var rng = RNG.new(key.x * 73856093 ^ key.y * 19349663 ^ 20261129)
-		for slot in range(3):
+		var center := Vector2(key.x*32+16,key.y*32+16) + Vector2(0.5,0.5)
+		if key == Vector2i(8,8):
+			center = Vector2(256.5,276.5)
+		var family: int = int(rng.next_uint32()%6)
+		for slot in range(7):
 			var id: String = "world.mountain_village.w1.%d.%d.%d" % [key.x,key.y,slot]
-			var home := Vector2(key.x*32+3+int(rng.next_uint32()%26),key.y*32+3+int(rng.next_uint32()%26)) + Vector2(0.5,0.5)
-			var archetype: int = int(rng.next_uint32()%6)
-			var grade: String = GRADES[int(rng.next_uint32()%3)]
+			var angle: float = float(slot)*TAU/6.0
+			var home: Vector2 = center if slot == 6 else center + Vector2(cos(angle),sin(angle))*3.2
+			var archetype: int = family
+			var grade: String = "enhanced" if slot == 6 else "common"
 			if home.distance_to(World.SAFE) < 14.0 or not world.tile_walkable(Vector2i(home.floor())):
 				continue
-			wanted[id] = {"id":id,"home":home,"position":home,"archetype":ARCHETYPES[archetype],"name":NAMES[archetype],"grade":grade,"behavior":slot,"state":"idle","alive":true}
+			wanted[id] = {"id":id,"home":home,"position":home,"archetype":ARCHETYPES[archetype],"name":NAMES[archetype],"grade":grade,"behavior":slot%3,"state":"idle","alive":true}
 	for id in actors.keys():
 		if not wanted.has(id):
 			actors.erase(id)
-	for id in wanted:
+	var ordered: Array = wanted.keys()
+	ordered.sort_custom(func(a,b): return Vector2(wanted[a].home).distance_squared_to(world.position) < Vector2(wanted[b].home).distance_squared_to(world.position))
+	for id in ordered:
 		if actors.has(id) or actors.size() >= MAX_ACTIVE:
 			continue
 		var actor: Dictionary = wanted[id]
