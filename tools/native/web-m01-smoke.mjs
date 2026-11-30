@@ -25,7 +25,18 @@ try {
   await shot("04-kill");
   await page.waitForFunction(()=>window.__tndM01?.receipts>0,{},{timeout:90000});
   await shot("05-pickup");
-  fs.writeFileSync(dir+"/result.json",JSON.stringify({status:"PASS",state:await state(),errors},null,2));
+  // Capture a naturally earned ultimate, not injected gauge or fake combat.
+  let ultimateCaptured=false;
+  try {
+    await page.waitForFunction(()=>window.__tndM01?.castingUltimate===true,{},{timeout:60000});
+    await shot("06-ultimate-windup");
+    await page.waitForFunction(()=>window.__tndM01?.ultimate>0,{},{timeout:12000});
+    await shot("07-ultimate-impact");
+    ultimateCaptured=true;
+  } catch(e) {
+    console.log("Ultimate evidence not reached during natural hunt:",String(e));
+  }
+  fs.writeFileSync(dir+"/result.json",JSON.stringify({status:"PASS",ultimateCaptured,state:await state(),errors},null,2));
   if(errors.length)throw Error(errors.join("\n"));
 } catch(e) {
   fs.writeFileSync(dir+"/result.json",JSON.stringify({status:"FAIL",error:String(e),state:await state().catch(()=>null),errors},null,2));

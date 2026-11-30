@@ -33,6 +33,9 @@ var aoe_control: CheckButton
 var impact_frames: SpriteFrames
 var seen_impact: int = 0
 var seen_cast: int = -100
+const ULTIMATE_FX=preload("res://scripts/native/native_ultimate_vfx.gd")
+var ultimate_fx: Node2D
+var seen_ultimate: int=0
 var last_web_tick: int = -1
 const SLASH = preload("res://scripts/combat/sword_slash_vfx.gd")
 const BURST = preload("res://third_party/godot_vfx_library_curated/energy_burst.tscn")
@@ -341,6 +344,7 @@ func _update_view(alpha: float) -> void:
 	_sync_monster_views()
 	_sync_loot_views()
 	_sync_cast_vfx()
+	_sync_ultimate_vfx()
 	_sync_impacts()
 	if journey.receipts>last_receipts:
 		message="Đã nhận chiến lợi phẩm · "+str(journey.receipts)+" lượt nhặt"
@@ -350,7 +354,7 @@ func _update_view(alpha: float) -> void:
 	# Read-only browser evidence; no simulation authority or debug commands.
 	if OS.has_feature("web") and (last_web_tick<0 or world.tick_count-last_web_tick>=4):
 		last_web_tick=world.tick_count
-		var state: Dictionary={"tick":world.tick_count,"x":world.position.x,"y":world.position.y,"kills":combat.kills,"impacts":combat.impact_serial,"receipts":journey.receipts,"auto":combat.auto_attack,"actors":spawn.actors.size(),"safe":world.position.distance_to(World.SAFE)<14.0}
+		var state: Dictionary={"tick":world.tick_count,"x":world.position.x,"y":world.position.y,"kills":combat.kills,"impacts":combat.impact_serial,"receipts":journey.receipts,"auto":combat.auto_attack,"actors":spawn.actors.size(),"safe":world.position.distance_to(World.SAFE)<14.0,"ultimate":combat.v3_ultimate_serial,"ultimateTick":combat.v3_ultimate_tick,"castingUltimate":not combat.pending_id.is_empty() and str(combat.pending_skill.get("id",""))==Combat.V3.PREFIX+"ultimate"}
 		JavaScriptBridge.eval("window.__tndM01="+JSON.stringify(state)+";",true)
 
 func _sync_chunks() -> void:
@@ -572,6 +576,11 @@ func _sync_cast_vfx() -> void:
 	var to: Vector2=project_tile(spawn.actors[combat.pending_id].position)+Vector2(0,-28)
 	if Combat.V3.is_v3(skill_id):
 		var key: String=skill_id.trim_prefix(Combat.V3.PREFIX)
+		if key=="ultimate":
+			ultimate_fx=ULTIMATE_FX.new()
+			add_child(ultimate_fx)
+			ultimate_fx.begin(from,to+Vector2(0,28),maxf(0.05,(combat.resolve_tick-world.tick_count)*World.TICK))
+			return
 		var slash_id: String=str({"basic":SLASH.SKILL_BASIC,"pierce":SLASH.SKILL_SEVER,"fan":SLASH.SKILL_CHAIN,"step":SLASH.SKILL_FLOW,"array":SLASH.SKILL_CHAIN,"ultimate":SLASH.SKILL_FINISHER}.get(key,SLASH.SKILL_BASIC))
 		var sword_fx=SLASH.new()
 		add_child(sword_fx)
@@ -586,6 +595,22 @@ func _sync_cast_vfx() -> void:
 		_fx_sprite(family+"-cast",from,from,78.0,0.24)
 		_fx_sprite(family+"-travel",from,to,56.0,clampf(float(combat.pending_skill.get("castTime",0.38)),0.18,0.55))
 
+func _sync_ultimate_vfx() -> void:
+	if combat.v3_ultimate_serial>seen_ultimate:
+		seen_ultimate=combat.v3_ultimate_serial
+		var center: Vector2=project_tile(combat.v3_ultimate_center)
+		if not is_instance_valid(ultimate_fx):
+			ultimate_fx=ULTIMATE_FX.new()
+			add_child(ultimate_fx)
+			ultimate_fx.begin(hero.position,center,0.1)
+		ultimate_fx.strike(center)
+	elif is_instance_valid(ultimate_fx) and not ultimate_fx.resolved:
+		if str(combat.pending_skill.get("id",""))!=Combat.V3.PREFIX+"ultimate" or combat.pending_id.is_empty() or not spawn.actors.has(combat.pending_id):
+			ultimate_fx.queue_free()
+			ultimate_fx=null
+		else:
+			ultimate_fx.retarget(hero.position,project_tile(spawn.actors[combat.pending_id].position))
+
 func _sync_impacts() -> void:
 	for event in combat.impact_events:
 		if int(event.serial)<=seen_impact:
@@ -594,7 +619,8 @@ func _sync_impacts() -> void:
 		if world.tick_count-int(event.tick)>8:
 			continue
 		var pos: Vector2 = project_tile(event.position)
-		if impact_frames.get_frame_count(&"impact")==8:
+		var is_ultimate: bool=str(event.get("skill_id",""))==Combat.V3.PREFIX+"ultimate"
+		if not is_ultimate and impact_frames.get_frame_count(&"impact")==8:
 			var effect := AnimatedSprite2D.new()
 			effect.sprite_frames = impact_frames
 			effect.z_index = 4
@@ -608,7 +634,7 @@ func _sync_impacts() -> void:
 		if family in ["spell","poison"]:
 			_fx_sprite(family+"-impact",pos+Vector2(0,-30),pos+Vector2(0,-34),112.0,0.36)
 		# Licensed, pre-existing particle scene supplements sprite impact.
-		if family!="dot":
+		if family!="dot" and not is_ultimate:
 			var burst := BURST.instantiate() as CPUParticles2D
 			if burst!=null:
 				burst.position=pos+Vector2(0,-25)

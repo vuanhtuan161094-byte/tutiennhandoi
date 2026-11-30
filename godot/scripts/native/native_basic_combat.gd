@@ -11,6 +11,9 @@ var v3_qi: int = 0
 var v3_book: int = 0
 var v3_enabled: bool = false
 var v3_manual_id: String = ""
+var v3_ultimate_serial: int = 0
+var v3_ultimate_center: Vector2 = Vector2.ZERO
+var v3_ultimate_tick: int = -100
 # dist/content/skills.js: skill.basic_strike. Spatial range is a reversible candidate.
 const SKILL_ID = "skill.basic_strike"
 const COEFFICIENT = 1.05
@@ -256,6 +259,10 @@ func step(world,spawn) -> void:
 				if target_pos.distance_to(world.position)<=float(pending_skill.v3.reach):
 					V3.dash(world,target_pos)
 			var valid: bool = _resolve_packets(id,effects,world,spawn,pending_aoe)
+			if valid and str(pending_skill.get("id",""))==V3.PREFIX+"ultimate" and spawn.actors.has(id):
+				v3_ultimate_serial+=1
+				v3_ultimate_center=spawn.actors[id].position
+				v3_ultimate_tick=tick
 			var plan: Dictionary = Schedule.channel_plan(pending_skill,tick,100.0,1.0,float(channel_carry.get(str(pending_skill.get("id","")),0)))
 			if valid and not plan.is_empty() and spawn.actors.has(id) and spawn.actors[id].alive:
 				channel = {"target":id,"plan":plan,"index":0}

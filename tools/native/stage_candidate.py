@@ -7,6 +7,7 @@ if dst.exists():
     raise SystemExit("Staging directory must be new")
 dst.mkdir(parents=True)
 required = [
+    "art/approved/vfx/ultimate_sword",
     "scripts/native", "scripts/combat/combat_asset_resolver.gd", "scripts/combat/sword_slash_vfx.gd",
     "third_party/godot_vfx_library_curated",
     "scenes/native", "tests/native", "data/combat_asset_manifest.json",
