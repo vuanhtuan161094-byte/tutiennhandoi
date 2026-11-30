@@ -199,3 +199,6 @@ Read docs/design/WORLD_SPATIAL_DESIGN_LOCK_V2_2.md and previous V2.0/V2.1 locks.
 
 ## A0 owner-approved CI override — 2026-11-30
 Native CI uses GitHub-hosted runners and path-filtered push/manual execution via `.github/workflows/native-ci.yml`. This supersedes manual-only/local-only restrictions for Native; old Web/JS self-hosted CI remains manual. Exact SHA, pinned engine checksum, import/parse/runtime/parity evidence, short artifact retention and separate candidate export remain mandatory. Do not publish or replace legacy main route automatically; no Codex, force push or fabricated PASS. Build artifacts are development candidates until runtime/visual approval. Fix CI failures and continue independent work. No indefinite unattended promise.
+
+## Shared game production toolchain — owner update 2026-11-30
+Read [.agents/skills/game-production-toolchain/SKILL.md](.agents/skills/game-production-toolchain/SKILL.md) and [tool commands](tools/game-production/README.md) before relevant art, UI, map, sprite, VFX or Web tasks. Use actual tools and integrate results into the existing game. Install only relevant profiles. Keep existing engine, scope, branch, save and release authority. No full CI per ordinary commit. Tool smoke is not game QA. This kit does not authorize engine migration or additional agents.
