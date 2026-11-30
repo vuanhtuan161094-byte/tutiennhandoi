@@ -1,9 +1,17 @@
 extends Node2D
 ## Candidate Ink & Jade presentation only. Combat keeps all authority over hit, resolve and cancellation.
 const ROOT="res://art/candidate/vfx/ultimate_sword_r2/"
-const JADE_JIAN=preload(ROOT+"blender_jian.png")
+const JADE_JIAN=preload(ROOT+"hero_jian.png")
 const MINI_JIAN=preload(ROOT+"minor_jian.png")
 const SEAL=preload(ROOT+"ground_seal.png")
+const FRACTURE_FRAMES=[
+	preload(ROOT+"impact_frames/impact_00.png"),preload(ROOT+"impact_frames/impact_01.png"),
+	preload(ROOT+"impact_frames/impact_02.png"),preload(ROOT+"impact_frames/impact_03.png")]
+const SHOCKWAVE_FRAMES=[
+	preload(ROOT+"shockwave_frames/shockwave_00.png"),preload(ROOT+"shockwave_frames/shockwave_01.png"),
+	preload(ROOT+"shockwave_frames/shockwave_02.png"),preload(ROOT+"shockwave_frames/shockwave_03.png"),
+	preload(ROOT+"shockwave_frames/shockwave_04.png"),preload(ROOT+"shockwave_frames/shockwave_05.png"),
+	preload(ROOT+"shockwave_frames/shockwave_06.png")]
 const INK_FRAMES=[
 	preload(ROOT+"ink_frames/ink_00.png"),preload(ROOT+"ink_frames/ink_01.png"),
 	preload(ROOT+"ink_frames/ink_02.png"),preload(ROOT+"ink_frames/ink_03.png"),
@@ -19,10 +27,9 @@ const JADE=Color("#9BCFBC")
 const WHITE_JADE=Color("#D8EDE2")
 const HIGHLIGHT=Color("#F4F3E8")
 const MINOR_COUNT=5
-const CRACK_ANGLES=[-2.56,-1.31,-0.23,0.87,2.15,3.44]
-const CRACK_LENGTHS=[68.0,96.0,73.0,88.0,62.0,105.0]
-# blender_jian.png uses a 128×384 pivot; its pointed tip sits 41px below the top edge.
-const HERO_TIP_EDGE_Y=41.0
+# hero_jian.png uses a 256×768 centered pivot; its authored tip is 379px below center.
+const HERO_TIP_FROM_CENTER_Y=379.0
+const IMPACT_FRAME_SECONDS=1.0/24.0
 var action_root: int=-1
 var cast_tick: float=0.0
 var resolve_tick: float=1.0
@@ -40,11 +47,11 @@ var hero_sword: Sprite2D
 var minor_swords: Array[Sprite2D]=[]
 var trails: Array[Line2D]=[]
 var trail_points: Array[Array]=[]
-var wave: Line2D
+var wave: Sprite2D
 var descending_ink: Line2D
 var descending_jade: Line2D
 var impact_core: Polygon2D
-var fractures: Array[Line2D]=[]
+var fractures: Sprite2D
 var hit_flashes: Array[Polygon2D]=[]
 var hit_flash_ages: Array[float]=[]
 
@@ -91,13 +98,15 @@ func begin(root_id: int, from: Vector2, center: Vector2, start_tick: int, end_ti
 		trails.append(_make_line(2,Color(0.36,0.57,0.49,0.0),3.0))
 		trail_points.append([])
 	hero_sword=_sprite(JADE_JIAN,4,Color(1,1,1,0.0))
-	hero_sword.scale=Vector2(0.35,0.35)
-	hero_sword.rotation=PI
+	hero_sword.scale=Vector2(0.27,0.27)
+	hero_sword.rotation=0.0
 	descending_ink=_make_line(2,Color(0.09,0.16,0.13,0.0),9.0)
 	descending_jade=_make_line(3,Color(0.36,0.57,0.49,0.0),4.0)
-	wave=_make_line(3,Color(0.22,0.43,0.35,0.0),3.0)
-	for i in range(CRACK_ANGLES.size()):
-		fractures.append(_make_line(3,Color(0.09,0.19,0.15,0.0),2.0))
+	wave=_sprite(SHOCKWAVE_FRAMES[0],3,Color(1,1,1,0.0))
+	wave.position=Vector2.ZERO
+	wave.scale=Vector2(0.60,0.60)
+	fractures=_sprite(FRACTURE_FRAMES[0],3,Color(1,1,1,0.0))
+	fractures.scale=Vector2(0.62,0.62)
 
 func update_cast(root_id: int, tick: float, from: Vector2, center: Vector2) -> void:
 	if action_root!=root_id or resolved or cancelling:
@@ -132,12 +141,12 @@ func update_cast(root_id: int, tick: float, from: Vector2, center: Vector2) -> v
 		s.modulate.a=clampf(smoothstep(0.02,0.13,p)*(1.0-smoothstep(0.54,0.66,p)),0.0,0.83)
 		_update_trail(i,pos,s.modulate.a)
 	var form=smoothstep(0.57,0.68,p)
-	var tip_offset=(float(JADE_JIAN.get_height())*0.5-HERO_TIP_EDGE_Y)*hero_sword.scale.y
+	var tip_offset=HERO_TIP_FROM_CENTER_Y*hero_sword.scale.y
 	var fall=smoothstep(0.65,1.0,p)
 	# Keep the full silhouette in frame and land its authored tip exactly on the live resolve center.
-	hero_sword.position=Vector2(0,-tip_offset-118.0*(1.0-fall))
+	hero_sword.position=Vector2(0,-tip_offset-72.0*(1.0-fall))
 	hero_sword.modulate=Color(1,1,1,form)
-	hero_sword.rotation=PI+sin(p*PI)*0.035
+	hero_sword.rotation=sin(p*PI)*0.035
 	var tip:=hero_sword.position+Vector2(0,tip_offset)
 	var streak=smoothstep(0.62,0.84,p)*(1.0-smoothstep(0.94,1.0,p))
 	for line in [descending_ink,descending_jade]:
@@ -187,27 +196,15 @@ func resolve(root_id: int, center: Vector2) -> void:
 	seal.position=Vector2.ZERO
 	seal.modulate.a=0.78
 	cloud.position=Vector2(0,-24)
-	cloud.scale=Vector2(0.83,0.50)
-	cloud.modulate=Color(1,1,1,0.86)
-	wave.clear_points()
-	wave.default_color=Color(0.22,0.43,0.35,0.8)
-	for i in range(9):
-		var angle=TAU*float(i)/8.0
-		wave.add_point(Vector2(cos(angle)*8.0,sin(angle)*4.0))
-	for i in range(fractures.size()):
-		var a: float=CRACK_ANGLES[i]
-		var dir=Vector2(cos(a),sin(a)*0.5)
-		var side=Vector2(-sin(a),cos(a)*0.5)
-		var reach: float=CRACK_LENGTHS[i]
-		var bend: float=8.0 if i%2==0 else -11.0
-		var line=fractures[i]
-		line.clear_points()
-		line.add_point(dir*7.0+side*2.0)
-		line.add_point(dir*reach*0.43+side*bend)
-		line.add_point(dir*reach+side*(bend*0.42)+Vector2(cos(a*2.0)*4.0,sin(a*3.0)*2.0))
-		line.width=1.5+float(i%3)*0.45
-		line.default_color=Color(0.08,0.17,0.13,0.78 if i%2==0 else 0.5)
-		line.scale=Vector2(0.08,0.08)
+	cloud.scale=Vector2(0.78,0.46)
+	cloud.modulate=Color(1,1,1,0.76)
+	wave.texture=SHOCKWAVE_FRAMES[0]
+	wave.position=Vector2.ZERO
+	wave.scale=Vector2(0.60,0.60)
+	wave.modulate=Color.WHITE
+	fractures.texture=FRACTURE_FRAMES[0]
+	fractures.position=Vector2.ZERO
+	fractures.modulate=Color.WHITE
 	impact_core=Polygon2D.new()
 	impact_core.z_index=5
 	impact_core.z_as_relative=false
@@ -248,7 +245,7 @@ func set_preview_layer(layer: String, enabled: bool) -> void:
 			if is_instance_valid(seal): seal.visible=enabled
 			if is_instance_valid(wave): wave.visible=enabled
 			if is_instance_valid(impact_core): impact_core.visible=enabled
-			for line in fractures: line.visible=enabled
+			if is_instance_valid(fractures): fractures.visible=enabled
 		"atmosphere":
 			if is_instance_valid(cloud): cloud.visible=enabled
 		"swords":
@@ -284,23 +281,17 @@ func _process(delta: float) -> void:
 	age+=delta
 	_update_flipbook(delta)
 	var fade=1.0-smoothstep(0.35,1.20,age)
-	cloud.modulate.a=0.86*fade
-	cloud.scale=Vector2(0.83,0.50)
+	cloud.modulate.a=0.76*fade
+	cloud.scale=Vector2(0.78,0.46)
 	seal.modulate.a=0.78*fade
-	var spread=lerpf(8.0,154.0,smoothstep(0.0,0.28,age))
 	descending_ink.default_color.a=0.0
 	descending_jade.default_color.a=0.0
-	wave.clear_points()
-	for i in range(9):
-		var a=TAU*float(i)/8.0
-		wave.add_point(Vector2(cos(a)*spread,sin(a)*spread*0.5))
-	wave.default_color=Color(0.22,0.43,0.35,0.86*fade*(1.0-smoothstep(0.12,0.55,age)))
-	wave.width=lerpf(5.0,1.5,smoothstep(0.04,0.28,age))
-	for i in range(fractures.size()):
-		var fracture_color: Color=fractures[i].default_color
-		fracture_color.a=0.78*fade
-		fractures[i].default_color=fracture_color
-		fractures[i].scale=Vector2.ONE*lerpf(0.08,1.0,smoothstep(0.0,0.16,age))
+	var shock_index=clampi(int(floor(age/(1.0/24.0))),0,SHOCKWAVE_FRAMES.size()-1)
+	wave.texture=SHOCKWAVE_FRAMES[shock_index]
+	wave.modulate.a=1.0-smoothstep(0.11,0.30,age)
+	var impact_frame=clampi(int(floor(age/IMPACT_FRAME_SECONDS)),0,FRACTURE_FRAMES.size()-1)
+	fractures.texture=FRACTURE_FRAMES[impact_frame]
+	fractures.modulate.a=1.0-smoothstep(0.20,0.58,age)
 	if is_instance_valid(impact_core):
 		var core_progress=clampf(age/0.16,0.0,1.0)
 		impact_core.scale=Vector2.ONE*lerpf(0.50,1.15,smoothstep(0.0,1.0,core_progress))

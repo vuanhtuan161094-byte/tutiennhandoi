@@ -12,11 +12,11 @@ def blit_center(dst,src,center):
     dst.alpha_composite(src,(x,y))
 
 def main():
-    p=argparse.ArgumentParser(); p.add_argument('--background',required=True); p.add_argument('--candidate',required=True); p.add_argument('--painterly',required=True); p.add_argument('--output',required=True); a=p.parse_args()
+    p=argparse.ArgumentParser(); p.add_argument('--background',required=True); p.add_argument('--candidate',required=True); p.add_argument('--painterly',required=True); p.add_argument('--blender-trial',required=True); p.add_argument('--output',required=True); a=p.parse_args()
     bg=Image.open(a.background).convert('RGBA')
     if bg.size!=(1280,720): raise SystemExit('Expected exact 1280x720 capture')
     root=Path(a.candidate); bar=52
-    stages=[('A · Painterly sprite (static preview)','A',a.painterly),('B · Blender pre-render sword (static preview)','B',str(root/'blender_jian.png')),('C · Hybrid Ink + Jade (static preview)','C',str(root/'blender_jian.png'))]
+    stages=[('A · Painterly sprite (static preview)','A',a.painterly),('B · Blender pre-render sword (static preview)','B',a.blender_trial),('C · ImageGen jade + ink hybrid (static preview)','C',str(root/'hero_jian.png'))]
     out=Image.new('RGBA',(1280*3,720+bar),(19,31,27,255))
     for i,(title,method,sword_path) in enumerate(stages):
         tile=Image.new('RGBA',(1280,720+bar),(21,35,30,255)); d=ImageDraw.Draw(tile)
@@ -29,7 +29,12 @@ def main():
             ink=Image.open(root/'ink_frames/ink_08.png').convert('RGBA').resize((355,268),Image.Resampling.LANCZOS)
             ink.putalpha(ink.getchannel('A').point(lambda x:round(x*.62)))
             blit_center(frame,ink,(640,314))
-        sword=fit(sword_path,(104,312)).rotate(180,resample=Image.Resampling.BICUBIC,expand=True)
+        if method=='C':
+            impact_path=sorted((root/'impact_frames').glob('impact_*.png'))[-1]
+            impact=Image.open(impact_path).convert('RGBA').resize((338,169),Image.Resampling.LANCZOS)
+            blit_center(frame,impact,(640,360))
+        sword=fit(sword_path,(104,312))
+        if method!='C': sword=sword.rotate(180,resample=Image.Resampling.BICUBIC,expand=True)
         blit_center(frame,sword,(640,204))
         tile.alpha_composite(frame,(0,bar))
         out.alpha_composite(tile,(i*1280,0))

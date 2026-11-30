@@ -1,15 +1,27 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 const out=path.resolve(process.argv[2]??"artifacts/ultimate-vfx-evidence");
 const raw=path.join(out,"raw-video"); fs.mkdirSync(raw,{recursive:true});
 const errors=[];
-const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"]});
+const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"]});
 const context=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1,recordVideo:{dir:raw,size:{width:1280,height:720}}});
 const videoStart=Date.now();
 const page=await context.newPage();
 await page.addInitScript(()=>{
   window.__ultimateFrameTimes=[]; window.__ultimateCastSamples=[]; let previous=null;
+  let badge=null;
+  const updateBadge=()=>{
+    if(!document.body){requestAnimationFrame(updateBadge);return;}
+    if(!badge){badge=document.createElement("div");badge.id="codex-vfx-event-clock";badge.style.cssText="position:fixed;z-index:2147483647;right:190px;top:8px;padding:5px 9px;border:1px solid #9BCFBC;border-radius:4px;background:rgba(23,41,35,.91);color:#D8EDE2;font:12px/1.35 monospace;white-space:pre;pointer-events:none;display:none;box-shadow:0 2px 9px #17292388";document.body.appendChild(badge);}
+    const s=window.__tndM01;
+    if(s?.castingUltimate){badge.style.display="block";badge.textContent=`CAPTURE TELEMETRY · LIVE ROOT ${s.ultimateRoot}\nCAST ${Math.round(Number(s.ultimateProgress)*100)}% · tick ${s.tick}/${s.ultimateResolveTick}`;}
+    else if(s?.ultimateFxResolved){badge.style.display="block";badge.textContent=`CAPTURE TELEMETRY · LIVE ROOT ${s.ultimateFxRoot}\nRESOLVE tick ${s.ultimateTick} · actual hits ${s.ultimateHitCount}`;}
+    else if(badge){badge.style.display="none";}
+    requestAnimationFrame(updateBadge);
+  };
+  requestAnimationFrame(updateBadge);
   const step=now=>{if(previous!==null)window.__ultimateFrameTimes.push({t:now,dt:now-previous});previous=now;if(window.__ultimateFrameTimes.length>12000)window.__ultimateFrameTimes.shift();const s=window.__tndM01;if(s?.castingUltimate){const last=window.__ultimateCastSamples.at(-1);if(!last||last.progress!==Number(s.ultimateProgress))window.__ultimateCastSamples.push({wall:Date.now(),perf:now,progress:Number(s.ultimateProgress),root:Number(s.ultimateRoot),fxValid:Boolean(s.ultimateFxValid),fxRoot:Number(s.ultimateFxRoot),fxResolved:Boolean(s.ultimateFxResolved),cloudAlpha:Number(s.ultimateFxCloudAlpha),sealAlpha:Number(s.ultimateFxSealAlpha),swordAlpha:Number(s.ultimateFxSwordAlpha),swordY:Number(s.ultimateFxSwordY)});}if(window.__ultimateCastSamples.length>200)window.__ultimateCastSamples.shift();requestAnimationFrame(step);};
   requestAnimationFrame(step);
 });
@@ -80,7 +92,15 @@ try {
     if(source&&fs.existsSync(source)){
       const full=path.join(out,"ultimate-gameplay-full.webm"); fs.copyFileSync(source,full);
       if(castStartMs>0&&castWallDurationMs>0){
-        runtimeVideoStatus="CAPTURED_UNALIGNED_TO_VFX_EVENTS";
+        runtimeVideoStatus="CAPTURED_WITH_LIVE_SIMULATION_OVERLAY";
+        const normal=path.join(out,"ultimate-gameplay-natural-normal.webm");
+        const slow=path.join(out,"ultimate-gameplay-natural-slow-motion.webm");
+        // Preserve the full capture: Playwright's encoded video clock differs from the
+        // simulation wall clock under SwiftShader. The live root/tick badge marks phases
+        // in the actual frames, so no estimated timestamp trim is presented as evidence.
+        fs.copyFileSync(full,normal);
+        const slowed=spawnSync("ffmpeg",["-y","-i",full,"-an","-vf","setpts=2.5*PTS","-c:v","libvpx-vp9","-deadline","good","-cpu-used","4","-crf","30","-b:v","0",slow],{stdio:"ignore"});
+        if(!fs.existsSync(normal)||slowed.status!==0||!fs.existsSync(slow))runtimeVideoStatus="FULL_CAPTURE_ONLY_SLOW_RENDER_FAILED";
       }
     }
   }

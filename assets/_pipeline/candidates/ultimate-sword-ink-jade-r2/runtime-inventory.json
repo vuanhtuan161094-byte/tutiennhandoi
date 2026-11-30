@@ -1,35 +1,93 @@
 [
   {
-    "file": "godot/art/candidate/vfx/ultimate_sword_r2/blender_jian.png",
-    "size": [
-      256,
-      768
-    ],
-    "alpha_bbox": [
-      58,
-      41,
-      198,
-      761
-    ],
-    "frames": 1,
-    "bytes": 42230,
-    "sha256": "700cbb833e74e4d346659a55427d518086eb5b11dae5bb2d7e20d449afdc0600"
-  },
-  {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ground_seal.png",
     "size": [
       512,
       512
     ],
     "alpha_bbox": [
-      82,
-      154,
-      459,
-      342
+      59,
+      146,
+      457,
+      363
     ],
-    "frames": 1,
-    "bytes": 3074,
-    "sha256": "99861a3539e66159d6ff04e475accbdfe2f0b0d743fc432cf08ff3ace5fde0d7"
+    "bytes": 9853,
+    "sha256": "e3ceaaafc467687ea57ccf65323fe9da9c9f79818251c13e8326c81baef3b1c6"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/hero_jian.png",
+    "size": [
+      256,
+      768
+    ],
+    "alpha_bbox": [
+      15,
+      4,
+      240,
+      764
+    ],
+    "bytes": 99446,
+    "sha256": "76ef97e71e40d0ae5e9da45a3e18ef20c607f6d40454e0596160d85399a9d0cf"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/impact_frames/impact_00.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      187,
+      90,
+      331,
+      164
+    ],
+    "bytes": 53482,
+    "sha256": "b4da6bc0d4c6de2aa24216a9066435142aac6ade9df197a1b3fbf1a3e2e5d770"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/impact_frames/impact_01.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      110,
+      63,
+      405,
+      189
+    ],
+    "bytes": 57642,
+    "sha256": "e176ef6c289a3558db358115cc6ecefaa6b7ce8a805a3b77956de4376b6f44eb"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/impact_frames/impact_02.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      49,
+      29,
+      460,
+      214
+    ],
+    "bytes": 60065,
+    "sha256": "a68480b6fbb7cdb42462505e70d6e8779c9468a731de120854b0a4014c4a89dd"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/impact_frames/impact_03.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      8,
+      17,
+      508,
+      238
+    ],
+    "bytes": 60741,
+    "sha256": "23fe7ab24089fd76c4d4cd16796d6904348e2dbe740ae0c26b8188574f17281e"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_00.png",
@@ -38,14 +96,13 @@
       512
     ],
     "alpha_bbox": [
-      6,
-      18,
-      492,
-      488
+      7,
+      19,
+      489,
+      487
     ],
-    "frames": 1,
-    "bytes": 278423,
-    "sha256": "6716d4caada024734fa87789e7b448ef1dd9d1076a1d7234ead3e9594378cdb0"
+    "bytes": 278356,
+    "sha256": "1a81e2e7538749c11f148cd6322988e5c916a4b1af5d45db4e8fdc55f836143a"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_01.png",
@@ -54,14 +111,13 @@
       512
     ],
     "alpha_bbox": [
-      4,
-      22,
-      494,
-      497
+      5,
+      23,
+      492,
+      496
     ],
-    "frames": 1,
-    "bytes": 274709,
-    "sha256": "594c97b2484be99af9d1ea557e0444574458dc56725bfe5a09c97a66717f9955"
+    "bytes": 274762,
+    "sha256": "65c3f38a59b802825452c42e496f4324a0346d609c85412bacb26840ec264909"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_02.png",
@@ -70,14 +126,13 @@
       512
     ],
     "alpha_bbox": [
-      6,
-      25,
-      485,
-      502
+      8,
+      27,
+      483,
+      500
     ],
-    "frames": 1,
-    "bytes": 281147,
-    "sha256": "af31ab27dcad5564a5ece7a29e186c0f9f4c5d42bc8a2067fb6463d08124e895"
+    "bytes": 280288,
+    "sha256": "087ef3c6f76beec21e94a1c4f84275f0bc557d24ab27ef9e0ff98ac24a20e7e1"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_03.png",
@@ -86,14 +141,13 @@
       512
     ],
     "alpha_bbox": [
-      0,
-      20,
-      495,
-      499
+      1,
+      21,
+      489,
+      498
     ],
-    "frames": 1,
-    "bytes": 276052,
-    "sha256": "6a570881b9b8c63fae329948575e4a56183a35d846e7c26778336630d83b3517"
+    "bytes": 275606,
+    "sha256": "1dc4de3b98565651b9f7dda48f85d1876796310a1fbb3b7bd44643d7c492d399"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_04.png",
@@ -102,14 +156,13 @@
       512
     ],
     "alpha_bbox": [
-      5,
-      17,
-      492,
-      491
+      7,
+      18,
+      488,
+      489
     ],
-    "frames": 1,
-    "bytes": 279076,
-    "sha256": "918e312e272d5ca95130af0913b9e3e56c12993b5dec95645a25b72e17c757af"
+    "bytes": 278604,
+    "sha256": "9dfb1ed4e09c7364f02e50414f19ec3691caa338e25ba191adcbb1087ba4a625"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_05.png",
@@ -118,14 +171,13 @@
       512
     ],
     "alpha_bbox": [
-      15,
-      29,
-      489,
-      493
+      16,
+      30,
+      486,
+      492
     ],
-    "frames": 1,
-    "bytes": 282902,
-    "sha256": "3888784fda2c939f50a889c9499d1d9f627395e31d320676e9f9b2f79376ea9d"
+    "bytes": 282683,
+    "sha256": "b668172fe7ae3228d30d3e94fa5677ec0beb188074bda2c910c4d9fbceef5582"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_06.png",
@@ -134,14 +186,13 @@
       512
     ],
     "alpha_bbox": [
-      6,
-      13,
-      509,
-      489
+      8,
+      16,
+      507,
+      487
     ],
-    "frames": 1,
-    "bytes": 287138,
-    "sha256": "7e0d4ed910044d03011f6fdd0dd37d7b2281237b32983eb2dfb5f2c87fe0cd9a"
+    "bytes": 286954,
+    "sha256": "fecb1bf09e3fd5ee6d47f0f77345f5ce3f478395ff70d18fe21f4f6d9e323838"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_07.png",
@@ -151,13 +202,12 @@
     ],
     "alpha_bbox": [
       18,
-      31,
-      510,
-      489
+      32,
+      509,
+      488
     ],
-    "frames": 1,
-    "bytes": 290252,
-    "sha256": "b3ccd796d2479a7b00eb16ac31bbee9c4386b13272d40765abaf6bd0a5925ba4"
+    "bytes": 289720,
+    "sha256": "9c6a15bc56e5206c7081750631f2492b1679fb502dbe315b9bef4969f37a5157"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_08.png",
@@ -166,14 +216,13 @@
       512
     ],
     "alpha_bbox": [
-      25,
-      25,
-      512,
-      478
+      26,
+      26,
+      511,
+      477
     ],
-    "frames": 1,
-    "bytes": 288792,
-    "sha256": "1833ee8358658a032757633e2625c13af64690c4cba5db3087d477e689459548"
+    "bytes": 288635,
+    "sha256": "82a79e55c3179cf34feee5729684d8b098373538c797bd346626bab698f021ce"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_09.png",
@@ -182,14 +231,13 @@
       512
     ],
     "alpha_bbox": [
-      10,
+      11,
       32,
       512,
-      484
+      483
     ],
-    "frames": 1,
-    "bytes": 300063,
-    "sha256": "15e92377f93e884a394460282856872256e95f278a56f7ea122115034c661051"
+    "bytes": 299527,
+    "sha256": "957dbb58feaa23e711e7ace5e0edf774c45c56efc8449124b081fc6ee3d3045a"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_10.png",
@@ -198,14 +246,13 @@
       512
     ],
     "alpha_bbox": [
-      17,
+      18,
       39,
-      503,
-      464
+      499,
+      463
     ],
-    "frames": 1,
-    "bytes": 304148,
-    "sha256": "11a120017675d24fb1f9b16ed7714d3ea4c591062204610ef04f07d9bde991f6"
+    "bytes": 303852,
+    "sha256": "3b85d0a6cf916f12bf75498f126cc92e23b74f774dc8bf50e65b5c3c922fcdc9"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_11.png",
@@ -214,14 +261,13 @@
       512
     ],
     "alpha_bbox": [
-      8,
-      27,
-      499,
-      469
+      9,
+      29,
+      497,
+      468
     ],
-    "frames": 1,
-    "bytes": 298737,
-    "sha256": "8e5f314d2843d48092dadf0d834af25cd0fa842b6072e2fb523789ef217bcb24"
+    "bytes": 298116,
+    "sha256": "e2d7e3739dc1f964805d8ea10d51eac0b000f0ba597df704d64fe9eb2b947614"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_12.png",
@@ -230,14 +276,13 @@
       512
     ],
     "alpha_bbox": [
-      11,
-      31,
-      504,
-      481
+      13,
+      33,
+      503,
+      480
     ],
-    "frames": 1,
-    "bytes": 302391,
-    "sha256": "c12f88a653f70e02c3270860523aeab99fa5666c896bc8fde205bc373f20c29e"
+    "bytes": 301871,
+    "sha256": "86d1268e3cfe9f85706453f504175a4b3532ee094f58b113a327aec7ec1a1322"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_13.png",
@@ -246,14 +291,13 @@
       512
     ],
     "alpha_bbox": [
-      1,
-      25,
-      497,
-      472
+      3,
+      26,
+      494,
+      471
     ],
-    "frames": 1,
-    "bytes": 297195,
-    "sha256": "96fc024b6dcdba0def66a36b33945d78086fb1d0dd540d7d09e2423bd9667d86"
+    "bytes": 296180,
+    "sha256": "938080359428701fdbfb8af811247acf6769fefe8387886c4a98a3b02c9341be"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_14.png",
@@ -263,13 +307,12 @@
     ],
     "alpha_bbox": [
       0,
-      29,
-      492,
-      470
+      31,
+      489,
+      468
     ],
-    "frames": 1,
-    "bytes": 291698,
-    "sha256": "060863acd1fc800f7f4e7116adf0288f8a4d2818bc13b61621355626e29d2acb"
+    "bytes": 291588,
+    "sha256": "0b174fa519915e6268b51269f1d01f7d18e57d4f7762bf384daf3f260d328077"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/ink_frames/ink_15.png",
@@ -279,13 +322,12 @@
     ],
     "alpha_bbox": [
       0,
-      21,
-      504,
-      472
+      23,
+      503,
+      471
     ],
-    "frames": 1,
-    "bytes": 285471,
-    "sha256": "d04bf1841367fdcdc520f83a52e9d700144618dfb377ba12f7441ae844a2bd5c"
+    "bytes": 284187,
+    "sha256": "171e46ee186e8a8224ae00cab36125883df0afbf26a020f2148804002f96525a"
   },
   {
     "file": "godot/art/candidate/vfx/ultimate_sword_r2/minor_jian.png",
@@ -294,13 +336,117 @@
       384
     ],
     "alpha_bbox": [
-      30,
-      30,
-      98,
-      370
+      19,
+      43,
+      108,
+      341
     ],
-    "frames": 1,
-    "bytes": 13880,
-    "sha256": "a6f1d70559ce66047b5c33ecdd71b286b3bff401932afcbdc9f5428b25da5f65"
+    "bytes": 22605,
+    "sha256": "61c9d402c51e60739d8b494f7f762cdaf9594fdfe5d4891155dfab010b7ce925"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/shockwave_frames/shockwave_00.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      195,
+      95,
+      316,
+      157
+    ],
+    "bytes": 4679,
+    "sha256": "3b07b4d7c5fafd7e5c20ee10c6d81cc39c5edaef10548dd19f84431fa07ef738"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/shockwave_frames/shockwave_01.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      171,
+      81,
+      346,
+      173
+    ],
+    "bytes": 6218,
+    "sha256": "7e761eb4d9d08001f1cb14b3e75c40f0ad4eef7b94869f61855441dad1e67e8b"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/shockwave_frames/shockwave_02.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      138,
+      69,
+      365,
+      185
+    ],
+    "bytes": 6887,
+    "sha256": "215a56d976212793e783ba2add992a9b41c9e8fd0162f88bbf0f9eea4db7a85e"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/shockwave_frames/shockwave_03.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      119,
+      56,
+      407,
+      199
+    ],
+    "bytes": 7637,
+    "sha256": "629f192761ff85147b3627943cb8bb5b824542830f043133f39e9b37ba2a4d73"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/shockwave_frames/shockwave_04.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      90,
+      41,
+      413,
+      213
+    ],
+    "bytes": 9050,
+    "sha256": "2525cd2d726c22fa55f3d89904b2eea062be7207dda620720e10455b1422e26c"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/shockwave_frames/shockwave_05.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      70,
+      28,
+      441,
+      227
+    ],
+    "bytes": 9346,
+    "sha256": "1b5a1c9296729d6f75020d5fc4be8be9a7bbdd69d54f6ae5df2d04b126aadd72"
+  },
+  {
+    "file": "godot/art/candidate/vfx/ultimate_sword_r2/shockwave_frames/shockwave_06.png",
+    "size": [
+      512,
+      256
+    ],
+    "alpha_bbox": [
+      55,
+      13,
+      496,
+      238
+    ],
+    "bytes": 9591,
+    "sha256": "7fdc69684765921ba1d3b090c1f7c5e668f4b83fd1c26639e7029be6776d63f5"
   }
 ]

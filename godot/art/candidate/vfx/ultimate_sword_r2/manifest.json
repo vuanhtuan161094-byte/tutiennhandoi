@@ -5,10 +5,23 @@
   "source_sha256": "7c64fc4f66f28a517f342e452156fd752fbac08e702d316791c5e24b5e39d434",
   "blenderRender": {
     "engine": "Blender 4.3.2",
-    "source": "tools/native/ultimate_vfx_jian.blender.py",
-    "source_sha256": "2dd1396a14a7f6bf1563421321c299ae733c0abf6061955963ec5aa9ed19a3ab"
+    "source_script": "tools/native/ultimate_vfx_jian.blender.py",
+    "source_script_sha256": "2dd1396a14a7f6bf1563421321c299ae733c0abf6061955963ec5aa9ed19a3ab",
+    "trial_image": "assets/_pipeline/candidates/ultimate-sword-ink-jade-r2/blender-jian-trial.png",
+    "trial_image_sha256": "700cbb833e74e4d346659a55427d518086eb5b11dae5bb2d7e20d449afdc0600"
   },
-  "source_prompt": "Isolated asymmetric Chinese ink-wash ground-impact plume, dark greens and celadon jade, painterly cloud with transparent background, no text, no sword, no UI; ImageGen output used only as a source texture and recolored/despilled before runtime use.",
+  "generatedSources": {
+    "heroJian": {
+      "file": "assets/_pipeline/candidates/ultimate-sword-ink-jade-r2/hero-jian-imagegen-source.png",
+      "sha256": "781c0b7d6d33bac8489d4847889613cf89a1700f29142aa95f37724c3aacc4ff",
+      "prompt": "isolated point-down Chinese xianxia jian, celadon jade, ink shadow, cloud-carved brush guard, transparent RGBA"
+    },
+    "impactFracture": {
+      "file": "assets/_pipeline/candidates/ultimate-sword-ink-jade-r2/impact-fracture-imagegen-source.png",
+      "sha256": "b9a7da1f614a4ffcfbf9243650d0e0865a5f57bc8727d8aabf1d4c2074eea659",
+      "prompt": "asymmetric 2:1 grounded sword-strike ink fracture with restrained jade seams, transparent RGBA"
+    }
+  },
   "palette": {
     "inkShadow": "#172923",
     "inkMist": "#3B6057",
@@ -51,7 +64,7 @@
     "morphology": "per-frame vector-field remap, evolving noise erosion and advected edge deformation"
   },
   "sword": {
-    "hero": "blender_jian.png",
+    "hero": "hero_jian.png",
     "minor": "minor_jian.png",
     "canvas": [
       256,
@@ -61,7 +74,52 @@
       128,
       384
     ],
+    "tipDown": true,
+    "tipYFromCanvasTop": 763,
     "blend": "alpha_mix"
+  },
+  "impact": {
+    "frames": [
+      "impact_00.png",
+      "impact_01.png",
+      "impact_02.png",
+      "impact_03.png"
+    ],
+    "fps": 24,
+    "durationSeconds": 0.16666666666666666,
+    "canvas": [
+      512,
+      256
+    ],
+    "pivot": [
+      256,
+      128
+    ],
+    "blend": "alpha_mix",
+    "morphology": "center-out progressive reveal through an advected noise edge on a painterly ink fracture mask"
+  },
+  "shockwave": {
+    "frames": [
+      "shockwave_00.png",
+      "shockwave_01.png",
+      "shockwave_02.png",
+      "shockwave_03.png",
+      "shockwave_04.png",
+      "shockwave_05.png",
+      "shockwave_06.png"
+    ],
+    "fps": 24,
+    "durationSeconds": 0.2916666666666667,
+    "canvas": [
+      512,
+      256
+    ],
+    "pivot": [
+      256,
+      128
+    ],
+    "blend": "alpha_mix",
+    "morphology": "independently authored expanding broken ink arcs with evolving dry-brush edges and sparse jade mineral seams"
   },
   "formation": {
     "file": "ground_seal.png",
@@ -69,7 +127,7 @@
       512,
       512
     ],
-    "ground_projection": "isometric diamond 2:1 footprint"
+    "ground_projection": "isometric diamond 2:1 footprint with interrupted bristle contours"
   },
   "approval": {
     "approvedByUser": false,

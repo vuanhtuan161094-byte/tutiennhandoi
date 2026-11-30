@@ -1,58 +1,55 @@
 # Thiên Kiếm Quy Nhất — Ink & Jade R2 candidate
 
-Status: **runtime candidate; art approval and final Web capture pending**. This is not an art approval or a Pages release. Baseline: `11c5c8d5dfc8599158b73dbd5c29592f20588b6d`, `main`.
+Status: **runtime verified as a candidate; art approval and production promotion pending**. The 85/100 art target is not met. No Pages deployment was made. Baseline: `11c5c8d5dfc8599158b73dbd5c29592f20588b6d` on `main`.
 
-## Research translated into the effect
+## Research decisions
 
-- Tu Tiên's public page now redirects from [`tutien2d.com/kiem-tu-quy-tu`](https://tutien2d.com/kiem-tu-quy-tu) to [`tutienpixel.online/kiem-tu-quy-tu`](https://tutienpixel.online/kiem-tu-quy-tu). Its four references distinguish readable shape and order: Thiên Kiếm Giáng Thế uses a sky seal then one descending great sword; Vạn Kiếm Quy Tông establishes a group of orbiting swords then convergence; Lục Tinh Kiếm Luân separates a stable formation from swords that travel; Nguyệt Ảnh Nhất Thiểm reserves a distinct finishing beat. Their target caps, resource rules and damage values are not copied into this game.
-- Riot's [VFX education](https://www.riotgames.com/en/artedu/visual-effects), [clarity article](https://www.leagueoflegends.com/en-us/news/dev/clarity-in-league/) and [VFX update notes](https://www.leagueoflegends.com/en-us/news/dev/dev-behind-the-scenes-of-vfx-updates/) support a single dominant blade silhouette, contrast at the resolve point, a readable order of events and restrained secondary detail. R2 uses one blade as the focal point, five short-lived projectiles and a broken ground-plane mark.
-- The [Real-Time VFX venom slash breakdown](https://realtimevfx.com/t/venom-slash-breakdown-of-the-effect-included/18903) uses masks, moving noise and a color ramp to make a slash erode. The R2 ink source is advected through a changing vector field and its edge mask changes for 16 frames. It is not a zoomed or rotated still.
-- [Effekseer's recorder](https://effekseer.github.io/Help_Tool/en/ToolReference/record.html) can bake sprite-sheet output. I evaluated the workflow but did not install Effekseer: the local Godot pipeline already imports RGBA frame PNGs, and Pillow/OpenCV/NumPy gave direct control over fixed pivots and palette cleanup.
-- The requested Godot particle/shader/Web documentation URLs returned access errors in this runtime. I therefore checked the repository's Godot 4.7.2 shader/Web notes and validated the actual Compatibility/WebGL2 candidate export. R2 uses Sprite2D/Line2D, alpha-mixed PNGs and no compute, Forward+ or runtime Blender renderer.
+- Tu Tiên's requested page redirects to `tutienpixel.online`. Its four public skill references support distinct shapes and ordered beats: a single descending hero sword, orbiting swords that converge, a ground formation separate from traveling swords, and a reserved finishing beat. R2 uses these as composition references; it does not copy game values or assets.
+- Riot's VFX and clarity material led to one dominant sword silhouette, readable staging, limited secondary contrast, and an impact centered on the actual resolve point. The 5 minor swords support the hero blade instead of competing with it.
+- The Real-Time VFX venom-slash breakdown informed the 16-frame, registered ink flipbook: per-frame vector-field remap, changing edge erosion, alpha mix, fixed pivot. Impact fractures reveal center-out through an advected noisy edge. Neither is an enlarged or rotated single still.
+- Blender 4.3.2 was used for Method B's isolated orthographic trial. Effekseer was evaluated but not installed: the current pipeline consumes registered PNGs directly. OpenCV is not a runtime or build dependency; the final art processor uses Pillow and NumPy.
+- Godot's particle, canvas shader and Web export documentation endpoints were inaccessible in this execution. The repository's Godot 4.7.2 Compatibility/Web preset and actual WebGL 2 export were used for compatibility validation. Runtime VFX uses alpha-mixed `Sprite2D`, `Polygon2D` and limited `Line2D`; no compute, Forward+ renderer or Blender runtime is used.
 
-## Method trials
+## Production method trials
 
-All previews use the same captured 1280×720 candidate-world background and the same 80px game actor scale; the comparison image is labelled static art preview, not runtime proof.
+The three trials share a 1280×720 captured game background and the same actor scale. `assets/_pipeline/candidates/ultimate-sword-ink-jade-r2/method-trials-preview.png` is a static art-direction comparison only.
 
-| Method | Trial | Finding |
-|---|---|---|
-| A — painterly sprite | Python-painted jian silhouette plus 16-frame ink texture | Best ink character; blade lacks the jade facets and depth needed for the hero focal point. Kept as a rejected comparison source. |
-| B — Blender pre-render | Orthographic, transparent, bevelled jade jian with ink spine, asymmetric cloud guard, wrapped grip and jade pommel | Strongest blade volume and stable silhouette; standalone render feels too sterile and has no evolving ink. Kept as a source component. |
-| C — hybrid | Blender jian + the A ink flipbook + broken isometric seal + runtime sword paths and impact | Chosen for this technical candidate. It keeps ink shadow detail, adds a distinct jade body and lets combat ticks own arrival. It is the only method wired to the game candidate. |
+| Method | Trial and result |
+|---|---|
+| A — painterly sprite | Pillow-painted sword plus the ink flipbook. Strong ink character; insufficient blade facets and depth for the hero. Kept as a rejected comparison. |
+| B — Blender pre-render | Orthographic jade jian with ink spine, cloud guard, wrapped grip and pommel. Good volume and registration, but too sterile alone. Kept as a source trial; no Blender model enters the Web runtime. |
+| C — hybrid, selected | ImageGen hero jian and impact fracture, palette/alpha processing, evolving ink, four progressive fracture frames, seven authored shockwave frames and runtime paths. The seven shockwave silhouettes are independently drawn and change contour; they are not one expanding ring image. |
 
-The transparent source cloud was despilled and palette-mapped before use. The Blender model is rendered offline; the Web runtime only loads the resulting PNGs. A static atlas was produced for comparison in the pipeline folder, but is not shipped because the runtime benefits from individual frame textures and a 2048 atlas cannot contain sixteen untrimmed 512×512 frames with padding.
+## Runtime and combat contract
 
-## Runtime contract
+- Cast duration is read from V3 combat runtime: 14 simulation ticks × 50 ms = **0.700 s**. Presentation phases normalize against its existing start and resolve ticks; combat timing was not changed.
+- The cast, valid ultimate resolve and direct-hit records share the `DaoCore.root`. An eligible resolve may display the area sword strike; target flash and damage numbers still depend on actual positive hits. The VFX does not create damage, rewards, RNG or save writes.
+- Empty target set, cancel, target death, death/safe-zone interruption and scene reload cancel or clean up the presentation. The hero point is placed at the live resolve center; flight and convergence move with cast ticks. The hero scale was reduced after capture review to keep its hilt in frame at the default camera while retaining the live impact anchor.
+- World depth uses separate bands for ground seal/mist, minor swords, hero sword/impact and hit flashes. Ink, smoke and sword bodies are alpha mixed. There is no whole-effect additive pass or camera shake.
 
-- Read the active cast start and `resolve_tick` from `native_basic_combat`; normalize the visual phases between those ticks. Current authored V3 ultimate cast time is 0.70s at the existing 20Hz sim tick. No skill values were changed.
-- The cast transaction's `DaoCore.root` is carried into the VFX, the valid ultimate resolve event and every actual direct-hit record. A valid resolve may show the area strike even when targets dodge. Per-target flash and damage label require an actual positive damage event with the same root.
-- Empty target set, cancellation, target death before resolve, death/safe-zone interruption and scene reload cancel the pending presentation. The VFX owns and frees its nodes; it does not create packets, alter RNG, award loot or write saves.
-- Ground artwork follows an isometric 2:1 diamond footprint. Ink, mist and sword bodies use standard alpha mix; only brief pale jade glints are high-value. There is no whole-effect additive pass or camera shake.
+## Assets and tools
 
-## Source, candidate and proof
+- Runtime library: `godot/art/candidate/vfx/ultimate_sword_r2/`. Manifest stores source hashes, frame sequence, FPS, alpha blend, canvas, pivot and authored hero-tip offset.
+- Ink source SHA-256: `7c64fc4f66f28a517f342e452156fd752fbac08e702d316791c5e24b5e39d434`.
+- Generated hero-jian source SHA-256: `781c0b7d6d33bac8489d4847889613cf89a1700f29142aa95f37724c3aacc4ff`.
+- Generated fracture source SHA-256: `b9a7da1f614a4ffcfbf9243650d0e0865a5f57bc8727d8aabf1d4c2074eea659`.
+- Runtime animation: 16 ink frames at 16 FPS; 4 progressive impact masks at 24 FPS; 7 broken-brush shockwave frames at 24 FPS; stable registered pivots. The contact sheets and lossless review atlas are pipeline outputs, not runtime textures.
+- Tools used: ImageGen for isolated artwork, Blender 4.3.2 for the rejected comparison trial, Pillow and NumPy for RGBA processing, `tools/game-production/assets.py` for the current contact sheet and atlas, Godot 4.7.2 for Web import/export, Playwright Chromium for natural gameplay and lab capture, and FFmpeg for normal/slow-motion evidence. The Python asset utility's optional `rectpack` dependency was installed only under `/tmp` for atlas generation.
+- No external unlicensed sprite source was added. ImageGen sources and the Blender comparison output are retained under the candidate pipeline folder.
 
-- Runtime candidate: `godot/art/candidate/vfx/ultimate_sword_r2/`.
-- Reproducible texture processing: `tools/native/ultimate_vfx_art.py`; Blender source: `tools/native/ultimate_vfx_jian.blender.py`.
-- Source texture SHA-256: `7c64fc4f66f28a517f342e452156fd752fbac08e702d316791c5e24b5e39d434`.
-- Palette, frame order, FPS, pivots and blend mode: `godot/art/candidate/vfx/ultimate_sword_r2/manifest.json`.
-- Asset lifecycle is **candidate**. User visual approval, production promotion and Pages deployment remain pending.
-- Browser evidence uses naturally earned combat resources in the Native Web candidate. Test-fixture resource setup, when used by the internal lab, never connects loot settlement or saves.
+## Runtime evidence — 2026-11-30
 
-## Runtime evidence (2026-11-30)
+- Godot 4.7.2 Web export, Compatibility renderer, WebGL 2, 1280×720. Natural gameplay was captured with Playwright Chromium 134 using SwiftShader software rendering.
+- Natural cast root `12` resolved as root `12` at tick `331` (start tick `317`, 14 × 50 ms). Two positive hits were recorded under that root. `gameplayStatus`, `captureStatus` and `actualHitStatus` are `PASS`; browser page and console error arrays are empty.
+- The gameplay WebM includes a capture-only overlay that reads the live root, cast progress/tick and resolve hit count from the game state. The event-focused normal and 2.5× slow-motion clips were cut from that recording after visual inspection. `gameplay-live-resolve.png` is a frame from the WebM showing `RESOLVE tick 331 · actual hits 2`; it is a real gameplay frame, not an isolated lab still.
+- The internal VFX Lab uses the same `native_ultimate_vfx.gd` runtime and 0.70-second V3 timing. It includes game, bright and dark backgrounds, a timeline, slow playback, frame stepping and layer toggles. It does not run reward settlement or save paths. Its stills and clips are art inspection evidence, not gameplay evidence.
+- On this SwiftShader sample, average frame rate was 28.5 FPS (35.04 ms mean; 100 ms p95) during cast/aftershock, versus 16.2 FPS (61.66 ms mean; 100 ms p95) in the short pre-cast sample. The software renderer is a noisy, limiting environment; these numbers do not certify physical GPU performance or the target 30/60 FPS.
+- Candidate Web PCK: `31,054,892` bytes versus baseline PCK `27,505,092` bytes, an increase of `3,549,800` bytes (**3.39 MiB**). The Lab-only test scene is not in the game export.
 
-- Built with Godot 4.7.2 and exported through the repository's Web preset. The live capture used Playwright Chromium 134, WebGL 2 and SwiftShader software rendering at 1280×720.
-- A natural combat run recorded cast root `12`, resolve tick `333` from cast start tick `319` (14 × 50 ms = `0.700 s`), and two positive hits with the same action root. `gameplayStatus`, `captureStatus`, and `actualHitStatus` each passed; there were no browser console or page errors. The actual-game screenshot is after resolve: taking a screenshot advances this software-rendered game while Playwright waits, so it is not labeled as an exact cast phase.
-- The isolated VFX Lab uses the same `native_ultimate_vfx.gd` runtime and V3 skill duration. It has a game-background fixture, bright and dark backgrounds, layer toggles, a 60 Hz timeline scrubber, frame stepping and 0.25×/0.5×/1× playback. Its phase screenshots and two clips are useful for art inspection, not proof of real combat or rewards.
-- Playwright's full natural-play recording was saved, but its video clock did not align reliably with the VFX event telemetry (`runtimeVideoStatus: CAPTURED_UNALIGNED_TO_VFX_EVENTS`). It is retained as a natural-play recording and is not used as proof of VFX phase timing. The direct live screenshot and action-root telemetry provide the gameplay evidence.
-- The live frame sample under this software renderer measured 30.0 average FPS and 83.3 ms p95 during the cast/after window; the earlier pre-cast window measured 15.5 average FPS and 100.1 ms p95. This is a small, noisy software-renderer sample, not a hardware performance claim or a valid 30/60 FPS acceptance result.
-- The exported PCK was `31,031,264` bytes versus `27,505,092` bytes in the baseline Web export, an increase of `3,526,172` bytes (`3.36 MiB`). The WebAssembly runtime and HTML launcher are unchanged in size. The increase is primarily the 16-frame evolving ink texture and Blender-rendered sword assets.
+Evidence: [gameplay cast clip](evidence/ultimate-sword-r2/ultimate-gameplay-cast-normal.webm), [slow-motion gameplay clip](evidence/ultimate-sword-r2/ultimate-gameplay-cast-slow-motion.webm), [full natural gameplay recording](evidence/ultimate-sword-r2/natural-gameplay-full.webm), [isolated Lab clip](evidence/ultimate-sword-r2/isolated-vfx-normal.webm), [Lab slow motion](evidence/ultimate-sword-r2/isolated-vfx-slow-motion.webm), [R1/R2 comparison](evidence/ultimate-sword-r2/r1-vs-r2-live.png), and [all eight Lab phases](evidence/ultimate-sword-r2/README.md#phase-stills). The R2 side of the comparison is a captured resolve frame with the in-video event clock.
 
-Evidence is in [`evidence/ultimate-sword-r2/`](evidence/ultimate-sword-r2/): [R1/R2 live comparison](evidence/ultimate-sword-r2/r1-vs-r2-live.png), [live gameplay image](evidence/ultimate-sword-r2/gameplay-live-post-resolve.png), [asset contact sheet](evidence/ultimate-sword-r2/runtime-contact-sheet.png), [normal-speed lab clip](evidence/ultimate-sword-r2/isolated-vfx-normal.webm), [slow-motion lab clip](evidence/ultimate-sword-r2/isolated-vfx-slow-motion.webm), and phase images `phase-01` through `phase-08`.
+## Visual self-review and remaining gates
 
-## Visual self-review and remaining acceptance gate
+Self-score: **84/100**, not user approval: art direction 17/20; shape and texture 16/20; motion and timing 17/20; impact 13/15; palette and value 9/10; readability 9/10; performance evidence 3/5. The jade sword silhouette and shifting dark ink now read clearly in real Web gameplay, and the broken ink/jade shockwave reads at the impact without overpowering it. The remaining visual weakness is that the ground seal can still read as a thin diamond under the broader cloud, and the impact could use a sharper, more distinctive jade contact beat. The single natural run shows five distinct minor swords and a live, root-matched resolve, but does not establish representative hardware performance.
 
-Self-score for this candidate: **72/100**, not an art approval: art direction 15/20; shape and texture 13/20; motion and timing 16/20; impact 10/15; palette and value 8/10; readability 7/10; performance evidence 3/5. The clearest remaining weaknesses are that the converging minor blades briefly overlap into flat slashes, the ground fractures still read as thin procedural lines rather than ink-brush breaks, and the ink cloud dominates the impact more than the short jade contact core. The palette and contrast are readable but still less distinctive than the intended ink-and-jade master.
-
-The impact pass was revised after inspection: the isometric shockwave now expands during the first 280 ms, six uneven ground cracks reveal over 160 ms, and a restrained white-jade contact glint fades by 160 ms. Resolve ticks, damage formulas, cooldowns and combat rewards were not changed. This improves the hit read but does not remove the remaining shape issues.
-
-Do not call the candidate complete or deploy it yet. The final acceptance gates are: refine the convergence/impact shapes against the self-review above; record a clearly synchronized natural-gameplay VFX video on a non-software WebGL 2 renderer; evaluate stable performance on representative hardware; and obtain the owner's art approval. The repository's Pages artifact remains untouched.
+The candidate is therefore **not approved for production**. Remaining gates are owner art review, performance capture on representative non-software WebGL 2 hardware, and another art pass if review confirms the ground-seal/contact-core weakness. Pages remains untouched. No combat or economy rules were changed.

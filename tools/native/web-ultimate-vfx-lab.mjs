@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 const out=path.resolve(process.argv[2]??"artifacts/ultimate-vfx-lab");
 const raw=path.join(out,"raw-video"); fs.mkdirSync(raw,{recursive:true});
 const errors=[];
-const browser=await chromium.launch({headless:true,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"]});
+const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH||undefined,args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-dev-shm-usage"]});
 const context=await browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1,recordVideo:{dir:raw,size:{width:1280,height:720}}});
 const page=await context.newPage();
 let videoPage=page;
@@ -23,15 +23,20 @@ try {
     await page.mouse.click(640,optionY);
     await page.waitForTimeout(100);
   };
-  await backgroundAt(597);
-  await page.screenshot({path:path.join(out,"01-lab-bright-background.png")});
-  await backgroundAt(622);
-  await page.screenshot({path:path.join(out,"02-lab-dark-background.png")});
-  await backgroundAt(649);
-  const seek=async(seconds,name)=>{
+  const setTimelineTime=async(seconds)=>{
     const x=Math.round(14+Math.min(1,Math.max(0,(seconds+0.04)/1.90))*680);
     await page.mouse.click(x,601);
     await page.waitForTimeout(80);
+  };
+  await backgroundAt(597);
+  await setTimelineTime(0.72);
+  await page.screenshot({path:path.join(out,"01-lab-bright-background.png")});
+  await backgroundAt(622);
+  await setTimelineTime(0.90);
+  await page.screenshot({path:path.join(out,"02-lab-dark-background.png")});
+  await backgroundAt(649);
+  const seek=async(seconds,name)=>{
+    await setTimelineTime(seconds);
     await page.screenshot({path:path.join(out,name+".png")});
   };
   await seek(0.08,"03-khoi-y");
