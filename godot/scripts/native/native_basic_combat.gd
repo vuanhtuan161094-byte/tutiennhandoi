@@ -1,0 +1,151 @@
+extends RefCounted
+## A4 isolated basic-hit candidate. No Dao passives, shields, settlement or real save authority.
+const Rules = preload("res://scripts/native/native_combat_rules.gd")
+const RNG = preload("res://scripts/native/native_rng.gd")
+const World = preload("res://scripts/native/native_world_state.gd")
+# dist/content/skills.js: skill.basic_strike. Spatial range is a reversible candidate.
+const SKILL_ID = "skill.basic_strike"
+const COEFFICIENT = 1.05
+const CAST_TICKS = 8 # ceil(0.38 / 0.05)
+const COOLDOWN_TICKS = 27 # 1.35 / 0.05
+const REACH = 2.0
+# Synthetic, deliberately isolated fixture; not player progression or monster balance.
+const HERO_STATS = {"attack":95.0,"defense":45.0,"maxHp":900.0,"mobility":50.0,"accuracy":55.0,"critChancePct":10.0,"critPowerPerLayer":0.5,"heartChancePct":0.0}
+const ENEMY_STATS = {"attack":40.0,"defense":32.0,"maxHp":230.0,"mobility":35.0,"accuracy":35.0,"critChancePct":3.0,"critPowerPerLayer":0.5,"heartChancePct":0.0}
+var rng = RNG.new(1293001)
+var player: Dictionary = make_actor(HERO_STATS)
+var target_id: String = ""
+var pending_id: String = ""
+var resolve_tick: int = -1
+var ready_tick: int = 0
+var kills: int = 0
+var deaths: int = 0
+var last_event: String = "Chọn quái hoặc nhấn Space"
+var auto_attack: bool = false
+
+static func make_actor(stats: Dictionary) -> Dictionary:
+	return {"stats":stats.duplicate(true),"hp":Rules.combat_max_hp(stats),"dodge_pressure":0.0,"ready_tick":0,"resolve_tick":-1}
+
+static func dodge_chance(mobility: float, accuracy: float, direct: float, pressure: float) -> float:
+	# dist/core/stats.js: evadeChancePct + contestedDodgeChancePctV5.
+	var centered: float = maxf(1.0,mobility)/maxf(1.0,accuracy)-1.0
+	var raw: float = 15.0+50.0*centered/(1.0+absf(centered))
+	var evade: float = clampf(raw-minf(35.0,maxf(0.0,pressure)*7.0),2.0,65.0)
+	return Rules.combine_bounded_pct(evade,maxf(0.0,direct),75.0)
+
+static func basic_hit(source: Dictionary, target: Dictionary, random) -> Dictionary:
+	# Restricted neutral subset of CombatEngine.applyDamage / rollHit.
+	var src: Dictionary = source.stats
+	var dst: Dictionary = target.stats
+	var heart: bool = random.chance(clampf(float(src.get("heartChancePct",0)),0.0,100.0))
+	if not heart:
+		if random.chance(dodge_chance(float(dst.get("mobility",0)),float(src.get("accuracy",0)),float(dst.get("dodgeChancePct",0)),float(target.dodge_pressure))):
+			target.dodge_pressure = float(target.dodge_pressure)+1.0
+			return {"hit":false,"damage":0.0,"heart":false,"crit_layers":0}
+		target.dodge_pressure = maxf(0.0,float(target.dodge_pressure)-0.65)
+	var crit: Dictionary = Rules.crit_profile(src)
+	var layers: int = int(crit.guaranteedLayers)+(1 if random.chance(float(crit.nextLayerChancePct)) else 0)
+	var raw: float = Rules.five_stat_skill_power(src,null)*COEFFICIENT
+	raw *= Rules.heart_crit_multiplier(heart,layers,maxf(100.0,float(src.get("heartDamagePct",125))),float(crit.damagePctPerLayer))
+	var damage: float = raw*Rules.defense_factor(float(src.attack),float(dst.defense),float(src.get("armorPenPct",0)))
+	damage *= 1.0-clampf(float(dst.get("damageReductionPct",0)),0.0,80.0)/100.0
+	damage = minf(float(target.hp),maxf(0.0,damage))
+	target.hp = maxf(0.0,float(target.hp)-damage)
+	return {"hit":true,"damage":damage,"heart":heart,"crit_layers":layers}
+
+func ensure_enemy(actor: Dictionary) -> Dictionary:
+	if not actor.has("combat"):
+		actor.combat = make_actor(ENEMY_STATS)
+	return actor.combat
+
+func nearest(world, spawn, limit: float = 8.0) -> String:
+	var best: String = ""
+	var distance: float = limit
+	for id in spawn.actors:
+		var actor: Dictionary = spawn.actors[id]
+		if not actor.alive:
+			continue
+		var p: Vector2 = actor.position
+		var d: float = p.distance_to(world.position)
+		if d < distance:
+			best = id
+			distance = d
+	return best
+
+func request_attack(id: String, world, spawn) -> void:
+	if not spawn.actors.has(id) or not spawn.actors[id].alive:
+		return
+	target_id = id
+	var pos: Vector2 = spawn.actors[id].position
+	if pos.distance_to(world.position)>REACH:
+		world.set_destination(pos)
+		return
+	world.set_destination(world.position)
+	if pending_id.is_empty() and world.tick_count >= ready_tick and world.position.distance_to(World.SAFE)>=14.0:
+		pending_id = id
+		resolve_tick = world.tick_count+CAST_TICKS
+		ready_tick = world.tick_count+COOLDOWN_TICKS
+		last_event = "Linh Kình · vận chiêu"
+
+func step(world,spawn) -> void:
+	var tick: int = world.tick_count
+	var safe: bool = world.position.distance_to(World.SAFE)<14.0
+	if safe:
+		pending_id = ""
+		target_id = ""
+	if not pending_id.is_empty() and tick>=resolve_tick:
+		var id: String = pending_id
+		pending_id = ""
+		if spawn.actors.has(id) and spawn.actors[id].alive and not safe:
+			var actor: Dictionary = spawn.actors[id]
+			var p: Vector2 = actor.position
+			if p.distance_to(world.position)<=REACH:
+				var enemy: Dictionary = ensure_enemy(actor)
+				var outcome: Dictionary = basic_hit(player,enemy,rng)
+				last_event = "Linh Kình: %.1f" % float(outcome.damage) if outcome.hit else "Quái né tránh"
+				actor["provoked"] = true
+				if float(enemy.hp)<=0.0 and spawn.mark_defeated(id,tick):
+					kills += 1
+					target_id = ""
+					last_event = "Hạ quái · thử nghiệm, không thưởng thật"
+			else:
+				last_event = "Mục tiêu ngoài tầm"
+	if auto_attack and not safe:
+		if target_id.is_empty() or not spawn.actors.has(target_id) or not spawn.actors[target_id].alive:
+			target_id = nearest(world,spawn)
+		if not target_id.is_empty():
+			var target_pos: Vector2 = spawn.actors[target_id].position
+			if target_pos.distance_to(world.position)<=REACH:
+				request_attack(target_id,world,spawn)
+	for id in spawn.actors:
+		var actor: Dictionary = spawn.actors[id]
+		if not actor.alive:
+			continue
+		var enemy: Dictionary = ensure_enemy(actor)
+		var pos: Vector2 = actor.position
+		if actor.state == "idle" and pos.distance_to(actor.home)<0.2 and not bool(actor.get("provoked",false)):
+			enemy.hp = Rules.combat_max_hp(enemy.stats)
+		if actor.state == "return" and pos.distance_to(actor.home)<0.2:
+			actor["provoked"] = false
+			enemy.hp = Rules.combat_max_hp(enemy.stats)
+		var engaged: bool = not safe and actor.state != "return" and (actor.state == "chase" or bool(actor.get("provoked",false))) and pos.distance_to(world.position)<=REACH
+		if not engaged:
+			enemy.resolve_tick = -1
+			continue
+		if int(enemy.resolve_tick)>=0 and tick>=int(enemy.resolve_tick):
+			enemy.resolve_tick = -1
+			var result: Dictionary = basic_hit(enemy,player,rng)
+			last_event = "Quái phản công: %.1f" % float(result.damage)
+			if float(player.hp)<=0.0:
+				deaths += 1
+				player = make_actor(HERO_STATS)
+				world.position = World.SAFE
+				world.previous_position = World.SAFE
+				world.set_destination(World.SAFE)
+				pending_id = ""
+				target_id = ""
+				last_event = "Trở về điểm an toàn · thử nghiệm"
+				break
+		elif int(enemy.resolve_tick)<0 and tick>=int(enemy.ready_tick):
+			enemy.resolve_tick = tick+CAST_TICKS
+			enemy.ready_tick = tick+COOLDOWN_TICKS

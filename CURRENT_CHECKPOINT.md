@@ -198,3 +198,6 @@ W1 candidate now creates/removes chunk nodes on chunk boundary, uses existing id
 
 ## Batch A3 continuation — 2026-11-29
 Added native spawn service and scene integration: canonical six archetype IDs, deterministic chunk spawn records, bounded actor count, AI chase/return/safe-area behavior, fixture-only respawn timer, existing asset resolver/debug fallback. No live combat or reward cutover. Native tests NOT RUN; current legacy route unchanged.
+
+## Batch A4 continuation — 2026-11-30
+Native W1 scene now has isolated basic-hit combat candidate (Linh Kình, HP, manual/auto, enemy counterattack, defeat/respawn and safe return); synthetic fixture stats, no canonical rewards or save. Actual legacy engine basic-hit oracle generator and comparator, TEST_NATIVE_COMBAT.cmd. Runtime/parity NOT RUN; W0/W1 not closed. Continue full Dao/runtime migration and actual compatible asset intake. Original main scene/JS authority unchanged.

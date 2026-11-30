@@ -1,5 +1,5 @@
 extends RefCounted
-## Spatial candidate only: no damage, rewards or canonical progression.
+## Spatial candidate; only isolated Native basic-hit service can defeat actors.
 const World = preload("res://scripts/native/native_world_state.gd")
 const RNG = preload("res://scripts/native/native_rng.gd")
 const ARCHETYPES = ["wolf","serpent","golem","spirit","demon","dragon"]
@@ -49,18 +49,20 @@ func step(world) -> void:
 				actor.alive = true
 				actor.position = actor.home
 				actor.state = "idle"
+				actor.erase("combat")
+				actor.erase("provoked")
 			continue
 		var pos: Vector2 = actor.position
 		var home: Vector2 = actor.home
 		var near: float = pos.distance_to(world.position)
 		var target: Vector2 = pos
 		var radius: float = 4.0 if int(actor.behavior) == 1 else 8.0
-		if int(actor.behavior) == 0:
+		if int(actor.behavior) == 0 and not bool(actor.get("provoked",false)):
 			actor.state = "passive"
 		elif world.position.distance_to(World.SAFE) < 14.0 or pos.distance_to(home) > 10.0 or (actor.state == "return" and pos.distance_to(home) > 0.2):
 			actor.state = "return"
 			target = home
-		elif near < radius:
+		elif near < radius or (bool(actor.get("provoked",false)) and near < 10.0):
 			actor.state = "chase"
 			if near > 1.5:
 				target = world.position
@@ -73,8 +75,7 @@ func step(world) -> void:
 		if world.tile_walkable(Vector2i(next.floor())):
 			actor.position = next
 
-## Only a future verified combat authority may call this from gameplay.
-## Presently invoked solely by disposable smoke fixtures.
+## Candidate-only defeat; no canonical reward or save effects.
 func mark_defeated(id: String, tick: int) -> bool:
 	if not actors.has(id) or not actors[id].alive:
 		return false

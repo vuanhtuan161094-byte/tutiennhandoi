@@ -2,6 +2,7 @@ extends Node2D
 ## W1 movement candidate: streamed debug chunks, existing animation, no fake combat.
 const World = preload("res://scripts/native/native_world_state.gd")
 const Save = preload("res://scripts/native/native_candidate_save.gd")
+const Combat = preload("res://scripts/native/native_basic_combat.gd")
 const Spawn = preload("res://scripts/native/native_spawn_service.gd")
 const Resolver = preload("res://scripts/combat/combat_asset_resolver.gd")
 const Chunk = preload("res://scripts/native/native_chunk_view.gd")
@@ -14,9 +15,10 @@ var hero: Sprite2D
 var idle: AnimatedSprite2D
 var chunks: Dictionary = {}
 var spawn = Spawn.new()
+var combat = Combat.new()
 var monster_views: Dictionary = {}
 var status: Label
-var message: String = "W1 candidate — quái AI, chưa có sát thương"
+var message: String = "W1 thử nghiệm · không thưởng thật"
 var zoom_level: float = 1.0
 var chunk_anchor := Vector2i(-999, -999)
 
@@ -71,6 +73,14 @@ func _ready() -> void:
 	save_button.text = "Lưu thử"
 	save_button.pressed.connect(_save)
 	controls.add_child(save_button)
+	var attack_button := Button.new()
+	attack_button.text = "Linh Kình (Space)"
+	attack_button.pressed.connect(_attack_nearest)
+	controls.add_child(attack_button)
+	var auto_button := CheckButton.new()
+	auto_button.text = "Auto thử"
+	auto_button.toggled.connect(func(on: bool): combat.auto_attack = on)
+	controls.add_child(auto_button)
 	var load_button := Button.new()
 	load_button.text = "Tải thử"
 	load_button.pressed.connect(_load)
@@ -82,6 +92,11 @@ func _restart_idle() -> void:
 	if is_instance_valid(idle):
 		idle.play(&"character_idle_01")
 
+func _attack_nearest() -> void:
+	var id: String = combat.nearest(world,spawn)
+	if not id.is_empty():
+		combat.request_attack(id,world,spawn)
+
 func _save() -> void:
 	var result: Error = Save.write_state(world.export_candidate())
 	message = "Đã lưu candidate" if result == OK else "Lỗi lưu: %s" % result
@@ -89,12 +104,16 @@ func _save() -> void:
 func _load() -> void:
 	if world.restore_candidate(Save.read_state()):
 		spawn = Spawn.new()
+		combat = Combat.new()
 		spawn.sync(world)
-		message = "Đã tải candidate vị trí"
+		message = "Đã tải vị trí; chiến đấu thử được reset"
 	else:
 		message = "Không có save candidate hợp lệ"
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
+		_attack_nearest()
+		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			world.set_destination(unproject_tile(get_global_mouse_position()))
@@ -113,6 +132,7 @@ func _process(delta: float) -> void:
 	while accumulator >= World.TICK:
 		world.step(input)
 		spawn.step(world)
+		combat.step(world,spawn)
 		accumulator -= World.TICK
 	_update_view(accumulator / World.TICK)
 
@@ -128,7 +148,7 @@ func _update_view(alpha: float) -> void:
 		chunk_anchor = key
 		_sync_chunks()
 	_sync_monster_views()
-	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk | %d quái | 20 Hz\nWASD / click · cuộn để zoom\n%s" % [world.position.x, world.position.y, chunks.size(), spawn.actors.size(), message]
+	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk | %d quái | 20 Hz\nWASD / click · Space · cuộn để zoom\nHP %.0f/%.0f | Hạ %d | Tử vong %d\n%s\n%s" % [world.position.x, world.position.y, chunks.size(), spawn.actors.size(), float(combat.player.hp), Combat.HERO_STATS.maxHp, combat.kills, combat.deaths, combat.last_event, message]
 
 func _sync_chunks() -> void:
 	var wanted: Array[Vector2i] = world.active_chunks(1)
@@ -167,6 +187,7 @@ func _sync_monster_views() -> void:
 				sprite.offset = Vector2(0,-texture.get_height()*0.5)
 				root.add_child(sprite)
 			var label := Label.new()
+			label.name = "ActorLabel"
 			label.text = str(actor.name) if texture != null else "◇ " + str(actor.name) + " [debug]"
 			label.position = Vector2(-55,-76 if texture != null else -18)
 			label.add_theme_font_size_override("font_size",12)
@@ -176,3 +197,8 @@ func _sync_monster_views() -> void:
 		var view: Node2D = monster_views[id]
 		view.position = project_tile(actor.position)
 		view.visible = bool(actor.alive)
+		var actor_label := view.get_node_or_null("ActorLabel") as Label
+		if actor_label != null:
+			var stats: Dictionary = combat.ensure_enemy(actor)
+			var prefix: String = "▶ " if id == combat.target_id else ""
+			actor_label.text = "%s%s · %.0f HP" % [prefix, actor.name, float(stats.hp)]
