@@ -3,7 +3,7 @@
   "repository": "vuanhtuan161094-byte/TongMonBaDao",
   "revision": "3069ef2e41914b112407205621940ac0facb48a8",
   "source_manifest": "godot/assets/p3/baked_candidates/aschar48/AS48_FRONT_CLIPS_manifest.json",
-  "provenance": "Existing ImageGen candidate art from owner's project; visual approval pending. Original 4-direction SpriteFrames, exact front frame and atlas blobs. No new artwork.",
+  "provenance": "Existing ImageGen candidate art from owner's project; visual approval pending. Original 4-direction SpriteFrames, exact front frame and atlas blobs. No new artwork. Environment and baked monster Source A: internal visual candidate only; original source rights/redistribution not established, no release authorization. Monster identity not matched to canonical archetypes. Runtime uses baked frames, never a rig.",
   "files": [
     {
       "source": "godot/assets/p3/baked_candidates/aschar48/frames/attack_front/AS48_attack_front_00.png",
@@ -172,6 +172,102 @@
       "blob": "24ae9c59f5241123451ecf97b07903507a7daca6",
       "bytes": 2912451,
       "destination": "directional_sheets/AS48_right_6clips_4x6.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/roads/stone_axis_a.png",
+      "blob": "13ac176ffc76e453a44ea3a856f44aa49ebd0e0a",
+      "bytes": 16623,
+      "destination": "../world/env01_assets/roads/stone_axis_a.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/roads/stone_cross.png",
+      "blob": "6d00b88a2a8383e873edf8f30de77f8242a1f119",
+      "bytes": 11985,
+      "destination": "../world/env01_assets/roads/stone_cross.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/terrain/stone_courtyard.png",
+      "blob": "fe91fc1df51e2f8627fa003447fbe5cbd3d660b9",
+      "bytes": 7448,
+      "destination": "../world/env01_assets/terrain/stone_courtyard.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/terrain/stone_variant.png",
+      "blob": "7af9883dc49e24360c0c5360e8d600cd4fd6237d",
+      "bytes": 12637,
+      "destination": "../world/env01_assets/terrain/stone_variant.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570036.png",
+      "blob": "0279c60f6eb779b1c80885c5bd78d73efd4fb4cc",
+      "bytes": 71036,
+      "destination": "../world/env01_assets/vegetation/570036.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570037.png",
+      "blob": "1a8def3e01585621b5838066ffaf4dffa5a7e667",
+      "bytes": 64615,
+      "destination": "../world/env01_assets/vegetation/570037.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570042.png",
+      "blob": "c3514b8b3ca722d6ec86a57f4763f0e41f9a009b",
+      "bytes": 90057,
+      "destination": "../world/env01_assets/vegetation/570042.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570073.png",
+      "blob": "1d2f87ecc644de6959fce21195a261084db7c556",
+      "bytes": 70996,
+      "destination": "../world/env01_assets/vegetation/570073.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/pv01_assets/guidance/510111.png",
+      "blob": "06853546dbbb2b8df3006f0b0dc7956e32b18c0c",
+      "bytes": 236638,
+      "destination": "../world/pv01_assets/guidance/510111.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/pv01_assets/main_hall/510052.png",
+      "blob": "b67257af57682b2077e6e60b3e8d71c958116dd1",
+      "bytes": 596816,
+      "destination": "../world/pv01_assets/main_hall/510052.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/pv01_assets/residence/510076.png",
+      "blob": "7d6db8e40da68529e65e2041ca3713bcc7f347cb",
+      "bytes": 200514,
+      "destination": "../world/pv01_assets/residence/510076.png"
+    },
+    {
+      "source": "godot/assets/actors/v5_sa_monster_1113031_1/animations.tres",
+      "blob": "258f55236562a9d4aa47a78f13384870cc135c0d",
+      "bytes": 26105,
+      "destination": "../monster/animations.tres"
+    },
+    {
+      "source": "godot/assets/actors/v5_sa_monster_1113031_1/asset.json",
+      "blob": "e26cbf3cfa51bab0ca4f42230921014ef9b8d3d7",
+      "bytes": 1859,
+      "destination": "../monster/asset.json"
+    },
+    {
+      "source": "godot/assets/actors/v5_sa_monster_1113031_1/atlas_000.webp",
+      "blob": "f9c9105cb30c8dbccc7f6821b31e67bdc40553bf",
+      "bytes": 1699242,
+      "destination": "../monster/atlas_000.webp"
+    },
+    {
+      "source": "godot/assets/actors/v5_sa_monster_1113031_1/atlas_001.webp",
+      "blob": "edc82dc89bc052d75711e726fc22ab4aba9366cb",
+      "bytes": 1654988,
+      "destination": "../monster/atlas_001.webp"
+    },
+    {
+      "source": "godot/assets/actors/v5_sa_monster_1113031_1/atlas_002.webp",
+      "blob": "ce11cb8273b412b8ccea18da860d4bb96f947ff8",
+      "bytes": 89576,
+      "destination": "../monster/atlas_002.webp"
     }
   ]
 }

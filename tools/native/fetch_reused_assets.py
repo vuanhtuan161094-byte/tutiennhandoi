@@ -28,4 +28,9 @@ for item in lock["files"]:
 source_tres = base / "AS48_V9_4DIR_CLIPS_CANDIDATE.tres"
 rewritten = source_tres.read_text().replace("res://assets/p3/baked_candidates/aschar48/", "res://art/native_reuse/aschar48/")
 (base / "animations.tres").write_text(rewritten)
+# Never ship raw upstream .tres with stale paths.
+source_tres.unlink()
+monster = base.parent / "monster"
+monster_tres = monster / "animations.tres"
+monster_tres.write_text(monster_tres.read_text().replace("res://assets/actors/v5_sa_monster_1113031_1/", "res://art/native_reuse/monster/"))
 print("Verified", len(lock["files"]), "existing blobs; original 4-direction SpriteFrames")

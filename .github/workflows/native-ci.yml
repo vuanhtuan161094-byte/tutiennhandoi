@@ -78,6 +78,12 @@ jobs:
           set -euo pipefail
           godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_expansion_smoke.gd 2>&1 | tee artifacts/expansion.log
           if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/expansion.log; then exit 1; fi
+      - name: Dao resource transaction smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_dao_core_smoke.gd 2>&1 | tee artifacts/dao-core.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/dao-core.log; then exit 1; fi
       - name: Boot actual Native scene
         shell: bash
         run: |

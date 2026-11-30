@@ -1,5 +1,6 @@
 extends RefCounted
 ## A4 isolated basic-hit candidate. No Dao passives, shields, settlement or real save authority.
+const DaoCore = preload("res://scripts/native/native_dao_core.gd")
 const Rules = preload("res://scripts/native/native_combat_rules.gd")
 const RNG = preload("res://scripts/native/native_rng.gd")
 const World = preload("res://scripts/native/native_world_state.gd")
@@ -12,6 +13,8 @@ const REACH = 2.0
 # Synthetic, deliberately isolated fixture; not player progression or monster balance.
 const HERO_STATS = {"attack":95.0,"defense":45.0,"maxHp":900.0,"mobility":50.0,"accuracy":55.0,"critChancePct":10.0,"critPowerPerLayer":0.5,"heartChancePct":0.0}
 const ENEMY_STATS = {"attack":40.0,"defense":32.0,"maxHp":230.0,"mobility":35.0,"accuracy":35.0,"critChancePct":3.0,"critPowerPerLayer":0.5,"heartChancePct":0.0}
+var core = DaoCore.new()
+var pending_tx: Dictionary = {}
 var rng = RNG.new(1293001)
 var player: Dictionary = make_actor(HERO_STATS)
 var target_id: String = ""
@@ -137,6 +140,10 @@ func request_attack(id: String, world, spawn) -> void:
 	world.set_destination(world.position)
 	var skill_id: String = str(preview_skill.get("id",SKILL_ID))
 	if pending_id.is_empty() and world.tick_count >= ready_tick and world.tick_count >= int(skill_cooldowns.get(skill_id,0)) and world.position.distance_to(World.SAFE)>=14.0:
+		pending_tx = core.prepare(preview_skill,id,world.tick_count)
+		if not bool(pending_tx.valid):
+			last_event = "Điều kiện tài nguyên Đạo chưa đủ"
+			return
 		pending_id = id
 		pending_skill = preview_skill.duplicate(true)
 		pending_effect = preview_effect.duplicate(true)
@@ -164,6 +171,7 @@ func step(world,spawn) -> void:
 			var targets: Array[String] = spatial_targets(id,world.position,spawn.actors,pending_aoe)
 			var total: float = 0.0
 			var hits: int = 0
+			var primary_landed: bool = false
 			var effects: Array[Dictionary] = pending_effects.duplicate(true)
 			if effects.is_empty():
 				effects.append(pending_effect if not pending_effect.is_empty() else {"coefficient":COEFFICIENT})
@@ -173,10 +181,14 @@ func step(world,spawn) -> void:
 				for effect in effects:
 					if float(enemy.hp)<=0.0:
 						break
-					var outcome: Dictionary = direct_hit(player,enemy,rng,pending_skill,effect)
+					var packet: Dictionary = effect.duplicate(true)
+					packet["coefficient"] = float(packet.get("coefficient",0))*(1.0+float(pending_tx.get("bonus",0))/100.0)
+					var outcome: Dictionary = direct_hit(player,enemy,rng,pending_skill,packet)
 					if outcome.hit:
 						total += float(outcome.damage)
 						hits += 1
+						if victim == id:
+							primary_landed = true
 				actor["provoked"] = true
 				actor["hit_tick"] = tick
 				last_hit_ids.append(victim)
@@ -185,6 +197,8 @@ func step(world,spawn) -> void:
 					actor["death_tick"] = tick
 					if target_id == victim:
 						target_id = ""
+			if not targets.is_empty():
+				core.finish(pending_tx,pending_skill,primary_landed,bool(spawn.actors[id].alive),tick)
 			last_event = "%s · %d mục tiêu · %d hit · %.1f ST" % [pending_skill.get("name","Linh Kình"),targets.size(),hits,total] if not targets.is_empty() else "Mục tiêu ngoài tầm"
 
 	if auto_attack and not safe:

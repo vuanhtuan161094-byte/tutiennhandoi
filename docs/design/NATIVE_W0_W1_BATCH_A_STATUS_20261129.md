@@ -28,3 +28,6 @@ Registry export preserves canonical 8 Dao data including 80 skills, progression,
 
 ## A4.3 + A5.2 candidate
 Previous CI PASS including exports. Extended direct damage preview to selectable canonical skills with damage packets, per-skill cooldown, all direct damage packets and explicit test-only AoE (2.5 tiles radius/4 targets), stable ordering, targeting and actor HP presentation. Unsupported effects remain unported; preview does not enforce canonical Dao resource/loadout or unlock progression. Original AS48 directional atlas dependencies and .tres pinned; 24 clips/96 frames checked by expansion smoke. New CI pending; no full combat or art acceptance.
+
+## A4.4 + A5.3 candidate
+Fixed stale upstream AS48 resource packaging; added restricted tier-0 core transaction service and smoke. All eight Dao have state/partial helpers; body mitigation helper not wired, spell channels and Diễn Pháp payoff, poison consume, artifact recall, formation nurture/payoff and mind echoes remain unported, not full mechanics. Added pinned internal candidate environment and generic baked monster pack; source rights/visual approval unresolved. No canonical reward/save cutover. New exact CI pending.

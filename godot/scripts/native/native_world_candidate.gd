@@ -136,6 +136,7 @@ func _restart_idle() -> void:
 
 func _select_dao(index: int) -> void:
 	selected_dao = index
+	combat.core.select_main(Catalog.IDS[index-1] if index>0 else "")
 	combat.preview_skill = {}
 	combat.preview_effect = {}
 	combat.preview_effects.clear()
@@ -158,7 +159,7 @@ func _select_skill(index: int) -> void:
 	combat.preview_skill = packet.skill
 	combat.preview_effects.assign(packet.effects)
 	combat.preview_effect = {}
-	message = "Thử thành phần sát thương · bỏ qua %d hiệu ứng khác, chưa nội tại" % int(packet.omitted)
+	message = "Candidate · bỏ qua %d hiệu ứng chưa chuyển" % int(packet.omitted)
 
 func _attack_nearest() -> void:
 	var id: String = combat.nearest(world,spawn)
@@ -255,7 +256,7 @@ func _update_view(alpha: float) -> void:
 		chunk_anchor = key
 		_sync_chunks()
 	_sync_monster_views()
-	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk | %d quái | 20 Hz\nWASD / click · Space · cuộn để zoom\nHP %.0f/%.0f | Hạ %d | Tử vong %d\n%s\n%s" % [world.position.x, world.position.y, chunks.size(), spawn.actors.size(), float(combat.player.hp), Combat.HERO_STATS.maxHp, combat.kills, combat.deaths, combat.last_event, message]
+	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk | %d quái | 20 Hz\nWASD / click · Space · cuộn để zoom\nHP %.0f/%.0f | Hạ %d | Tử vong %d\n%s\n%s" % [world.position.x, world.position.y, chunks.size(), spawn.actors.size(), float(combat.player.hp), Combat.HERO_STATS.maxHp, combat.kills, combat.deaths, combat.last_event, message+" · "+combat.core.summary(combat.target_id)]
 
 func _sync_chunks() -> void:
 	var wanted: Array[Vector2i] = world.active_chunks(1)
@@ -286,8 +287,20 @@ func _sync_monster_views() -> void:
 		if not monster_views.has(id):
 			var root := Node2D.new()
 			root.z_index = 2
+			var monster_path: String = "res://art/native_reuse/monster/animations.tres"
+			if ResourceLoader.exists(monster_path):
+				var frames := load(monster_path) as SpriteFrames
+				if frames != null and frames.has_animation(&"stand"):
+					var animated := AnimatedSprite2D.new()
+					animated.name = "CandidateMonster"
+					animated.sprite_frames = frames
+					animated.centered = false
+					animated.offset = Vector2(-149,-164)
+					animated.scale = Vector2.ONE*0.40
+					root.add_child(animated)
+					animated.play(&"stand")
 			var texture: Texture2D = Resolver.texture_for_path(str(Resolver.enemy(actor.archetype).get("spritePath","")))
-			if texture != null:
+			if texture != null and not root.has_node("CandidateMonster"):
 				var sprite := Sprite2D.new()
 				sprite.texture = texture
 				sprite.scale = Vector2.ONE * (70.0/maxf(1.0,texture.get_height()))
@@ -295,8 +308,8 @@ func _sync_monster_views() -> void:
 				root.add_child(sprite)
 			var label := Label.new()
 			label.name = "ActorLabel"
-			label.text = str(actor.name) if texture != null else "◇ " + str(actor.name) + " [debug]"
-			label.position = Vector2(-55,-76 if texture != null else -18)
+			label.text = str(actor.name) if texture != null or root.has_node("CandidateMonster") else "◇ " + str(actor.name) + " [debug]"
+			label.position = Vector2(-55,-92 if root.has_node("CandidateMonster") else (-76 if texture != null else -18))
 			label.add_theme_font_size_override("font_size",12)
 			root.add_child(label)
 			var hpbar := ProgressBar.new()
@@ -309,7 +322,20 @@ func _sync_monster_views() -> void:
 			monster_views[id] = root
 		var view: Node2D = monster_views[id]
 		view.position = project_tile(actor.position)
-		view.visible = bool(actor.alive)
+		view.visible = bool(actor.alive) or world.tick_count-int(actor.get("death_tick",-100))<15
+		var animation := view.get_node_or_null("CandidateMonster") as AnimatedSprite2D
+		if animation != null:
+			var clip: StringName = &"stand"
+			if not actor.alive:
+				clip = &"dead"
+			elif world.tick_count-int(actor.get("hit_tick",-100))<5:
+				clip = &"hit"
+			elif int(combat.ensure_enemy(actor).resolve_tick)>=0:
+				clip = &"attack1"
+			elif actor.state in ["chase","return"]:
+				clip = &"walk"
+			if animation.animation!=clip:
+				animation.play(clip)
 		var actor_label := view.get_node_or_null("ActorLabel") as Label
 		if actor_label != null:
 			var stats: Dictionary = combat.ensure_enemy(actor)
