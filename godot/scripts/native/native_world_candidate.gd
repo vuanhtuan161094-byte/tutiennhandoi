@@ -2,6 +2,8 @@ extends Node2D
 ## W1 movement candidate: streamed debug chunks, existing animation, no fake combat.
 const World = preload("res://scripts/native/native_world_state.gd")
 const Save = preload("res://scripts/native/native_candidate_save.gd")
+const Catalog = preload("res://scripts/native/native_dao_catalog.gd")
+const REUSE = "res://art/native_reuse/aschar48/animations.tres"
 const Combat = preload("res://scripts/native/native_basic_combat.gd")
 const Spawn = preload("res://scripts/native/native_spawn_service.gd")
 const Resolver = preload("res://scripts/combat/combat_asset_resolver.gd")
@@ -16,6 +18,10 @@ var idle: AnimatedSprite2D
 var chunks: Dictionary = {}
 var spawn = Spawn.new()
 var combat = Combat.new()
+var catalog = Catalog.new()
+var reused_hero: AnimatedSprite2D
+var selected_dao: int = 0
+var dao_selector: OptionButton
 var monster_views: Dictionary = {}
 var status: Label
 var message: String = "W1 thử nghiệm · không thưởng thật"
@@ -58,6 +64,22 @@ func _ready() -> void:
 				hero.visible = false
 				idle.animation_finished.connect(_restart_idle)
 				idle.play(&"character_idle_01")
+	if ResourceLoader.exists(REUSE):
+		var reused_frames := load(REUSE) as SpriteFrames
+		if reused_frames != null and reused_frames.has_animation(&"idle"):
+			reused_hero = AnimatedSprite2D.new()
+			reused_hero.sprite_frames = reused_frames
+			reused_hero.centered = false
+			var tex: Texture2D = reused_frames.get_frame_texture(&"idle",0)
+			reused_hero.offset = Vector2(-tex.get_width()*0.5,-tex.get_height()*0.9375)
+			reused_hero.scale = Vector2.ONE*(100.0/maxf(1.0,tex.get_height()))
+			reused_hero.z_index = 2
+			add_child(reused_hero)
+			reused_hero.play(&"idle")
+			hero.hide()
+			if is_instance_valid(idle):
+				idle.hide()
+				idle.stop()
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	var bar := PanelContainer.new()
@@ -81,6 +103,13 @@ func _ready() -> void:
 	auto_button.text = "Auto thử"
 	auto_button.toggled.connect(func(on: bool): combat.auto_attack = on)
 	controls.add_child(auto_button)
+	dao_selector = OptionButton.new()
+	dao_selector.add_item("Linh Kình · chuẩn đối chiếu")
+	for i in range(Catalog.IDS.size()):
+		dao_selector.add_item(Catalog.LABELS[i]+" · hit thử")
+		dao_selector.set_item_disabled(i+1,catalog.direct_preview(Catalog.IDS[i]).is_empty())
+	dao_selector.item_selected.connect(_select_dao)
+	controls.add_child(dao_selector)
 	var load_button := Button.new()
 	load_button.text = "Tải thử"
 	load_button.pressed.connect(_load)
@@ -91,6 +120,16 @@ func _ready() -> void:
 func _restart_idle() -> void:
 	if is_instance_valid(idle):
 		idle.play(&"character_idle_01")
+
+func _select_dao(index: int) -> void:
+	selected_dao = index
+	combat.preview_skill = {}
+	combat.preview_effect = {}
+	if index > 0:
+		var packet: Dictionary = catalog.direct_preview(Catalog.IDS[index-1])
+		combat.preview_skill = packet.get("skill",{})
+		combat.preview_effect = packet.get("effect",{})
+	message = "Chỉ thử hit trực tiếp; chưa nội tại 8 Đạo"
 
 func _attack_nearest() -> void:
 	var id: String = combat.nearest(world,spawn)
@@ -105,6 +144,7 @@ func _load() -> void:
 	if world.restore_candidate(Save.read_state()):
 		spawn = Spawn.new()
 		combat = Combat.new()
+		_select_dao(selected_dao)
 		spawn.sync(world)
 		message = "Đã tải vị trí; chiến đấu thử được reset"
 	else:
@@ -143,6 +183,15 @@ func _update_view(alpha: float) -> void:
 	camera.zoom = Vector2.ONE * zoom_level
 	if is_instance_valid(idle):
 		idle.position = hero.position
+	if is_instance_valid(reused_hero):
+		reused_hero.position = hero.position
+		var clip: StringName = &"idle"
+		if not combat.pending_id.is_empty():
+			clip = &"attack"
+		elif world.position.distance_to(world.previous_position)>0.001:
+			clip = &"walk"
+		if reused_hero.animation != clip:
+			reused_hero.play(clip)
 	var key := Vector2i((world.position / float(World.CHUNK_SIZE)).floor())
 	if key != chunk_anchor:
 		chunk_anchor = key

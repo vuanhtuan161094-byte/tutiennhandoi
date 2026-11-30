@@ -13,7 +13,7 @@ required = [
     "art/approved/character/animation_v2/presets/character_idle_01_atlas.webp",
     "art/approved/character/animation_v2/stills/character_idle_01.webp",
 ]
-optional = ["data/combat_asset_overrides.json", "art/approved/combat/enemies", "art/native_reuse"]
+optional = ["data/native_dao_catalog.json", "data/combat_asset_overrides.json", "art/approved/combat/enemies", "art/native_reuse"]
 for rel in required + optional:
     p = src / rel
     if not p.exists():

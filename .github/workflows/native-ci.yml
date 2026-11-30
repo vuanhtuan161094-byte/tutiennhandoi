@@ -34,6 +34,10 @@ jobs:
           sudo install -m 0755 /tmp/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
           godot --version | tee artifacts/godot-version.txt
           grep -q '^4\.7\.2\.stable' artifacts/godot-version.txt
+      - name: Export canonical Dao catalog
+        run: node tools/native/export_dao_catalog.mjs
+      - name: Reuse pinned AS48 front animation frames
+        run: python3 tools/native/fetch_reused_assets.py
       - name: Stage exact candidate export scope
         run: python3 tools/native/stage_candidate.py "$RUNNER_TEMP/tnd-native"
       - name: Generate legacy JS oracle fixtures
@@ -80,7 +84,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri
-          NATIVE_CAPTURE="$PWD/artifacts/world-candidate.png" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$RUNNER_TEMP/tnd-native" --rendering-method gl_compatibility --script res://tests/native/native_capture.gd 2>&1 | tee artifacts/capture.log
+          NATIVE_CAPTURE="$PWD/artifacts/world-candidate.png" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s "-screen 0 1280x720x24" godot --path "$RUNNER_TEMP/tnd-native" --audio-driver Dummy --rendering-method gl_compatibility --script res://tests/native/native_capture.gd 2>&1 | tee artifacts/capture.log
           test -s artifacts/world-candidate.png
           if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/capture.log; then exit 1; fi
       - name: Install pinned export templates

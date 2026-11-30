@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "repository": "vuanhtuan161094-byte/TongMonBaDao",
+  "revision": "3069ef2e41914b112407205621940ac0facb48a8",
+  "source_manifest": "godot/assets/p3/baked_candidates/aschar48/AS48_FRONT_CLIPS_manifest.json",
+  "provenance": "Existing ImageGen candidate art from owner's project; visual approval pending. No new artwork. Front only; no directional completeness claim.",
+  "files": [
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/attack_front/AS48_attack_front_00.png",
+      "blob": "ac243ef13576ac09c597ae9b0fac307e1c337b0e",
+      "bytes": 152216,
+      "destination": "frames/attack_front/AS48_attack_front_00.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/attack_front/AS48_attack_front_01.png",
+      "blob": "1c5e73828c795459a9a085c591b6bf93ebbe4543",
+      "bytes": 158362,
+      "destination": "frames/attack_front/AS48_attack_front_01.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/attack_front/AS48_attack_front_02.png",
+      "blob": "d57c32b2b85afea65cc8e586907d5dd7225e2fd2",
+      "bytes": 159384,
+      "destination": "frames/attack_front/AS48_attack_front_02.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/attack_front/AS48_attack_front_03.png",
+      "blob": "ea601e55fee2511690754dff41fe40e136d4e184",
+      "bytes": 146478,
+      "destination": "frames/attack_front/AS48_attack_front_03.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/cast_front/AS48_cast_front_00.png",
+      "blob": "5e9b20fb066dbf857279856e6e9f15f5facd33b1",
+      "bytes": 181298,
+      "destination": "frames/cast_front/AS48_cast_front_00.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/cast_front/AS48_cast_front_01.png",
+      "blob": "81bd321e6f8f947001b432839a5b902bcfc92ca6",
+      "bytes": 184964,
+      "destination": "frames/cast_front/AS48_cast_front_01.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/cast_front/AS48_cast_front_02.png",
+      "blob": "269786755c91a800f6f2430a58f07c04aae24c72",
+      "bytes": 196599,
+      "destination": "frames/cast_front/AS48_cast_front_02.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/cast_front/AS48_cast_front_03.png",
+      "blob": "07def5b825a9f60355bdc464918194ee591d8920",
+      "bytes": 181649,
+      "destination": "frames/cast_front/AS48_cast_front_03.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/downed_front/AS48_downed_front_00.png",
+      "blob": "21ba6560d315183e385da5b2d3f61f3082bbe625",
+      "bytes": 185289,
+      "destination": "frames/downed_front/AS48_downed_front_00.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/downed_front/AS48_downed_front_01.png",
+      "blob": "2df733be86fee908372394f3da2fea8f0303dee8",
+      "bytes": 171093,
+      "destination": "frames/downed_front/AS48_downed_front_01.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/downed_front/AS48_downed_front_02.png",
+      "blob": "55cd6c9f5b9f2715958435d570c5fa845e776089",
+      "bytes": 165063,
+      "destination": "frames/downed_front/AS48_downed_front_02.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/downed_front/AS48_downed_front_03.png",
+      "blob": "1169567f49819bec655f86c5c145247128694e36",
+      "bytes": 134546,
+      "destination": "frames/downed_front/AS48_downed_front_03.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/hit_front/AS48_hit_front_00.png",
+      "blob": "2d4eea47df8b87a909e9e2f84b80d76acac9fd45",
+      "bytes": 188580,
+      "destination": "frames/hit_front/AS48_hit_front_00.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/hit_front/AS48_hit_front_01.png",
+      "blob": "5d52dc9e7898a1142b0fc3c80c869a6d27300341",
+      "bytes": 188825,
+      "destination": "frames/hit_front/AS48_hit_front_01.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/hit_front/AS48_hit_front_02.png",
+      "blob": "d8de6c2d4a4227ea1e99286d1ab3a487958176d9",
+      "bytes": 179731,
+      "destination": "frames/hit_front/AS48_hit_front_02.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/hit_front/AS48_hit_front_03.png",
+      "blob": "3b2d6a848068f5819de7579b164f1cc138478987",
+      "bytes": 178846,
+      "destination": "frames/hit_front/AS48_hit_front_03.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/idle_front/AS48_idle_front_00.png",
+      "blob": "81aa6713b1769d2d794b7ea11dd6eb59c482b5ba",
+      "bytes": 176993,
+      "destination": "frames/idle_front/AS48_idle_front_00.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/idle_front/AS48_idle_front_01.png",
+      "blob": "cb476d2ccaea1440dc32f1bcb8b1f09bc80cfaf0",
+      "bytes": 174802,
+      "destination": "frames/idle_front/AS48_idle_front_01.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/idle_front/AS48_idle_front_02.png",
+      "blob": "d1a17fbdc358b2246aa9ccd552fa931413d9d683",
+      "bytes": 174390,
+      "destination": "frames/idle_front/AS48_idle_front_02.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/idle_front/AS48_idle_front_03.png",
+      "blob": "598396d48b007604000aa2e2fa984107bf64f075",
+      "bytes": 176540,
+      "destination": "frames/idle_front/AS48_idle_front_03.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/walk_front/AS48_walk_front_00.png",
+      "blob": "66b6bee523d2d3690ddc331ef21e587bc558fcce",
+      "bytes": 235071,
+      "destination": "frames/walk_front/AS48_walk_front_00.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/walk_front/AS48_walk_front_01.png",
+      "blob": "4d75e1f7c29ed41cef6cd43a82eb7d786b71da4c",
+      "bytes": 243494,
+      "destination": "frames/walk_front/AS48_walk_front_01.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/walk_front/AS48_walk_front_02.png",
+      "blob": "3e83a2967fe6a5da6185f0ce14c5c87fc2ec6979",
+      "bytes": 231332,
+      "destination": "frames/walk_front/AS48_walk_front_02.png"
+    },
+    {
+      "source": "godot/assets/p3/baked_candidates/aschar48/frames/walk_front/AS48_walk_front_03.png",
+      "blob": "077350d7a2162b07e9b6ffd3b422cac34c76bee8",
+      "bytes": 236223,
+      "destination": "frames/walk_front/AS48_walk_front_03.png"
+    }
+  ]
+}

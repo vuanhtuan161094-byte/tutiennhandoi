@@ -22,6 +22,10 @@ var kills: int = 0
 var deaths: int = 0
 var last_event: String = "Chọn quái hoặc nhấn Space"
 var auto_attack: bool = false
+var preview_skill: Dictionary = {}
+var preview_effect: Dictionary = {}
+var pending_skill: Dictionary = {}
+var pending_effect: Dictionary = {}
 
 static func make_actor(stats: Dictionary) -> Dictionary:
 	return {"stats":stats.duplicate(true),"hp":Rules.combat_max_hp(stats),"dodge_pressure":0.0,"ready_tick":0,"resolve_tick":-1}
@@ -34,21 +38,39 @@ static func dodge_chance(mobility: float, accuracy: float, direct: float, pressu
 	return Rules.combine_bounded_pct(evade,maxf(0.0,direct),75.0)
 
 static func basic_hit(source: Dictionary, target: Dictionary, random) -> Dictionary:
+	return direct_hit(source,target,random,{},{"coefficient":COEFFICIENT})
+
+static func direct_hit(source: Dictionary,target: Dictionary,random,skill: Dictionary,effect: Dictionary) -> Dictionary:
 	# Restricted neutral subset of CombatEngine.applyDamage / rollHit.
 	var src: Dictionary = source.stats
 	var dst: Dictionary = target.stats
-	var heart: bool = random.chance(clampf(float(src.get("heartChancePct",0)),0.0,100.0))
-	if not heart:
+	var heart: bool = bool(effect.get("canHeart",true)) and random.chance(clampf(float(src.get("heartChancePct",0)),0.0,100.0))
+	if not heart and bool(effect.get("canDodge",true)) and not bool(effect.get("unavoidable",skill.get("unavoidable",false))):
 		if random.chance(dodge_chance(float(dst.get("mobility",0)),float(src.get("accuracy",0)),float(dst.get("dodgeChancePct",0)),float(target.dodge_pressure))):
 			target.dodge_pressure = float(target.dodge_pressure)+1.0
 			return {"hit":false,"damage":0.0,"heart":false,"crit_layers":0}
 		target.dodge_pressure = maxf(0.0,float(target.dodge_pressure)-0.65)
 	var crit: Dictionary = Rules.crit_profile(src)
-	var layers: int = int(crit.guaranteedLayers)+(1 if random.chance(float(crit.nextLayerChancePct)) else 0)
-	var raw: float = Rules.five_stat_skill_power(src,null)*COEFFICIENT
+	var layers: int = 0
+	if bool(effect.get("canCrit",not bool(effect.get("trueDamage",false)))):
+		layers = int(crit.guaranteedLayers)+(1 if random.chance(float(crit.nextLayerChancePct)) else 0)
+	var power: float = Rules.five_stat_skill_power(src,skill.get("fiveStatScalingV5"),float(skill.get("fiveStatBaselineCoefficientV5",1)))
+	var raw: float = power*maxf(0.0,float(effect.get("coefficient",0)))
+	raw += maxf(0.0,float(effect.get("flatDamage",0)))
+	raw += minf(Rules.combat_max_hp(dst)*maxf(0.0,float(effect.get("targetMaxHpPct",0)))/100.0,power*maxf(0.0,float(effect.get("targetMaxHpAttackCapCoefficient",0))))
+	var elemental: Dictionary = effect.get("elementalCoefficients",skill.get("elementalCoefficients",{}))
+	for element in elemental:
+		var affinity: Dictionary = src.get("elementalAffinities",{}).get(element,{})
+		var part: float = Rules.raw_elemental_damage(float(src.attack),float(elemental[element]),affinity)
+		if skill.get("primaryElement") == element and Rules.five_element_counter(element,str(dst.get("dominantElement",""))):
+			part *= 1.2
+		part *= Rules.element_resistance_multiplier(float(dst.get("elementalResistancesPct",{}).get(element,0)))
+		raw += part
 	raw *= Rules.heart_crit_multiplier(heart,layers,maxf(100.0,float(src.get("heartDamagePct",125))),float(crit.damagePctPerLayer))
-	var damage: float = raw*Rules.defense_factor(float(src.attack),float(dst.defense),float(src.get("armorPenPct",0)))
-	damage *= 1.0-clampf(float(dst.get("damageReductionPct",0)),0.0,80.0)/100.0
+	var damage: float = raw
+	if not bool(effect.get("trueDamage",false)):
+		damage *= Rules.defense_factor(float(src.attack),float(dst.defense),float(src.get("armorPenPct",0)))
+		damage *= 1.0-clampf(float(dst.get("damageReductionPct",0)),0.0,80.0)/100.0
 	damage = minf(float(target.hp),maxf(0.0,damage))
 	target.hp = maxf(0.0,float(target.hp)-damage)
 	return {"hit":true,"damage":damage,"heart":heart,"crit_layers":layers}
@@ -83,9 +105,13 @@ func request_attack(id: String, world, spawn) -> void:
 	world.set_destination(world.position)
 	if pending_id.is_empty() and world.tick_count >= ready_tick and world.position.distance_to(World.SAFE)>=14.0:
 		pending_id = id
-		resolve_tick = world.tick_count+CAST_TICKS
-		ready_tick = world.tick_count+COOLDOWN_TICKS
-		last_event = "Linh Kình · vận chiêu"
+		pending_skill = preview_skill.duplicate(true)
+		pending_effect = preview_effect.duplicate(true)
+		var cast: float = float(pending_skill.get("castTime",0.38))
+		var recovery: float = float(pending_skill.get("recoveryTime",0.0))
+		resolve_tick = world.tick_count+maxi(1,ceili(cast/World.TICK))
+		ready_tick = world.tick_count+maxi(1,ceili(maxf(cast+recovery,float(pending_skill.get("cooldown",1.35)))/World.TICK))
+		last_event = str(pending_skill.get("name","Linh Kình"))+" · vận chiêu thử"
 
 func step(world,spawn) -> void:
 	var tick: int = world.tick_count
@@ -101,8 +127,8 @@ func step(world,spawn) -> void:
 			var p: Vector2 = actor.position
 			if p.distance_to(world.position)<=REACH:
 				var enemy: Dictionary = ensure_enemy(actor)
-				var outcome: Dictionary = basic_hit(player,enemy,rng)
-				last_event = "Linh Kình: %.1f" % float(outcome.damage) if outcome.hit else "Quái né tránh"
+				var outcome: Dictionary = basic_hit(player,enemy,rng) if pending_effect.is_empty() else direct_hit(player,enemy,rng,pending_skill,pending_effect)
+				last_event = "%s: %.1f" % [pending_skill.get("name","Linh Kình"),float(outcome.damage)] if outcome.hit else "Quái né tránh"
 				actor["provoked"] = true
 				if float(enemy.hp)<=0.0 and spawn.mark_defeated(id,tick):
 					kills += 1
