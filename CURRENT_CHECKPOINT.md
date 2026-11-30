@@ -201,3 +201,6 @@ Added native spawn service and scene integration: canonical six archetype IDs, d
 
 ## Batch A4 continuation — 2026-11-30
 Native W1 scene now has isolated basic-hit combat candidate (Linh Kình, HP, manual/auto, enemy counterattack, defeat/respawn and safe return); synthetic fixture stats, no canonical rewards or save. Actual legacy engine basic-hit oracle generator and comparator, TEST_NATIVE_COMBAT.cmd. Runtime/parity NOT RUN; W0/W1 not closed. Continue full Dao/runtime migration and actual compatible asset intake. Original main scene/JS authority unchanged.
+
+## A0 owner-approved CI override — 2026-11-30
+Native CI uses GitHub-hosted runners and path-filtered push/manual execution via `.github/workflows/native-ci.yml`. This supersedes manual-only/local-only restrictions for Native; old Web/JS self-hosted CI remains manual. Exact SHA, pinned engine checksum, import/parse/runtime/parity evidence, short artifact retention and separate candidate export remain mandatory. Do not publish or replace legacy main route automatically; no Codex, force push or fabricated PASS. Build artifacts are development candidates until runtime/visual approval. Fix CI failures and continue independent work. No indefinite unattended promise.

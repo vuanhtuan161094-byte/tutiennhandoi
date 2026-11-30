@@ -1,0 +1,36 @@
+"""Stage an export projection from the same game sources, without changing the legacy route."""
+import pathlib, shutil, sys, re
+root = pathlib.Path(__file__).resolve().parents[2]
+src = root / "godot"
+dst = pathlib.Path(sys.argv[1]).resolve()
+if dst.exists():
+    raise SystemExit("Staging directory must be new")
+dst.mkdir(parents=True)
+required = [
+    "scripts/native", "scripts/combat/combat_asset_resolver.gd",
+    "scenes/native", "tests/native", "data/combat_asset_manifest.json",
+    "art/approved/character/animation_v2/presets/character_idle_01.tres",
+    "art/approved/character/animation_v2/presets/character_idle_01_atlas.webp",
+    "art/approved/character/animation_v2/stills/character_idle_01.webp",
+]
+optional = ["data/combat_asset_overrides.json", "art/approved/combat/enemies", "art/native_reuse"]
+for rel in required + optional:
+    p = src / rel
+    if not p.exists():
+        if rel in required:
+            raise SystemExit("Missing required candidate resource: " + rel)
+        continue
+    target = dst / rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if p.is_dir():
+        shutil.copytree(p, target, ignore=shutil.ignore_patterns(".godot", "*.import"))
+    else:
+        shutil.copy2(p, target)
+config = (src / "project.godot").read_text()
+config = re.sub(r'(?ms)^\[autoload\]\s*.*?(?=^\[)', '', config)
+config = config.replace("res://scenes/main/main.tscn", "res://scenes/native/world_candidate.tscn")
+for key, value in [("viewport_width",1280),("viewport_height",720),("window_width_override",1280),("window_height_override",720)]:
+    config = re.sub(r'(?m)(window/size/'+key+r'=)\d+', lambda m: m[1]+str(value), config)
+(dst / "project.godot").write_text(config)
+shutil.copy2(root / "tools/native/candidate_export_presets.cfg", dst / "export_presets.cfg")
+print("Staged native candidate at", dst)
