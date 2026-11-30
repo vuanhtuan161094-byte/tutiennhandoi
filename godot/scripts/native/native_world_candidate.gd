@@ -2,6 +2,7 @@ extends Node2D
 ## W1 movement candidate: streamed debug chunks, existing animation, no fake combat.
 const World = preload("res://scripts/native/native_world_state.gd")
 const Save = preload("res://scripts/native/native_candidate_save.gd")
+const Journey = preload("res://scripts/native/native_journey.gd")
 const Catalog = preload("res://scripts/native/native_dao_catalog.gd")
 const REUSE = "res://art/native_reuse/aschar48/animations.tres"
 const Combat = preload("res://scripts/native/native_basic_combat.gd")
@@ -19,6 +20,9 @@ var chunks: Dictionary = {}
 var spawn = Spawn.new()
 var combat = Combat.new()
 var catalog = Catalog.new()
+var journey = Journey.new(catalog.data.get("baseline",{}))
+var loot_views: Dictionary = {}
+var journey_status: Label
 var reused_hero: AnimatedSprite2D
 var selected_dao: int = 0
 var dao_selector: OptionButton
@@ -28,7 +32,7 @@ var facing: String = "front"
 var last_anim_tick: int = -100
 var monster_views: Dictionary = {}
 var status: Label
-var message: String = "W1 thử nghiệm · không thưởng thật"
+var message: String = "W1 hành trình thử · kinh tế tách riêng"
 var zoom_level: float = 1.0
 var chunk_anchor := Vector2i(-999, -999)
 
@@ -127,6 +131,19 @@ func _ready() -> void:
 	load_button.text = "Tải thử"
 	load_button.pressed.connect(_load)
 	controls.add_child(load_button)
+	combat.defeated.connect(journey.drop)
+	journey_status = Label.new()
+	layout.add_child(journey_status)
+	var journey_controls := HBoxContainer.new()
+	layout.add_child(journey_controls)
+	var pick := Button.new()
+	pick.text = "Nhặt đồ (E)"
+	pick.pressed.connect(func(): journey.pickup(world.position,world.tick_count))
+	journey_controls.add_child(pick)
+	var advance := Button.new()
+	advance.text = "Tiến cấp nhỏ"
+	advance.pressed.connect(func(): message = "Tiến cấp thử" if journey.breakthrough() else "Chưa đủ Tu Vi hoặc cần đột phá chính thức")
+	journey_controls.add_child(advance)
 	spawn.sync(world)
 	_update_view(0.0)
 
@@ -167,20 +184,46 @@ func _attack_nearest() -> void:
 		combat.request_attack(id,world,spawn)
 
 func _save() -> void:
-	var result: Error = Save.write_state(world.export_candidate())
-	message = "Đã lưu candidate" if result == OK else "Lỗi lưu: %s" % result
+	var state: Dictionary = {"schema":2,"world":world.export_candidate(),"journey":journey.export_state(),"hp":combat.player.hp,"spirit":combat.player.spirit,"rng":combat.rng.state,"kills":combat.kills,"deaths":combat.deaths,"respawns":spawn.defeated_until.duplicate(true),"dao":selected_dao}
+	var result: Error = Save.write_state(state)
+	message = "Đã lưu hành trình Native" if result == OK else "Lỗi lưu: %s" % result
 
 func _load() -> void:
-	if world.restore_candidate(Save.read_state()):
-		spawn = Spawn.new()
-		combat = Combat.new()
-		_select_dao(selected_dao)
-		spawn.sync(world)
-		message = "Đã tải vị trí; chiến đấu thử được reset"
-	else:
-		message = "Không có save candidate hợp lệ"
+	var data: Dictionary = Save.read_state()
+	var restored = World.new()
+	var progress = Journey.new(catalog.data.get("baseline",{}))
+	if data.get("schema")!=2 or not data.get("world") is Dictionary or not data.get("journey") is Dictionary or not restored.restore_candidate(data.world) or not progress.restore(data.journey,restored.tick_count):
+		message = "Không có save hành trình hợp lệ (save V1 không bị sửa)"
+		return
+	var hp: float = float(data.get("hp",-1))
+	var spirit: float = float(data.get("spirit",-1))
+	var rng_state: int = int(data.get("rng",0))
+	if not is_finite(hp) or hp<=0 or hp>Combat.HERO_STATS.maxHp or not is_finite(spirit) or spirit<0 or spirit>100 or rng_state<=0 or rng_state>0xffffffff or not data.get("respawns") is Dictionary:
+		message = "Save chiến đấu không hợp lệ"
+		return
+	world = restored
+	journey = progress
+	spawn = Spawn.new()
+	for id in data.respawns:
+		if int(data.respawns[id])>world.tick_count and int(data.respawns[id])<=world.tick_count+1200:
+			spawn.defeated_until[id]=int(data.respawns[id])
+	combat = Combat.new()
+	combat.player.hp = hp
+	combat.player.spirit = spirit
+	combat.rng.state = rng_state
+	combat.kills = maxi(0,int(data.get("kills",0)))
+	combat.deaths = maxi(0,int(data.get("deaths",0)))
+	combat.defeated.connect(journey.drop)
+	selected_dao = clampi(int(data.get("dao",0)),0,Catalog.IDS.size())
+	dao_selector.select(selected_dao)
+	_select_dao(selected_dao)
+	spawn.sync(world)
+	message = "Đã tải túi đồ, Tu Vi, HP, Chân Nguyên; reset giao chiến đang chạy"
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+		journey.pickup(world.position,world.tick_count)
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_SPACE:
 		_attack_nearest()
 		return
@@ -215,6 +258,7 @@ func _process(delta: float) -> void:
 		world.step(input)
 		spawn.step(world)
 		combat.step(world,spawn)
+		journey.step(world,not combat.target_id.is_empty() or not combat.pending_id.is_empty())
 		accumulator -= World.TICK
 	_update_view(accumulator / World.TICK)
 
@@ -256,6 +300,8 @@ func _update_view(alpha: float) -> void:
 		chunk_anchor = key
 		_sync_chunks()
 	_sync_monster_views()
+	_sync_loot_views()
+	journey_status.text = "Luyện Khí %d · Tu Vi %.1f · CN %.0f/100 · Linh Thạch %d · Yêu Đan %d · Nhặt %d" % [journey.realm,journey.tu_vi,float(combat.player.spirit),int(journey.inventory.get("resource.spirit_stone",0)),int(journey.inventory.get(str(journey.baseline.get("coreId","")),0)),journey.receipts]
 	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk | %d quái | 20 Hz\nWASD / click · Space · cuộn để zoom\nHP %.0f/%.0f | Hạ %d | Tử vong %d\n%s\n%s" % [world.position.x, world.position.y, chunks.size(), spawn.actors.size(), float(combat.player.hp), Combat.HERO_STATS.maxHp, combat.kills, combat.deaths, combat.last_event, message+" · "+combat.core.summary(combat.target_id)]
 
 func _sync_chunks() -> void:
@@ -346,3 +392,21 @@ func _sync_monster_views() -> void:
 				hpbar.max_value = Combat.Rules.combat_max_hp(stats.stats)
 				hpbar.value = float(stats.hp)
 			view.modulate = Color(1,0.55,0.45) if world.tick_count-int(actor.get("hit_tick",-100))<3 else Color.WHITE
+
+func _sync_loot_views() -> void:
+	for id in loot_views.keys():
+		if not journey.loot.has(id):
+			var old: Node = loot_views[id]
+			old.queue_free()
+			loot_views.erase(id)
+	for id in journey.loot:
+		if loot_views.has(id):
+			continue
+		var entry: Dictionary = journey.loot[id]
+		var label := Label.new()
+		label.text = "◆ Linh Thạch"
+		label.modulate = Color("#f5dc84")
+		label.z_index = 3
+		label.position = project_tile(Vector2(float(entry.x),float(entry.y)))+Vector2(-25,-12)
+		add_child(label)
+		loot_views[id] = label

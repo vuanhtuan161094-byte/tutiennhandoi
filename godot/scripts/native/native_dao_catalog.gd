@@ -35,12 +35,12 @@ func direct_packet(id: String) -> Dictionary:
 	var effects: Array[Dictionary] = []
 	var omitted: int = 0
 	for effect in s.get("effects",[]):
-		if effect.get("type") == "damage":
+		if effect.get("type") in ["damage","damageOverTime","restoreSpirit","shield"] or (effect.get("type")=="heal" and effect.get("target","self")!="target"):
 			effects.append(effect.duplicate(true))
 		else:
 			omitted += 1
 	if s.get("channel") != null:
 		omitted += 1
-	if effects.is_empty():
+	if effects.is_empty() or s.get("channel") != null:
 		return {}
 	return {"skill":s,"effects":effects,"omitted":omitted}

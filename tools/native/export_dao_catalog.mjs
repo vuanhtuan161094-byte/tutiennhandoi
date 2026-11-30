@@ -1,7 +1,14 @@
 import { writeFileSync } from 'node:fs';
 import { buildRegistry } from '../../dist/content/registry.js';
 import { battleDaoV2Catalog, BATTLE_DAO_V2_REALM_ORDER } from '../../dist/content/battle-dao-v2-catalog.js';
+import { CULTIVATION_REALMS_V140 } from '../../dist/core/cultivation-v140.js';
+import { realmMapDefinitionForFloor } from '../../dist/content/realm-maps.js';
+import { economyBandScale, economyMaterialResourceId } from '../../dist/core/economy-v111.js';
+import { skillTrueEssenceCost } from '../../dist/core/combat-rules.js';
 const registry=buildRegistry();
+const map=realmMapDefinitionForFloor(1);
+const baseline={floor:1,stones:Math.max(1,Math.round((1.8+Math.pow(Math.max(1,map.localFloor),.56)*.42)*map.rewardDepthMultiplier*economyBandScale(map.majorRealmIndex))),coreChance:Math.min(36,9+map.zone*1.35+Math.log10(1+map.localFloor)*1.2),coreId:economyMaterialResourceId('beastCore',map.zone,'beast'),cultivation:CULTIVATION_REALMS_V140.slice(0,10)};
+
 const daos=['sword','fist','body','spell','poison','formation','artifact','mind'];
 const rows={}; const skills={}; const effectTypes={};
 for(const dao of daos){
@@ -10,10 +17,10 @@ for(const dao of daos){
  rows[dao]={...c,skillIds:ids};
  for(const id of ids){
    const s=registry.skill(id); if(!s) throw Error('Missing '+id);
-   skills[id]=structuredClone(s);
+   skills[id]={...structuredClone(s),nativeFixtureCost:skillTrueEssenceCost(s,{maxSpirit:100,spiritStandard:100})};
    for(const e of [...(s.effects??[]),...(s.channel?.effects??[])]) effectTypes[e.type]=(effectTypes[e.type]??0)+1;
  }
 }
 if(Object.keys(skills).length!==80)throw Error('Expected 80 canonical skills');
-writeFileSync(new URL('../../godot/data/native_dao_catalog.json',import.meta.url),JSON.stringify({schema:1,realmOrder:BATTLE_DAO_V2_REALM_ORDER,daos:rows,skills,effectTypes},null,2));
+writeFileSync(new URL('../../godot/data/native_dao_catalog.json',import.meta.url),JSON.stringify({schema:1,realmOrder:BATTLE_DAO_V2_REALM_ORDER,daos:rows,skills,effectTypes,baseline},null,2));
 console.log('Native catalog:',Object.keys(rows).length,'Dao;',Object.keys(skills).length,'skills; effect inventory',effectTypes);

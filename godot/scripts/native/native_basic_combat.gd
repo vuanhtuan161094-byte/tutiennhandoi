@@ -11,9 +11,12 @@ const CAST_TICKS = 8 # ceil(0.38 / 0.05)
 const COOLDOWN_TICKS = 27 # 1.35 / 0.05
 const REACH = 2.0
 # Synthetic, deliberately isolated fixture; not player progression or monster balance.
-const HERO_STATS = {"attack":95.0,"defense":45.0,"maxHp":900.0,"mobility":50.0,"accuracy":55.0,"critChancePct":10.0,"critPowerPerLayer":0.5,"heartChancePct":0.0}
+const HERO_STATS = {"attack":95.0,"defense":45.0,"maxHp":900.0,"mobility":50.0,"accuracy":55.0,"critChancePct":10.0,"critPowerPerLayer":0.5,"heartChancePct":0.0,"maxSpirit":100.0}
 const ENEMY_STATS = {"attack":40.0,"defense":32.0,"maxHp":230.0,"mobility":35.0,"accuracy":35.0,"critChancePct":3.0,"critPowerPerLayer":0.5,"heartChancePct":0.0}
+signal defeated(actor: Dictionary, tick: int)
 var core = DaoCore.new()
+var dots: Array[Dictionary] = []
+var shield_until: int = 0
 var pending_tx: Dictionary = {}
 var rng = RNG.new(1293001)
 var player: Dictionary = make_actor(HERO_STATS)
@@ -39,7 +42,7 @@ var last_hit_ids: Array[String] = []
 var skill_cooldowns: Dictionary = {}
 
 static func make_actor(stats: Dictionary) -> Dictionary:
-	return {"stats":stats.duplicate(true),"hp":Rules.combat_max_hp(stats),"dodge_pressure":0.0,"ready_tick":0,"resolve_tick":-1}
+	return {"stats":stats.duplicate(true),"hp":Rules.combat_max_hp(stats),"dodge_pressure":0.0,"spirit":float(stats.get("maxSpirit",100)),"shield":0.0,"ready_tick":0,"resolve_tick":-1}
 
 static func dodge_chance(mobility: float, accuracy: float, direct: float, pressure: float) -> float:
 	# dist/core/stats.js: evadeChancePct + contestedDodgeChancePctV5.
@@ -82,9 +85,12 @@ static func direct_hit(source: Dictionary,target: Dictionary,random,skill: Dicti
 	if not bool(effect.get("trueDamage",false)):
 		damage *= Rules.defense_factor(float(src.attack),float(dst.defense),float(src.get("armorPenPct",0)))
 		damage *= 1.0-clampf(float(dst.get("damageReductionPct",0)),0.0,80.0)/100.0
-	damage = minf(float(target.hp),maxf(0.0,damage))
+	var before_shield: float = maxf(0.0,float(target.get("shield",0)))
+	var absorbed: float = minf(before_shield,maxf(0.0,damage))
+	target.shield = before_shield-absorbed
+	damage = minf(float(target.hp),maxf(0.0,damage-absorbed))
 	target.hp = maxf(0.0,float(target.hp)-damage)
-	return {"hit":true,"damage":damage,"heart":heart,"crit_layers":layers}
+	return {"hit":true,"damage":damage,"heart":heart,"crit_layers":layers,"shield_damage":absorbed}
 
 func ensure_enemy(actor: Dictionary) -> Dictionary:
 	if not actor.has("combat"):
@@ -140,10 +146,15 @@ func request_attack(id: String, world, spawn) -> void:
 	world.set_destination(world.position)
 	var skill_id: String = str(preview_skill.get("id",SKILL_ID))
 	if pending_id.is_empty() and world.tick_count >= ready_tick and world.tick_count >= int(skill_cooldowns.get(skill_id,0)) and world.position.distance_to(World.SAFE)>=14.0:
+		var cost: float = float(preview_skill.get("nativeFixtureCost",0))
+		if float(player.spirit)<cost:
+			last_event = "Không đủ Chân Nguyên"
+			return
 		pending_tx = core.prepare(preview_skill,id,world.tick_count)
 		if not bool(pending_tx.valid):
 			last_event = "Điều kiện tài nguyên Đạo chưa đủ"
 			return
+		player.spirit = maxf(0.0,float(player.spirit)-cost)
 		pending_id = id
 		pending_skill = preview_skill.duplicate(true)
 		pending_effect = preview_effect.duplicate(true)
@@ -160,6 +171,11 @@ func request_attack(id: String, world, spawn) -> void:
 func step(world,spawn) -> void:
 	var tick: int = world.tick_count
 	var safe: bool = world.position.distance_to(World.SAFE)<14.0
+	if tick>=shield_until:
+		player.shield = 0.0
+	_step_dots(world,spawn)
+	if safe and tick%20==0:
+		player.spirit = minf(100.0,float(player.spirit)+1.0)
 	if safe:
 		pending_id = ""
 		target_id = ""
@@ -181,6 +197,10 @@ func step(world,spawn) -> void:
 				for effect in effects:
 					if float(enemy.hp)<=0.0:
 						break
+					var effect_type: String = str(effect.get("type","damage"))
+					if effect_type != "damage":
+						_apply_extra(effect,pending_skill,victim,tick,victim==id)
+						continue
 					var packet: Dictionary = effect.duplicate(true)
 					packet["coefficient"] = float(packet.get("coefficient",0))*(1.0+float(pending_tx.get("bonus",0))/100.0)
 					var outcome: Dictionary = direct_hit(player,enemy,rng,pending_skill,packet)
@@ -194,6 +214,7 @@ func step(world,spawn) -> void:
 				last_hit_ids.append(victim)
 				if float(enemy.hp)<=0.0 and spawn.mark_defeated(victim,tick):
 					kills += 1
+					defeated.emit(actor,tick)
 					actor["death_tick"] = tick
 					if target_id == victim:
 						target_id = ""
@@ -231,6 +252,7 @@ func step(world,spawn) -> void:
 			if float(player.hp)<=0.0:
 				deaths += 1
 				player = make_actor(HERO_STATS)
+				dots.clear()
 				world.position = World.SAFE
 				world.previous_position = World.SAFE
 				world.set_destination(World.SAFE)
@@ -241,3 +263,44 @@ func step(world,spawn) -> void:
 		elif int(enemy.resolve_tick)<0 and tick>=int(enemy.ready_tick):
 			enemy.resolve_tick = tick+CAST_TICKS
 			enemy.ready_tick = tick+COOLDOWN_TICKS
+
+func _apply_extra(effect: Dictionary, skill: Dictionary, victim: String, tick: int, primary: bool) -> void:
+	var kind: String = str(effect.get("type",""))
+	var multiplier: float = 1.0+float(pending_tx.get("bonus",0))/100.0
+	match kind:
+		"heal":
+			if primary and effect.get("target","self")!="target":
+				var value: float = (float(effect.get("flat",0))+Rules.combat_max_hp(player.stats)*float(effect.get("maxHpPct",0))/100.0+float(player.stats.attack)*float(effect.get("attackCoefficient",0)))*multiplier
+				player.hp = minf(Rules.combat_max_hp(player.stats),float(player.hp)+maxf(0.0,value))
+		"restoreSpirit":
+			if primary:
+				player.spirit = minf(100.0,float(player.spirit)+maxf(0.0,float(effect.get("flat",0))))
+		"shield":
+			if primary:
+				player.shield = maxf(0.0,(float(effect.get("capacity",0))+Rules.combat_max_hp(player.stats)*float(effect.get("maxHpPct",0))/100.0+float(player.stats.attack)*float(effect.get("attackCoefficient",0)))*multiplier)
+				shield_until = tick+maxi(1,ceili(float(effect.get("duration",0))/World.TICK))
+		"damageOverTime":
+			if dots.size()<128 and int(effect.get("ticks",0))>0 and float(effect.get("interval",0))>0:
+				var interval: int = maxi(1,ceili(float(effect.interval)/World.TICK))
+				dots.append({"target":victim,"next":tick+interval,"interval":interval,"remaining":int(effect.ticks),"coefficient":float(effect.get("coefficientPerTick",0))*multiplier,"skill":skill.duplicate(true)})
+
+func _step_dots(world,spawn) -> void:
+	for i in range(dots.size()-1,-1,-1):
+		var dot: Dictionary = dots[i]
+		var id: String = str(dot.target)
+		if not spawn.actors.has(id) or not spawn.actors[id].alive:
+			dots.remove_at(i)
+			continue
+		if world.tick_count<int(dot.next):
+			continue
+		var actor: Dictionary = spawn.actors[id]
+		var enemy: Dictionary = ensure_enemy(actor)
+		var outcome: Dictionary = direct_hit(player,enemy,rng,{},{"coefficient":dot.coefficient,"canDodge":false,"canCrit":false,"canHeart":false})
+		dot.remaining = int(dot.remaining)-1
+		dot.next = int(dot.next)+int(dot.interval)
+		if float(enemy.hp)<=0.0 and spawn.mark_defeated(id,world.tick_count):
+			kills += 1
+			actor["death_tick"] = world.tick_count
+			defeated.emit(actor,world.tick_count)
+		if int(dot.remaining)<=0 or not actor.alive:
+			dots.remove_at(i)
