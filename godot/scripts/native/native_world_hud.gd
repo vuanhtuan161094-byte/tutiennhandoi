@@ -22,7 +22,7 @@ var slots: Array[Button] = []
 var slot_ids: Array[String] = []
 var selected_slot: int = 0
 var icon_cache: Dictionary = {}
-const GOLD = Color("#cbb277")
+const GOLD = Color("#e4c58a")
 const INK = Color("#101e22")
 const KEYS = ["Q","1","2","3","4","R"]
 const ACCENTS = [Color("#80b7bb"),Color("#89b5d0"),Color("#a4c88a"),Color("#d1ae73"),Color("#be9ed1"),Color("#e6b85e")]
@@ -32,29 +32,29 @@ func configure(owner_scene) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var theme_new := Theme.new()
-	theme_new.default_font_size = 16
+	theme_new.default_font_size = 14
 	theme_new.set_color("font_color","Label",Color("#e9e8dc"))
 	theme_new.set_color("font_color","Button",Color("#eae1cb"))
-	theme_new.set_stylebox("normal","Button",_style(Color("#24343a"),Color("#5f6c64"),5))
+	theme_new.set_stylebox("normal","Button",_style(Color("#202a2a"),Color("#776649"),5))
 	theme_new.set_stylebox("hover","Button",_style(Color("#364b4c"),GOLD,5))
 	theme_new.set_stylebox("pressed","Button",_style(Color("#61553b"),GOLD,5))
 	theme_new.set_stylebox("disabled","Button",_style(Color("#172329"),Color("#344047"),5))
 	theme_new.set_color("font_disabled_color","Button",Color("#879294"))
 	theme = theme_new
-	var player := _panel(Rect2(18,16,266,132))
+	var player := _panel(Rect2(14,14,252,124))
 	var info := VBoxContainer.new()
 	player.add_child(info)
-	title_label = _label(info,"Tu sĩ · Luyện Khí",20,GOLD)
+	title_label = _label(info,"Tu sĩ · Luyện Khí",18,GOLD)
 	hp = _meter(info,"Sinh lực",Color("#b95b52"))
 	spirit = _meter(info,"Chân Nguyên",Color("#528cbe"))
 	cultivation = _meter(info,"Tu Vi",Color("#bd9e58"))
 	resources = _label(info,"",14)
-	var region := _panel(Rect2(1068,190,194,38))
+	var region := _panel(Rect2(1084,182,182,30))
 	var vb := VBoxContainer.new()
 	region.add_child(vb)
-	zone = _label(vb,"THÔN SƠN CƯ",19,GOLD)
+	zone = _label(vb,"THÔN SƠN CƯ",14,GOLD)
 	zone.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	target_panel = _panel(Rect2(18,158,266,70))
+	target_panel = _panel(Rect2(14,146,252,76))
 	var tv := VBoxContainer.new()
 	target_panel.add_child(tv)
 	target_label = _label(tv,"",17,GOLD)
@@ -62,12 +62,12 @@ func configure(owner_scene) -> void:
 	target_hp = _meter(tv,"HP",Color("#b95b52"))
 	target_poise = _meter(tv,"Thế",Color("#c8af72"))
 	target_panel.hide()
-	var mini := _panel(Rect2(1090,16,172,174))
+	var mini := _panel(Rect2(1096,14,170,164))
 	var mv := VBoxContainer.new()
 	mini.add_child(mv)
 	_label(mv,"SƠN CƯ",17,GOLD)
 	map_view = preload("res://scripts/native/native_world_minimap.gd").new()
-	map_view.custom_minimum_size = Vector2(150,103)
+	map_view.custom_minimum_size = Vector2(148,100)
 	map_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_view.scene = scene
 	mv.add_child(map_view)
@@ -75,14 +75,14 @@ func configure(owner_scene) -> void:
 	mv.add_child(zoom)
 	_button(zoom,"−",func(): scene.zoom_level=maxf(0.7,scene.zoom_level-0.1))
 	_button(zoom,"+",func(): scene.zoom_level=minf(1.5,scene.zoom_level+0.1))
-	var right := _panel(Rect2(1110,234,152,144))
+	var right := _panel(Rect2(1104,222,162,132))
 	var rv := VBoxContainer.new()
 	right.add_child(rv)
 	_button(rv,"Ra bãi săn",scene._go_hunt)
 	auto_button = _button(rv,"Tự săn: TẮT",func(): scene._set_auto(not scene.combat.auto_attack))
 	pickup_button = _button(rv,"Tự nhặt: BẬT",func(): scene.journey.auto_pickup=not scene.journey.auto_pickup)
 	_button(rv,"Về làng",scene._return_home)
-	var bottom := _panel(Rect2(776,584,486,116))
+	var bottom := _panel(Rect2(802,588,464,118))
 	var bv := VBoxContainer.new()
 	bottom.add_child(bv)
 	var head := HBoxContainer.new()
@@ -96,24 +96,24 @@ func configure(owner_scene) -> void:
 	bv.add_child(hotbar)
 	for i in range(6):
 		var slot := Button.new()
-		slot.custom_minimum_size = Vector2(70,58)
+		slot.custom_minimum_size = Vector2(62,58)
 		slot.expand_icon=true
 		slot.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		slot.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
 		slot.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.add_theme_font_size_override("font_size",12)
-		slot.add_theme_constant_override("icon_max_width",36)
+		slot.add_theme_constant_override("icon_max_width",43)
 		slot.autowrap_mode = TextServer.AUTOWRAP_OFF
 		slot.pressed.connect(func(): cast_slot(i))
 		hotbar.add_child(slot)
 		slots.append(slot)
-	var left := _panel(Rect2(18,588,286,112))
+	var left := _panel(Rect2(14,606,266,100))
 	var lv := VBoxContainer.new()
 	left.add_child(lv)
 	_label(lv,"HÀNH TRÌNH",15,GOLD)
 	event_label = _label(lv,"",14)
-	event_label.custom_minimum_size.y = 32
+	event_label.custom_minimum_size.y = 28
 	event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	event_label.max_lines_visible = 2
 	var buttons := HBoxContainer.new()
@@ -121,7 +121,7 @@ func configure(owner_scene) -> void:
 	_button(buttons,"Lưu",scene._save)
 	_button(buttons,"Tải",scene._load)
 	_button(buttons,"Nhặt [E]",func(): scene.journey.pickup(scene.world.position,scene.world.tick_count))
-	var help := _panel(Rect2(18,480,286,100))
+	var help := _panel(Rect2(14,548,166,50))
 	var hv := VBoxContainer.new()
 	help.add_child(hv)
 	_label(hv,"TU LUYỆN",15,GOLD)
@@ -158,7 +158,7 @@ func _panel(rect: Rect2) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.position=rect.position
 	p.size=rect.size
-	p.add_theme_stylebox_override("panel",_style(Color("#142724d9"),Color("#8e7953"),8))
+	p.add_theme_stylebox_override("panel",_style(Color("#111a1bd9"),Color("#a48b58"),5))
 	add_child(p)
 	return p
 
@@ -178,17 +178,25 @@ func _button(parent: Control,value: String,action: Callable) -> Button:
 	parent.add_child(b)
 	return b
 
+func _meter_style(tint: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color=tint
+	s.set_corner_radius_all(3)
+	s.content_margin_top=0
+	s.content_margin_bottom=0
+	return s
+
 func _meter(parent: Control,value: String,tint: Color) -> ProgressBar:
 	var row := HBoxContainer.new()
 	parent.add_child(row)
 	var l := _label(row,value,13)
-	l.custom_minimum_size.x=86
+	l.custom_minimum_size.x=76
 	var p := ProgressBar.new()
-	p.custom_minimum_size=Vector2(96,13)
+	p.custom_minimum_size=Vector2(84,11)
 	p.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	p.show_percentage=false
-	p.add_theme_stylebox_override("fill",_style(tint,tint,3))
-	p.add_theme_stylebox_override("background",_style(Color("#263237"),Color("#35464a"),3))
+	p.add_theme_stylebox_override("fill",_meter_style(tint))
+	p.add_theme_stylebox_override("background",_meter_style(Color("#252b2b")))
 	row.add_child(p)
 	return p
 

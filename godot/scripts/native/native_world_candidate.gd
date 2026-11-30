@@ -44,7 +44,8 @@ var last_anim_tick: int = -100
 var monster_views: Dictionary = {}
 var status: Label
 var message: String = "W1 hành trình thử · kinh tế tách riêng"
-var zoom_level: float = 1.4
+var zoom_level: float = 1.25
+const HERO_HEIGHT: float = 80.0
 var chunk_anchor := Vector2i(-999, -999)
 
 func project_tile(p: Vector2) -> Vector2:
@@ -63,7 +64,7 @@ func _ready() -> void:
 	if ResourceLoader.exists(HERO):
 		hero.texture = load(HERO) as Texture2D
 		if hero.texture != null:
-			var s: float = 132.0 / maxf(1.0, hero.texture.get_height())
+			var s: float = HERO_HEIGHT / maxf(1.0, hero.texture.get_height())
 			hero.scale = Vector2(s, s)
 			hero.offset = Vector2(0.0, -hero.texture.get_height() * 0.5)
 	hero.z_index = 2
@@ -77,7 +78,7 @@ func _ready() -> void:
 				idle.sprite_frames = frames
 				idle.centered = false
 				idle.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
-				idle.scale = Vector2.ONE * (100.0 / maxf(1.0, texture.get_height()))
+				idle.scale = Vector2.ONE * (HERO_HEIGHT / maxf(1.0, texture.get_height()))
 				idle.z_index = 2
 				add_child(idle)
 				hero.visible = false
@@ -91,7 +92,7 @@ func _ready() -> void:
 			reused_hero.centered = false
 			var tex: Texture2D = reused_frames.get_frame_texture(&"idle_front",0)
 			reused_hero.offset = Vector2(-tex.get_width()*0.5,-tex.get_height()*0.9375)
-			reused_hero.scale = Vector2.ONE*(132.0/maxf(1.0,tex.get_height()))
+			reused_hero.scale = Vector2.ONE*(HERO_HEIGHT/maxf(1.0,tex.get_height()))
 			reused_hero.z_index = 2
 			add_child(reused_hero)
 			reused_hero.play(&"idle_front")
@@ -312,7 +313,7 @@ func _update_view(alpha: float) -> void:
 		if reused_hero.sprite_frames.has_animation(clip):
 			var tex: Texture2D = reused_hero.sprite_frames.get_frame_texture(clip,0)
 			reused_hero.offset = Vector2(-tex.get_width()*0.5,-tex.get_height()*0.9375)
-			reused_hero.scale = Vector2.ONE*(100.0/maxf(1.0,tex.get_height()))
+			reused_hero.scale = Vector2.ONE*(HERO_HEIGHT/maxf(1.0,tex.get_height()))
 			if reused_hero.animation != clip or (action in ["attack","cast"] and last_anim_tick != combat.last_attack_tick):
 				reused_hero.play(clip)
 				last_anim_tick = combat.last_attack_tick
@@ -359,8 +360,9 @@ func _sync_monster_views() -> void:
 		if not monster_views.has(id):
 			var root := Node2D.new()
 			root.z_index = 2
+			var texture: Texture2D = Resolver.texture_for_path(str(Resolver.enemy(actor.archetype).get("spritePath","")))
 			var monster_path: String = "res://art/native_reuse/monster/animations.tres"
-			if ResourceLoader.exists(monster_path):
+			if texture == null and ResourceLoader.exists(monster_path):
 				var frames := load(monster_path) as SpriteFrames
 				if frames != null and frames.has_animation(&"stand"):
 					var animated := AnimatedSprite2D.new()
@@ -368,20 +370,21 @@ func _sync_monster_views() -> void:
 					animated.sprite_frames = frames
 					animated.centered = false
 					animated.offset = Vector2(-149,-164)
-					animated.scale = Vector2.ONE*0.44
+					animated.scale = Vector2.ONE*0.36
 					root.add_child(animated)
 					animated.play(&"stand")
-			var texture: Texture2D = Resolver.texture_for_path(str(Resolver.enemy(actor.archetype).get("spritePath","")))
 			if texture != null and not root.has_node("CandidateMonster"):
 				var sprite := Sprite2D.new()
 				sprite.texture = texture
-				sprite.scale = Vector2.ONE * (86.0/maxf(1.0,texture.get_height()))
+				sprite.scale = Vector2.ONE * (70.0/maxf(1.0,texture.get_height()))
 				sprite.offset = Vector2(0,-texture.get_height()*0.5)
 				root.add_child(sprite)
 			var label := Label.new()
 			label.name = "ActorLabel"
 			label.text = str(actor.name) if texture != null or root.has_node("CandidateMonster") else "◇ " + str(actor.name) + " [debug]"
-			label.position = Vector2(-55,-104 if root.has_node("CandidateMonster") else (-92 if texture != null else -18))
+			label.position = Vector2(-60,-76 if root.has_node("CandidateMonster") else (-82 if texture != null else -22))
+			label.size.x=120
+			label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 			label.add_theme_font_size_override("font_size",11)
 			label.add_theme_color_override("font_outline_color",Color("#121b19"))
 			label.add_theme_constant_override("outline_size",4)
@@ -389,8 +392,16 @@ func _sync_monster_views() -> void:
 			var hpbar := ProgressBar.new()
 			hpbar.name = "HP"
 			hpbar.show_percentage = false
-			hpbar.position = Vector2(-30,-62)
-			hpbar.size = Vector2(60,5)
+			hpbar.position = Vector2(-23,-59 if root.has_node("CandidateMonster") else (-65 if texture != null else -10))
+			hpbar.size = Vector2(46,4)
+			var hp_fill := StyleBoxFlat.new()
+			hp_fill.bg_color=Color("#b34235")
+			hp_fill.set_corner_radius_all(2)
+			var hp_bg := StyleBoxFlat.new()
+			hp_bg.bg_color=Color("#24201ed9")
+			hp_bg.set_corner_radius_all(2)
+			hpbar.add_theme_stylebox_override("fill",hp_fill)
+			hpbar.add_theme_stylebox_override("background",hp_bg)
 			root.add_child(hpbar)
 			add_child(root)
 			monster_views[id] = root
@@ -415,11 +426,12 @@ func _sync_monster_views() -> void:
 			var stats: Dictionary = combat.ensure_enemy(actor)
 			var prefix: String = "▶ " if id == combat.target_id else ""
 			actor_label.text = prefix+str(actor.name)
-			actor_label.visible = id==combat.target_id or Vector2(actor.position).distance_to(world.position)<4.0
+			actor_label.visible = bool(actor.alive) and (id==combat.target_id or Vector2(actor.position).distance_to(world.position)<7.0)
 			var hpbar := view.get_node_or_null("HP") as ProgressBar
 			if hpbar != null:
 				hpbar.max_value = Combat.Rules.combat_max_hp(stats.stats)
 				hpbar.value = float(stats.hp)
+				hpbar.visible=bool(actor.alive) and (actor_label.visible or float(stats.hp)<hpbar.max_value)
 			view.modulate = Color(1,0.55,0.45) if world.tick_count-int(actor.get("hit_tick",-100))<3 else Color.WHITE
 
 func _sync_loot_views() -> void:
@@ -505,7 +517,7 @@ func _sync_impacts() -> void:
 			effect.z_index = 4
 			effect.position = pos+Vector2(0,-34)
 			var tex: Texture2D = impact_frames.get_frame_texture(&"impact",0)
-			effect.scale = Vector2.ONE*(112.0/maxf(1.0,tex.get_width()))
+			effect.scale = Vector2.ONE*(145.0/maxf(1.0,tex.get_width()))
 			add_child(effect)
 			effect.animation_finished.connect(effect.queue_free)
 			effect.play(&"impact")

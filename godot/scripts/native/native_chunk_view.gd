@@ -21,12 +21,25 @@ func configure(key: Vector2i,source) -> void:
 	for y in range(key.y*32,(key.y+1)*32):
 		for x in range(key.x*32,(key.x+1)*32):
 			var d := Vector2(x,y)-World.SAFE
-			if d.length()<7.0 or absf(d.x)<3 or absf(d.y)<3:
-				continue
 			var h: int=posmod((x*73856093)^(y*19349663),997)
-			if not vegetation.is_empty() and h<22:
+			var tile := Vector2(x+0.5,y+0.5)
+			var camp := Vector2(key.x*32+16.5,key.y*32+16.5)
+			if key==Vector2i(8,8):
+				camp=Vector2(256.5,276.5)
+			var road: bool=absf(d.x)<3.0 or absf(d.y)<3.0
+			var p := Vector2((x-y)*32.0,(x+y)*16.0+16)
+			if road:
+				if scatter!=null and h<45 and d.length()>6.0:
+					_decor(scatter,p,36.0+float(h%4)*5.0)
+				continue
+			if d.length()<7.0 or tile.distance_to(camp)<5.0:
+				continue
+			var grove: float=sin(float(x)*0.41)*cos(float(y)*0.33)
+			var density: int=62 if grove>0.1 else 25
+			if not vegetation.is_empty() and h<density:
 				var t: Texture2D=vegetation[posmod(h+x+y,vegetation.size())]
-				_decor(t,Vector2((x-y)*32.0,(x+y)*16.0+16),55.0+float(h%11)*7.0)
+				var width: float=48.0+float(h%13)*8.0
+				_decor(t,p,width)
 	if key==Vector2i(8,8):
 		_building("main_hall/510052_clean.png",Vector2(261,253),205.0)
 		_building("residence/510076_clean.png",Vector2(253,262),144.0)
