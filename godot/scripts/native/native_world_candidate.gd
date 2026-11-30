@@ -32,6 +32,7 @@ var auto_control: CheckButton
 var aoe_control: CheckButton
 var impact_frames: SpriteFrames
 var seen_impact: int = 0
+var last_receipts: int = 0
 var autosave_tick: int = 0
 var reused_hero: AnimatedSprite2D
 var selected_dao: int = 0
@@ -323,6 +324,9 @@ func _update_view(alpha: float) -> void:
 	_sync_monster_views()
 	_sync_loot_views()
 	_sync_impacts()
+	if journey.receipts>last_receipts:
+		message="Đã nhận chiến lợi phẩm · "+str(journey.receipts)+" lượt nhặt"
+	last_receipts=journey.receipts
 	if is_instance_valid(hud):
 		hud.refresh()
 
@@ -364,7 +368,7 @@ func _sync_monster_views() -> void:
 					animated.sprite_frames = frames
 					animated.centered = false
 					animated.offset = Vector2(-149,-164)
-					animated.scale = Vector2.ONE*0.40
+					animated.scale = Vector2.ONE*0.34
 					root.add_child(animated)
 					animated.play(&"stand")
 			var texture: Texture2D = Resolver.texture_for_path(str(Resolver.enemy(actor.archetype).get("spritePath","")))
@@ -378,7 +382,9 @@ func _sync_monster_views() -> void:
 			label.name = "ActorLabel"
 			label.text = str(actor.name) if texture != null or root.has_node("CandidateMonster") else "◇ " + str(actor.name) + " [debug]"
 			label.position = Vector2(-55,-92 if root.has_node("CandidateMonster") else (-76 if texture != null else -18))
-			label.add_theme_font_size_override("font_size",12)
+			label.add_theme_font_size_override("font_size",11)
+			label.add_theme_color_override("font_outline_color",Color("#121b19"))
+			label.add_theme_constant_override("outline_size",4)
 			root.add_child(label)
 			var hpbar := ProgressBar.new()
 			hpbar.name = "HP"
@@ -408,7 +414,8 @@ func _sync_monster_views() -> void:
 		if actor_label != null:
 			var stats: Dictionary = combat.ensure_enemy(actor)
 			var prefix: String = "▶ " if id == combat.target_id else ""
-			actor_label.text = "%s%s · %.0f HP · Thế %.0f%s" % [prefix, actor.name, float(stats.hp),float(stats.get("poise",100))," · THẤT THẾ" if world.tick_count<int(stats.get("broken_until",0)) else ""]
+			actor_label.text = prefix+str(actor.name)
+			actor_label.visible = id==combat.target_id or Vector2(actor.position).distance_to(world.position)<4.0
 			var hpbar := view.get_node_or_null("HP") as ProgressBar
 			if hpbar != null:
 				hpbar.max_value = Combat.Rules.combat_max_hp(stats.stats)
@@ -426,7 +433,9 @@ func _sync_loot_views() -> void:
 			continue
 		var entry: Dictionary = journey.loot[id]
 		var label := Label.new()
-		label.text = "◆ Linh Thạch"
+		label.text = "✦  Linh Thạch"
+		label.add_theme_color_override("font_outline_color",Color("#201a0d"))
+		label.add_theme_constant_override("outline_size",5)
 		label.modulate = Color("#f5dc84")
 		label.z_index = 3
 		label.position = project_tile(Vector2(float(entry.x),float(entry.y)))+Vector2(-25,-12)
@@ -496,7 +505,7 @@ func _sync_impacts() -> void:
 			effect.z_index = 4
 			effect.position = pos+Vector2(0,-34)
 			var tex: Texture2D = impact_frames.get_frame_texture(&"impact",0)
-			effect.scale = Vector2.ONE*(84.0/maxf(1.0,tex.get_width()))
+			effect.scale = Vector2.ONE*(112.0/maxf(1.0,tex.get_width()))
 			add_child(effect)
 			effect.animation_finished.connect(effect.queue_free)
 			effect.play(&"impact")
@@ -504,6 +513,9 @@ func _sync_impacts() -> void:
 		number.text = "%.0f" % float(event.damage)
 		number.position = pos+Vector2(-10,-75)
 		number.modulate = Color("#ffe7a4")
+		number.add_theme_font_size_override("font_size",20)
+		number.add_theme_constant_override("outline_size",5)
+		number.add_theme_color_override("font_outline_color",Color("#25190b"))
 		number.z_index = 5
 		add_child(number)
 		var tween := create_tween().set_parallel(true)

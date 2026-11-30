@@ -316,6 +316,90 @@
       "blob": "dc26a2c20c2db5d1ecddda364362c108d9a66388",
       "bytes": 3979,
       "destination": "../vfx/qi_impact_03.svg"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/roads/stone_scatter.png",
+      "blob": "373a8cedca6755a4ea77753a3b72cd307b2c93fe",
+      "bytes": 11611,
+      "destination": "../world/env01_assets/roads/stone_scatter.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570038.png",
+      "blob": "e881000c244dd922557c84cf42de387364f50bbe",
+      "bytes": 67010,
+      "destination": "../world/env01_assets/vegetation/570038.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570041.png",
+      "blob": "06ff018d6b8cb66e0619640c133cf65cd798e6b8",
+      "bytes": 19646,
+      "destination": "../world/env01_assets/vegetation/570041.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570043.png",
+      "blob": "6d9be227bf201cd813a827fdbdb979cf71c6452f",
+      "bytes": 39732,
+      "destination": "../world/env01_assets/vegetation/570043.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570144.png",
+      "blob": "d757bfcbff88d9002ba8ec393b0dfa73023e0749",
+      "bytes": 19364,
+      "destination": "../world/env01_assets/vegetation/570144.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570171.png",
+      "blob": "0a01d365cd919db61addad26d69d13927c58128d",
+      "bytes": 60705,
+      "destination": "../world/env01_assets/vegetation/570171.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570172.png",
+      "blob": "b6955c4471c84f5c2f464c90546835b850197f8a",
+      "bytes": 73412,
+      "destination": "../world/env01_assets/vegetation/570172.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570181.png",
+      "blob": "e93436a0d9c0070fb6f22a4c44f0f886e4f19341",
+      "bytes": 46147,
+      "destination": "../world/env01_assets/vegetation/570181.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570185.png",
+      "blob": "b0eadc0cd40eec650564dc0425b1948e5d4fae1e",
+      "bytes": 31455,
+      "destination": "../world/env01_assets/vegetation/570185.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570187.png",
+      "blob": "ba2be647987b7d6bfcac36650fdd52b013b28518",
+      "bytes": 37311,
+      "destination": "../world/env01_assets/vegetation/570187.png"
+    },
+    {
+      "source": "godot/art/source_a_env02a/env01_assets/vegetation/570399.png",
+      "blob": "5739f0f321169c902929138a3f2863639f8f740d",
+      "bytes": 40568,
+      "destination": "../world/env01_assets/vegetation/570399.png"
+    },
+    {
+      "source": "godot/art/uiux/premium/button_jade.webp",
+      "blob": "ea9db3a240f4e4b84124aef50047e72c15a1b8e7",
+      "bytes": 1890,
+      "destination": "../ui/button_jade.webp"
+    },
+    {
+      "source": "godot/art/uiux/premium/combat_skill_frame.webp",
+      "blob": "2b8873293471d941131709c0ece0d2712554eb0c",
+      "bytes": 18676,
+      "destination": "../ui/combat_skill_frame.webp"
+    },
+    {
+      "source": "godot/art/uiux/premium/panel_jade_gold.webp",
+      "blob": "742bb09bf8c15c083e28753e66e1aaf046f894f1",
+      "bytes": 1442,
+      "destination": "../ui/panel_jade_gold.webp"
     }
   ]
 }

@@ -37,7 +37,10 @@ jobs:
       - name: Export canonical Dao catalog
         run: node tools/native/export_dao_catalog.mjs
       - name: Reuse pinned AS48 four-direction animation
-        run: python3 tools/native/fetch_reused_assets.py
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil
+          /usr/bin/python3 tools/native/fetch_reused_assets.py
       - name: Stage exact candidate export scope
         run: python3 tools/native/stage_candidate.py "$RUNNER_TEMP/tnd-native"
       - name: Generate legacy JS oracle fixtures

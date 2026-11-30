@@ -26,6 +26,11 @@ for rel in required + optional:
         shutil.copytree(p, target, ignore=shutil.ignore_patterns(".godot", "*.import"))
     else:
         shutil.copy2(p, target)
+# Canonical V138 skill icons from this same checked-out revision.
+icons = root / "assets/runtime/v138/icons/skills"
+assert icons.is_dir(), "Canonical skill icons missing"
+shutil.copytree(icons, dst / "art/native_reuse/skill_icons")
+assert len(list((dst / "art/native_reuse/skill_icons").glob("*/*.webp"))) >= 80
 config = (src / "project.godot").read_text()
 config = re.sub(r'(?ms)^\[autoload\]\s*.*?(?=^\[)', '', config)
 config = config.replace("res://scenes/main/main.tscn", "res://scenes/native/world_candidate.tscn")

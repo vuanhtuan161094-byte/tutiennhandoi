@@ -1,52 +1,57 @@
 extends Node2D
-## Chunk-local cached art, source A internal visual candidate. Keep collision authority independent.
+## Continuous world-space ground and depth-sorted existing environment sprites.
 const World = preload("res://scripts/native/native_world_state.gd")
 const BASE = "res://art/native_reuse/world/"
 var coord: Vector2i
 var world
-var road: Texture2D
-var stone: Texture2D
-var variant: Texture2D
 var vegetation: Array[Texture2D] = []
-func configure(key: Vector2i, source) -> void:
-	coord = key
-	world = source
-	road = _texture("env01_assets/roads/stone_axis_a.png")
-	stone = _texture("env01_assets/terrain/stone_courtyard.png")
-	variant = _texture("env01_assets/terrain/stone_variant.png")
-	for id in ["570036","570037","570042","570073"]:
-		var tex: Texture2D = _texture("env01_assets/vegetation/"+id+".png")
-		if tex != null:
+var scatter: Texture2D
+func configure(key: Vector2i,source) -> void:
+	coord=key
+	world=source
+	var shader_mat := ShaderMaterial.new()
+	shader_mat.shader=preload("res://scripts/native/native_ground.gdshader")
+	material=shader_mat
+	for id in ["570036","570037","570038","570041","570042","570043","570073","570144","570171","570172","570181","570185","570187","570399"]:
+		var tex: Texture2D=_texture("env01_assets/vegetation/"+id+".png")
+		if tex!=null:
 			vegetation.append(tex)
+	scatter=_texture("env01_assets/roads/stone_scatter.png")
+	# Decorations are children with independent material, rendered above ground.
+	for y in range(key.y*32,(key.y+1)*32):
+		for x in range(key.x*32,(key.x+1)*32):
+			var d := Vector2(x,y)-World.SAFE
+			if d.length()<7.0 or absf(d.x)<3 or absf(d.y)<3:
+				continue
+			var h: int=posmod((x*73856093)^(y*19349663),997)
+			if not vegetation.is_empty() and h<22:
+				var t: Texture2D=vegetation[posmod(h+x+y,vegetation.size())]
+				_decor(t,Vector2((x-y)*32.0,(x+y)*16.0+16),55.0+float(h%11)*7.0)
+	if key==Vector2i(8,8):
+		_building("main_hall/510052_clean.png",Vector2(261,253),205.0)
+		_building("residence/510076_clean.png",Vector2(253,262),144.0)
+		_building("guidance/510111_clean.png",Vector2(263,259),115.0)
 	queue_redraw()
 func _texture(path: String) -> Texture2D:
 	return load(BASE+path) as Texture2D if ResourceLoader.exists(BASE+path) else null
+func _decor(tex: Texture2D,p: Vector2,width: float) -> void:
+	var sprite := Sprite2D.new()
+	sprite.texture=tex
+	sprite.centered=false
+	sprite.offset=Vector2(-tex.get_width()*0.5,-tex.get_height())
+	sprite.scale=Vector2.ONE*(width/maxf(1.0,tex.get_width()))
+	sprite.position=p
+	sprite.z_as_relative=false
+	sprite.z_index=0
+	add_child(sprite)
+func _building(path: String,tile: Vector2,width: float) -> void:
+	var t: Texture2D=_texture("pv01_assets/"+path)
+	if t!=null:
+		_decor(t,Vector2((tile.x-tile.y)*32,(tile.x+tile.y)*16),width)
 func _draw() -> void:
-	if world == null:
+	if world==null:
 		return
-	for y in range(coord.y*World.CHUNK_SIZE,(coord.y+1)*World.CHUNK_SIZE):
-		for x in range(coord.x*World.CHUNK_SIZE,(coord.x+1)*World.CHUNK_SIZE):
-			var c := Vector2((x-y)*32.0,(x+y)*16.0)
-			var p := PackedVector2Array([c,c+Vector2(32,16),c+Vector2(0,32),c+Vector2(-32,16)])
-			var walkable: bool = world.tile_walkable(Vector2i(x,y))
-			var shade: float = float(posmod(x*13+y*23+x*y,9))/100.0
-			var tint := Color("#42624a").lightened(shade) if walkable else Color("#304638").lightened(shade)
-			var is_road: bool = absi(x-256)<4 or absi(y-256)<4
-			var courtyard: bool = Vector2(x,y).distance_to(World.SAFE)<5.0
-			if is_road or courtyard:
-				tint = Color("#726b56")
-			draw_colored_polygon(p,tint)
-			var tile: Texture2D = stone if courtyard else (road if is_road else null)
-			if tile != null:
-				draw_texture_rect(tile,Rect2(c-Vector2(32,0),Vector2(64,32)),false)
-			elif variant != null and posmod(x*13+y*17,23)==0:
-				draw_texture_rect(variant,Rect2(c-Vector2(32,0),Vector2(64,32)),false,Color(0.6,0.75,0.6,0.8))
-			if not vegetation.is_empty() and not is_road and not courtyard and posmod(x*17+y*31,31)==0:
-				var tex: Texture2D = vegetation[posmod(x+y,vegetation.size())]
-				var width: float = 92.0
-				var height: float = width*tex.get_height()/maxf(1.0,tex.get_width())
-				draw_texture_rect(tex,Rect2(c+Vector2(-width/2,16-height),Vector2(width,height)),false)
-	if coord == Vector2i(8,8):
-		var hall: Texture2D = _texture("pv01_assets/main_hall/510052.png")
-		if hall != null:
-			draw_texture_rect(hall,Rect2(Vector2(100,8120),Vector2(200,200.0*hall.get_height()/maxf(1.0,hall.get_width()))),false)
+	var x: float=coord.x*32.0
+	var y: float=coord.y*32.0
+	var points := PackedVector2Array([Vector2((x-y)*32,(x+y)*16),Vector2((x+32-y)*32,(x+32+y)*16),Vector2((x-y)*32,(x+y+64)*16),Vector2((x-y-32)*32,(x+y+32)*16)])
+	draw_colored_polygon(points,Color.WHITE)
