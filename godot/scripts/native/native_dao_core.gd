@@ -73,6 +73,10 @@ func prepare(skill: Dictionary, target: String, tick: int) -> Dictionary:
 				"finisher","ultimate": spend = fist_force
 			tx.spent = mini(fist_force,spend)
 			fist_force -= int(tx.spent)
+		"spell":
+			if dien_ready and bool(skill.get("spellDaoV1",{}).get("dienPhapEligible",false)):
+				tx.bonus = 35.0
+				tx["dien_snapshot"] = true
 		"artifact":
 			var merged: bool = merge_until>tick and merged_from>=2
 			if kind in ["deploy","split"]:
@@ -119,8 +123,10 @@ func finish(tx: Dictionary, skill: Dictionary, landed: bool, target_alive: bool,
 			fist_force = mini(5,fist_force+gain)
 		"spell":
 			# Channel completion must be implemented before it can advance the wheel.
-			if skill.get("channel") != null:
+			if skill.get("channel") != null and not bool(tx.get("channel_completed",false)):
 				return
+			if bool(tx.get("dien_snapshot",false)) and dien_ready:
+				dien_ready = false
 			if str(skill.get("spellDaoV1",{}).get("wheelForm","")) == WHEEL_FORMS[wheel]:
 				wheel = (wheel+1)%3
 				if wheel == 0:

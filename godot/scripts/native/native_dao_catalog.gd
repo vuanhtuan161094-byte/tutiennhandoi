@@ -28,19 +28,30 @@ func direct_skill_ids(dao: String) -> Array[String]:
 			result.append(str(id))
 	return result
 
+func supported_effects(effects: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for effect in effects:
+		if effect.get("type") in ["damage","damageOverTime","restoreSpirit","shield"] or (effect.get("type")=="heal" and effect.get("target","self")!="target"):
+			out.append(effect.duplicate(true))
+	return out
+
 func direct_packet(id: String) -> Dictionary:
 	var s: Dictionary = skill(id)
-	# Explicit direct-packet preview only. Mixed effects are not executed silently:
-	# expose how many are omitted and never call this complete skill parity.
-	var effects: Array[Dictionary] = []
-	var omitted: int = 0
-	for effect in s.get("effects",[]):
-		if effect.get("type") in ["damage","damageOverTime","restoreSpirit","shield"] or (effect.get("type")=="heal" and effect.get("target","self")!="target"):
-			effects.append(effect.duplicate(true))
-		else:
-			omitted += 1
-	if s.get("channel") != null:
-		omitted += 1
-	if effects.is_empty() or s.get("channel") != null:
+	if s.is_empty():
+		return {}
+	var authored: Array = s.get("effects",[])
+	var effects: Array[Dictionary] = supported_effects(authored)
+	var omitted: int = authored.size()-effects.size()
+	var channel: Variant = s.get("channel")
+	if channel is Dictionary:
+		var channel_authored: Array = channel.get("effects",[])
+		var channel_effects: Array[Dictionary] = supported_effects(channel_authored)
+		omitted += channel_authored.size()-channel_effects.size()
+		# Poison insects requires V2 first-hit application/epoch tracking; don't repeat DoT every tick.
+		if id == "skill.dao.poison.insects":
+			return {}
+		s["nativeChannelEffects"] = channel_effects
+		return {"skill":s,"effects":effects,"omitted":omitted}
+	if effects.is_empty():
 		return {}
 	return {"skill":s,"effects":effects,"omitted":omitted}

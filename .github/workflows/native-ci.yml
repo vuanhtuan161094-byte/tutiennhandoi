@@ -91,6 +91,12 @@ jobs:
           set -euo pipefail
           godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_dao_oracle_smoke.gd 2>&1 | tee artifacts/dao-oracle.log
           if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/dao-oracle.log; then exit 1; fi
+      - name: Channel scheduling and ultimate resource smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_channel_smoke.gd 2>&1 | tee artifacts/channel.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/channel.log; then exit 1; fi
       - name: Native journey kill loot cultivation reload
         shell: bash
         run: |

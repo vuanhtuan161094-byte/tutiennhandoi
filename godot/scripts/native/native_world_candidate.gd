@@ -187,6 +187,9 @@ func _restart_idle() -> void:
 		idle.play(&"character_idle_01")
 
 func _select_dao(index: int) -> void:
+	if not combat.channel.is_empty():
+		combat.interrupt_channel(world.tick_count)
+	combat.pending_id = ""
 	selected_dao = index
 	combat.core.select_main(Catalog.IDS[index-1] if index>0 else "")
 	combat.preview_skill = {}
@@ -220,10 +223,10 @@ func _attack_nearest() -> void:
 		combat.request_attack(id,world,spawn)
 
 func _save() -> void:
-	if world.position.distance_to(World.SAFE)>=14.0 or not combat.pending_id.is_empty() or not combat.dots.is_empty():
+	if world.position.distance_to(World.SAFE)>=14.0 or not combat.pending_id.is_empty() or not combat.dots.is_empty() or not combat.channel.is_empty():
 		message = "Về làng để lưu an toàn (candidate)"
 		return
-	var state: Dictionary = {"schema":2,"world":world.export_candidate(),"journey":journey.export_state(),"hp":combat.player.hp,"spirit":combat.player.spirit,"rng":combat.rng.state,"kills":combat.kills,"deaths":combat.deaths,"respawns":spawn.defeated_until.duplicate(true),"dao":selected_dao,"skill_id":str(combat.preview_skill.get("id",Combat.SKILL_ID)),"cooldowns":combat.skill_cooldowns.duplicate(true),"ready_tick":combat.ready_tick}
+	var state: Dictionary = {"schema":2,"world":world.export_candidate(),"journey":journey.export_state(),"hp":combat.player.hp,"spirit":combat.player.spirit,"rng":combat.rng.state,"kills":combat.kills,"deaths":combat.deaths,"respawns":spawn.defeated_until.duplicate(true),"dao":selected_dao,"skill_id":str(combat.preview_skill.get("id",Combat.SKILL_ID)),"cooldowns":combat.skill_cooldowns.duplicate(true),"ready_tick":combat.ready_tick,"gauge":combat.gauge}
 	var result: Error = Save.write_state(state)
 	message = "Đã lưu hành trình Native" if result == OK else "Lỗi lưu: %s" % result
 
@@ -252,6 +255,7 @@ func _load() -> void:
 	aoe_control.set_pressed_no_signal(false)
 	combat.player.hp = hp
 	combat.player.spirit = spirit
+	combat.gauge = clampf(float(data.get("gauge",0)),0.0,100.0)
 	combat.rng.state = rng_state
 	combat.kills = maxi(0,int(data.get("kills",0)))
 	combat.deaths = maxi(0,int(data.get("deaths",0)))
@@ -313,6 +317,7 @@ func _process(delta: float) -> void:
 		if input.length_squared()>0.0:
 			combat.manual_engage = false
 			combat.target_id = ""
+			combat.interrupt_channel(world.tick_count)
 		world.step(input)
 		spawn.step(world)
 		combat.step(world,spawn)
@@ -340,7 +345,7 @@ func _update_view(alpha: float) -> void:
 		var action: String = "idle"
 		if world.tick_count-combat.last_hit_tick<5:
 			action = "hit"
-		elif not combat.pending_id.is_empty() or world.tick_count-combat.last_attack_tick<8:
+		elif not combat.pending_id.is_empty() or not combat.channel.is_empty() or world.tick_count-combat.last_attack_tick<8:
 			action = "cast" if str(combat.pending_skill.get("runtimeV117",{}).get("form","")) in ["cast","channel","charge"] else "attack"
 		elif world.position.distance_to(world.previous_position)>0.001:
 			action = "walk"
@@ -367,7 +372,7 @@ func _update_view(alpha: float) -> void:
 	var rows: Array = journey.baseline.get("cultivation",[])
 	cultivation_meter.max_value = maxf(1.0,float(rows[journey.realm].requiredTuVi)) if journey.realm<rows.size() else 1.0
 	cultivation_meter.value = journey.tu_vi
-	journey_status.text = "Luyện Khí %d · Tu Vi %.1f · CN %.0f/100 · Linh Thạch %d · Yêu Đan %d · Nhặt %d" % [journey.realm,journey.tu_vi,float(combat.player.spirit),int(journey.inventory.get("resource.spirit_stone",0)),int(journey.inventory.get(str(journey.baseline.get("coreId","")),0)),journey.receipts]
+	journey_status.text = "Luyện Khí %d · Tu Vi %.1f · CN %.0f/100 · Tuyệt kỹ %.0f/100 · Linh Thạch %d · Yêu Đan %d · Nhặt %d" % [journey.realm,journey.tu_vi,float(combat.player.spirit),combat.gauge,int(journey.inventory.get("resource.spirit_stone",0)),int(journey.inventory.get(str(journey.baseline.get("coreId","")),0)),journey.receipts]
 	status.text = "THÔN SƠN CƯ · NATIVE W1\n%0.1f, %0.1f | %d chunk | %d quái | 20 Hz\nWASD / click · Space · cuộn để zoom\nHP %.0f/%.0f | Hạ %d | Tử vong %d\n%s\n%s" % [world.position.x, world.position.y, chunks.size(), spawn.actors.size(), float(combat.player.hp), Combat.HERO_STATS.maxHp, combat.kills, combat.deaths, combat.last_event, message+" · "+combat.core.summary(combat.target_id)]
 
 func _sync_chunks() -> void:
@@ -511,6 +516,7 @@ func _return_home() -> void:
 	combat.manual_engage = false
 	combat.target_id = ""
 	combat.pending_id = ""
+	combat.interrupt_channel(world.tick_count)
 	auto_control.set_pressed_no_signal(false)
 	world.set_destination(World.SAFE)
 	message = "Trở về khu an toàn"

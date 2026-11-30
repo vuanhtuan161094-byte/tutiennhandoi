@@ -1,5 +1,6 @@
 extends RefCounted
 ## A4 isolated basic-hit candidate. No Dao passives, shields, settlement or real save authority.
+const Schedule = preload("res://scripts/native/native_action_schedule.gd")
 const DaoCore = preload("res://scripts/native/native_dao_core.gd")
 const Rules = preload("res://scripts/native/native_combat_rules.gd")
 const RNG = preload("res://scripts/native/native_rng.gd")
@@ -15,6 +16,13 @@ const HERO_STATS = {"attack":95.0,"defense":45.0,"maxHp":900.0,"mobility":50.0,"
 const ENEMY_STATS = {"attack":40.0,"defense":32.0,"maxHp":230.0,"mobility":35.0,"accuracy":35.0,"critChancePct":3.0,"critPowerPerLayer":0.5,"heartChancePct":0.0}
 signal defeated(actor: Dictionary, tick: int)
 var core = DaoCore.new()
+var gauge: float = 0.0
+var channel: Dictionary = {}
+var channel_carry: Dictionary = {}
+var root_landed: bool = false
+var root_total: float = 0.0
+var root_hits: int = 0
+var root_targets: int = 0
 var dots: Array[Dictionary] = []
 var shield_until: int = 0
 var pending_tx: Dictionary = {}
@@ -149,7 +157,11 @@ func request_attack(id: String, world, spawn) -> void:
 		return
 	world.set_destination(world.position)
 	var skill_id: String = str(preview_skill.get("id",SKILL_ID))
-	if pending_id.is_empty() and world.tick_count >= ready_tick and world.tick_count >= int(skill_cooldowns.get(skill_id,0)) and world.position.distance_to(World.SAFE)>=14.0:
+	if pending_id.is_empty() and channel.is_empty() and world.tick_count >= ready_tick and world.tick_count >= int(skill_cooldowns.get(skill_id,0)) and world.position.distance_to(World.SAFE)>=14.0:
+		var gauge_cost: float = float(preview_skill.get("nativeGaugeCost",0))
+		if gauge+1e-9<gauge_cost:
+			last_event = "Chưa đủ Thanh Tuyệt Kỹ"
+			return
 		var cost: float = float(preview_skill.get("nativeFixtureCost",0))
 		if float(player.spirit)<cost:
 			last_event = "Không đủ Chân Nguyên"
@@ -159,6 +171,11 @@ func request_attack(id: String, world, spawn) -> void:
 			last_event = "Điều kiện tài nguyên Đạo chưa đủ"
 			return
 		player.spirit = maxf(0.0,float(player.spirit)-cost)
+		gauge = maxf(0.0,gauge-gauge_cost)
+		root_landed = false
+		root_total = 0.0
+		root_hits = 0
+		root_targets = 0
 		pending_id = id
 		pending_skill = preview_skill.duplicate(true)
 		pending_effect = preview_effect.duplicate(true)
@@ -182,56 +199,33 @@ func step(world,spawn) -> void:
 		player.spirit = minf(100.0,float(player.spirit)+1.0)
 		player.hp = minf(Rules.combat_max_hp(player.stats),float(player.hp)+Rules.combat_max_hp(player.stats)*0.01)
 	if safe:
+		if not channel.is_empty():
+			interrupt_channel(tick)
 		pending_id = ""
 		target_id = ""
 		manual_engage = false
 		dots.clear()
-	if not pending_id.is_empty() and tick>=resolve_tick:
+	if not channel.is_empty():
+		_advance_channel(world,spawn)
+	elif not pending_id.is_empty() and tick>=resolve_tick:
 		var id: String = pending_id
 		pending_id = ""
-		last_hit_ids.clear()
 		if not safe:
-			var targets: Array[String] = spatial_targets(id,world.position,spawn.actors,pending_aoe)
-			var total: float = 0.0
-			var hits: int = 0
-			var primary_landed: bool = false
 			var effects: Array[Dictionary] = pending_effects.duplicate(true)
-			if effects.is_empty():
-				effects.append(pending_effect if not pending_effect.is_empty() else {"coefficient":COEFFICIENT})
-			for victim in targets:
-				var actor: Dictionary = spawn.actors[victim]
-				var enemy: Dictionary = ensure_enemy(actor)
-				for effect in effects:
-					if float(enemy.hp)<=0.0:
-						break
-					var effect_type: String = str(effect.get("type","damage"))
-					if effect_type != "damage":
-						_apply_extra(effect,pending_skill,victim,tick,victim==id)
-						continue
-					var packet: Dictionary = effect.duplicate(true)
-					packet["nativeEffectBonusPct"] = float(pending_tx.get("bonus",0))
-					var outcome: Dictionary = direct_hit(player,enemy,rng,pending_skill,packet)
-					if outcome.hit:
-						_record_impact(actor.position,float(outcome.damage),tick)
-						total += float(outcome.damage)
-						hits += 1
-						if victim == id:
-							primary_landed = true
-				actor["provoked"] = true
-				actor["hit_tick"] = tick
-				last_hit_ids.append(victim)
-				if float(enemy.hp)<=0.0 and spawn.mark_defeated(victim,tick):
-					kills += 1
-					defeated.emit(actor,tick)
-					actor["death_tick"] = tick
-					if target_id == victim:
-						target_id = ""
-			if not targets.is_empty():
-				core.finish(pending_tx,pending_skill,primary_landed,bool(spawn.actors[id].alive),tick)
-				player.spirit = minf(100.0,float(player.spirit)+core.take_refund())
-			last_event = "%s · %d mục tiêu · %d hit · %.1f ST" % [pending_skill.get("name","Linh Kình"),targets.size(),hits,total] if not targets.is_empty() else "Mục tiêu ngoài tầm"
+			if effects.is_empty() and pending_skill.is_empty():
+				effects.append({"coefficient":COEFFICIENT})
+			var valid: bool = _resolve_packets(id,effects,world,spawn,pending_aoe)
+			var plan: Dictionary = Schedule.channel_plan(pending_skill,tick,100.0,1.0,float(channel_carry.get(str(pending_skill.get("id","")),0)))
+			if valid and not plan.is_empty() and spawn.actors.has(id) and spawn.actors[id].alive:
+				channel = {"target":id,"plan":plan,"index":0}
+				channel_carry[str(pending_skill.id)] = plan.carry
+				last_event = str(pending_skill.get("name",""))+" · Duy trì"
+			elif valid and plan.is_empty():
+				_finish_root(id,world,spawn,false)
+			else:
+				_recovery(tick)
 
-	if (auto_attack or manual_engage) and not safe:
+	if (auto_attack or manual_engage) and not safe and channel.is_empty():
 		if target_id.is_empty() or not spawn.actors.has(target_id) or not spawn.actors[target_id].alive:
 			target_id = nearest(world,spawn,32.0) if auto_attack else ""
 		if not target_id.is_empty():
@@ -261,6 +255,8 @@ func step(world,spawn) -> void:
 			if float(player.hp)<=0.0:
 				deaths += 1
 				player = make_actor(HERO_STATS)
+				channel.clear()
+				gauge = 0.0
 				dots.clear()
 				world.position = World.SAFE
 				world.previous_position = World.SAFE
@@ -321,3 +317,81 @@ func _record_impact(pos: Vector2, damage: float, tick: int) -> void:
 	impact_events.append({"serial":impact_serial,"position":pos,"damage":damage,"tick":tick})
 	if impact_events.size()>32:
 		impact_events.pop_front()
+
+func _resolve_packets(id: String, effects: Array[Dictionary], world,spawn,area: bool) -> bool:
+	var targets: Array[String] = spatial_targets(id,world.position,spawn.actors,area)
+	last_hit_ids.clear()
+	if targets.is_empty():
+		return false
+	root_targets = maxi(root_targets,targets.size())
+	for victim in targets:
+		var actor: Dictionary = spawn.actors[victim]
+		var enemy: Dictionary = ensure_enemy(actor)
+		for effect in effects:
+			if float(enemy.hp)<=0.0:
+				break
+			if str(effect.get("type","damage"))!="damage":
+				_apply_extra(effect,pending_skill,victim,world.tick_count,victim==id)
+				continue
+			var packet: Dictionary = effect.duplicate(true)
+			packet["nativeEffectBonusPct"] = float(pending_tx.get("bonus",0))
+			var outcome: Dictionary = direct_hit(player,enemy,rng,pending_skill,packet)
+			if outcome.hit:
+				_record_impact(actor.position,float(outcome.damage),world.tick_count)
+				root_total += float(outcome.damage)
+				root_hits += 1
+				if victim==id and float(outcome.damage)>0.0:
+					root_landed = true
+				actor["hit_tick"] = world.tick_count
+		if not effects.is_empty():
+			actor["provoked"] = true
+		last_hit_ids.append(victim)
+		if float(enemy.hp)<=0.0 and spawn.mark_defeated(victim,world.tick_count):
+			kills += 1
+			defeated.emit(actor,world.tick_count)
+			actor["death_tick"] = world.tick_count
+			if target_id==victim:
+				target_id = ""
+	return true
+
+func _recovery(tick: int) -> void:
+	ready_tick = maxi(ready_tick,tick+maxi(1,ceili(float(pending_skill.get("recoveryTime",0))/World.TICK)))
+
+func _finish_root(id: String,world,spawn,completed_channel: bool) -> void:
+	pending_tx["channel_completed"] = completed_channel
+	core.finish(pending_tx,pending_skill,root_landed,spawn.actors.has(id) and bool(spawn.actors[id].alive),world.tick_count)
+	player.spirit = minf(100.0,float(player.spirit)+core.take_refund())
+	gauge = minf(100.0,gauge+float(pending_skill.get("nativeGaugeGain",0)))
+	_recovery(world.tick_count)
+	last_event = "%s · %d mục tiêu · %d hit · %.1f ST" % [pending_skill.get("name","Linh Kình"),root_targets,root_hits,root_total]
+
+func interrupt_channel(tick: int) -> void:
+	if channel.is_empty():
+		return
+	channel.clear()
+	_recovery(tick)
+	last_event = "Ngắt duy trì · giữ hiệu ứng đã phát"
+
+func _advance_channel(world,spawn) -> void:
+	var id: String = str(channel.target)
+	var plan: Dictionary = channel.plan
+	if spatial_targets(id,world.position,spawn.actors,false).is_empty():
+		interrupt_channel(world.tick_count)
+		return
+	while int(channel.index)<plan.ticks.size() and world.tick_count>=int(plan.ticks[int(channel.index)]):
+		if float(player.spirit)+1e-9<float(plan.cost):
+			interrupt_channel(world.tick_count)
+			return
+		player.spirit = maxf(0.0,float(player.spirit)-float(plan.cost))
+		var effects: Array[Dictionary] = []
+		effects.assign(pending_skill.get("nativeChannelEffects",[]))
+		if not _resolve_packets(id,effects,world,spawn,pending_aoe):
+			interrupt_channel(world.tick_count)
+			return
+		channel.index = int(channel.index)+1
+		if not spawn.actors[id].alive and int(channel.index)<plan.ticks.size():
+			interrupt_channel(world.tick_count)
+			return
+	if int(channel.index)>=plan.ticks.size() and world.tick_count>=int(plan.end):
+		channel.clear()
+		_finish_root(id,world,spawn,true)
