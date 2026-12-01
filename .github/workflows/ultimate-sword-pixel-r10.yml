@@ -28,9 +28,8 @@ jobs:
               curl -fL --retry 3 "$base/$path$suffix" -o "$p/source/$name$suffix"
             done
           done
-          sword=https://raw.githubusercontent.com/crawl/crawl/467261583d5e7b2e6a2affae7efaf1a85d7fd7d1/crawl-ref/source/rltiles/item/weapon
-          curl -fL --retry 3 "$sword/blessed_blade.png" -o "$p/source/minor.png"
-          curl -fL --retry 3 "$sword/long_sword3.png" -o "$p/source/hero.png"
+          test -s "$p/reference/blue_sword.png"
+          sha256sum "$p/reference/blue_sword.png" > evidence/reference-sha256.txt
           curl -fL --retry 3 https://raw.githubusercontent.com/BaronCyrus/PixelEffects/6fff781bb7ba26eefe31232938d8160fbd9a06ed/LICENSE -o evidence/PIXELFX-LICENSE.txt
           git rev-parse HEAD > evidence/source-sha.txt
           sha256sum "$p/source/"* > evidence/source-asset-sha256.txt

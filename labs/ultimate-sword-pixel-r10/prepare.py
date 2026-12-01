@@ -31,12 +31,14 @@ for name in ['spell-charge','magic-circle-cast','smite','hit-spark']:
         frame=img.crop((x,img.height-y-h,x+w,img.height-y))
         # Remove baked low-level bloom, preserve pixel silhouette; jade/gold palette.
         pixels=[]
-        palette=[(25,65,57),(42,119,100),(91,185,145),(181,225,176),(253,240,184),(255,255,237)]
+        palette=[(24,28,92),(45,44,164),(53,77,226),(25,155,242),(61,224,251),(230,251,255)]
         for r,g,b,a in frame.getdata():
             v=max(r,g,b)
             if v<54 or a<10:
                 pixels.append((0,0,0,0)); continue
-            q=min(5,max(0,(v-54)//34))
+            luma=(r*54+g*183+b*19)/256
+            signal=0.55*v+0.45*luma
+            q=sum(signal>=cut for cut in (86,120,161,201,247))
             pixels.append((*palette[q],min(a,255 if v>120 else 190)))
         frame.putdata(pixels)
         ax=128-round(px*w); ay=208-round((1-py)*h)
@@ -50,20 +52,13 @@ for name in ['spell-charge','magic-circle-cast','smite','hit-spark']:
     assert nonblank>5,(name,nonblank)
     atlas.save(out/(name+'.png'))
     manifest[name]={'frames':len(order),'nonblank':nonblank,'anchor':[128,208],'cell':256,'columns':10,'source_size':list(img.size)}
-for n in ['minor','hero']:
-    im=Image.open(src/(n+'.png')).convert('RGBA')
-    assert im.size==(32,32) and im.getchannel('A').getbbox()
-    # Keep original sword silhouette and pixel positions. No drawing or interpolation.
-    if n=='hero':
-        pix=[]
-        for r,g,b,a in im.getdata():
-            if not a: pix.append((0,0,0,0)); continue
-            lum=max(r,g,b)
-            if r>g*1.25 and g>b*1.25: c=(r,g,b)
-            else:
-                c=(int(lum*.63),int(lum*.92),int(lum*.77)) if lum<225 else (238,252,213)
-            pix.append((*c,a))
-        im.putdata(pix)
-    im.save(out/(n+'.png'))
+# User-supplied blue sword reference, isolated and quantized to 46x94 pixels.
+# Preserve the silhouette. The large sword uses the full-resolution source;
+# small sword is nearest-neighbour scaled only at runtime.
+im=Image.open(root/'reference'/'blue_sword.png').convert('RGBA')
+assert im.size==(46,94) and im.getchannel('A').getbbox()
+assert im.getchannel('A').getextrema()==(0,255)
+im.save(out/'hero.png')
+im.save(out/'minor.png')
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2))
 print(json.dumps(manifest,indent=2))

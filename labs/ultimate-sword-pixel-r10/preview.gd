@@ -2,8 +2,8 @@ extends Node2D
 const CAST := 0.70
 const START := 0.65
 const TOTAL := 2.85
-const CASTER := Vector2(450,400)
-const TARGET := Vector2(760,400)
+const CASTER := Vector2(475,415)
+const TARGET := Vector2(735,415)
 const ACTOR = preload("res://art/native_reuse/aschar48/animations.tres")
 const MONSTER = preload("res://art/native_reuse/monster/animations.tres")
 const MINOR = preload("res://sprites/minor.png")
@@ -21,6 +21,7 @@ var charge: Sprite2D
 var circle: Sprite2D
 var smite: Sprite2D
 var hit: Sprite2D
+var echoes: Array[Sprite2D] = []
 var t := 0.0
 var speed := 1.0
 var isolated := false
@@ -37,6 +38,9 @@ func _ready() -> void:
 	hit=make_fx(HIT,5)
 	for i in range(5):
 		swords.append(make_sprite(MINOR,3))
+		var echo:=make_sprite(MINOR,2)
+		echo.modulate=Color(0.38,0.72,1.0,0.24)
+		echoes.append(echo)
 	hero=make_sprite(HERO,4)
 	for direction in ["front","back","left","right"]:
 		for action in ["idle","walk","attack","cast","hit","downed"]:
@@ -104,27 +108,33 @@ func render_at(time: float) -> void:
 	var age:=time-START
 	var p:=clampf(age/CAST,0.0,1.0)
 	var post:=age-CAST
-	var focus:=TARGET+Vector2(0,-145)
-	var gather:=smoothstep(0.32,0.65,p)
+	var focus:=TARGET+Vector2(0,-175)
+	var gather:=smoothstep(0.28,0.67,p)
 	for i in range(swords.size()):
-		var angle:=TAU*float(i)/float(swords.size())+p*1.4
-		var pos:=CASTER+Vector2(cos(angle)*65,sin(angle)*22-60)
-		var end:=focus+Vector2(cos(angle)*18,sin(angle)*10)
-		var aim:=(end-pos).angle()+PI/4.0
-		blade(swords[i],pos.lerp(end,gather),aim,1.0,age>=0.0 and p>=0.07+0.025*i and p<0.67)
-	var form:=p>=0.60 and age>=0.0
-	var fall:=pow(clampf((p-0.73)/0.27,0.0,1.0),2.5)
-	# Original sprite points north-east; rotate 135 degrees to descend.
-	blade(hero,TARGET+Vector2(0,-70-118*(1.0-fall)),3.0*PI/4.0,3.0,form and post<0.09)
+		var angle:=TAU*float(i)/float(swords.size())+p*3.8
+		var pos:=CASTER+Vector2(cos(angle)*80,sin(angle)*29-72)
+		var end:=focus+Vector2(cos(angle)*35,sin(angle)*22)
+		var aim:=(end-pos).angle()+PI/2.0
+		var active:=age>=0.0 and p>=0.045+0.018*i and p<0.69
+		var point:=pos.lerp(end,gather)
+		blade(swords[i],point,aim,0.5,active)
+		blade(echoes[i],point-Vector2.RIGHT.rotated(aim-PI/2.0)*16,aim,0.5,active and p>0.13)
+	var form:=p>=0.58 and age>=0.0
+	var fall:=pow(clampf((p-0.72)/0.28,0.0,1.0),2.0)
+	# Full reference sprite points upward. Tip reaches target at resolve.
+	var hero_scale:=lerpf(1.15,2.0,smoothstep(0.58,0.74,p))
+	blade(hero,TARGET+Vector2(0,-94.0-125.0*(1.0-fall)),PI,hero_scale,form and post<0.11)
+	hero.modulate.a=(1.0-smoothstep(0.02,0.11,post))*smoothstep(0.58,0.66,p)
 	var charge_count:=int(metadata["spell-charge"]["frames"])
 	var circle_count:=int(metadata["magic-circle-cast"]["frames"])
-	show_frame(charge,"spell-charge",int(p*float(charge_count-1)),CASTER+Vector2(30,-25),1.0)
+	show_frame(charge,"spell-charge",int(p*float(charge_count-1)),CASTER+Vector2(30,-25),1.5)
 	charge.visible=age>=0.0 and p<0.62
-	show_frame(circle,"magic-circle-cast",int(clampf(p*0.60+maxf(0.0,post)*0.8,0.0,1.0)*float(circle_count)),TARGET,1.0)
+	show_frame(circle,"magic-circle-cast",mini(36,int(clampf(p*0.83+maxf(0.0,post)*0.4,0.0,1.0)*36.0)),TARGET,1.5)
+	circle.modulate.a=1.0-smoothstep(0.15,0.95,post)
 	circle.visible=circle.visible and age>=0.12
 	# Start actual impact only at cast resolve; no premature damage flash.
-	show_frame(smite,"smite",int(floor(post*60.0))+1 if post>=0.0 else -1,TARGET,1.0)
-	show_frame(hit,"hit-spark",int(floor(post*30.0)) if post>=0.0 else -1,TARGET+Vector2(0,-40),1.0)
+	show_frame(smite,"smite",int(floor(post*60.0))+1 if post>=0.0 else -1,TARGET,1.5)
+	show_frame(hit,"hit-spark",int(floor(post*30.0)) if post>=0.0 else -1,TARGET+Vector2(0,-40),1.5)
 	caster.position=CASTER+Vector2(-35.0*(1.0-smoothstep(0.0,START,time)),0)
 	if age<0.0: pose(caster,&"walk_right",time,100.0)
 	elif post<0.0: pose(caster,&"cast_right",age,100.0)
