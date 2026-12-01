@@ -10,14 +10,11 @@ const Combat = preload("res://scripts/native/native_basic_combat.gd")
 const Spawn = preload("res://scripts/native/native_spawn_service.gd")
 const Resolver = preload("res://scripts/combat/combat_asset_resolver.gd")
 const Chunk = preload("res://scripts/native/native_chunk_view.gd")
-const IDLE = "res://art/approved/character/animation_v2/presets/character_idle_01.tres"
-const HERO = "res://art/approved/character/animation_v2/stills/character_idle_01.webp"
 var hud
 var world = World.new()
 var accumulator: float = 0.0
 var camera: Camera2D
 var hero: Sprite2D
-var idle: AnimatedSprite2D
 var chunks: Dictionary = {}
 var spawn = Spawn.new()
 var combat = Combat.new()
@@ -73,46 +70,33 @@ func _ready() -> void:
 	camera = Camera2D.new()
 	camera.enabled = true
 	add_child(camera)
+	# PvE has its own full-action actor. The cultivation portrait is never a fallback.
 	hero = Sprite2D.new()
-	if ResourceLoader.exists(HERO):
-		hero.texture = load(HERO) as Texture2D
-		if hero.texture != null:
-			var s: float = HERO_HEIGHT / maxf(1.0, hero.texture.get_height())
-			hero.scale = Vector2(s, s)
-			hero.offset = Vector2(0.0, -hero.texture.get_height() * 0.5)
 	hero.z_index = 3
 	add_child(hero)
-	if ResourceLoader.exists(IDLE):
-		var frames := load(IDLE) as SpriteFrames
-		if frames != null and frames.has_animation(&"character_idle_01") and frames.get_frame_count(&"character_idle_01") > 0:
-			var texture := frames.get_frame_texture(&"character_idle_01", 0)
-			if texture != null:
-				idle = AnimatedSprite2D.new()
-				idle.sprite_frames = frames
-				idle.centered = false
-				idle.offset = Vector2(-texture.get_width() * 0.5, -texture.get_height())
-				idle.scale = Vector2.ONE * (HERO_HEIGHT / maxf(1.0, texture.get_height()))
-				idle.z_index = 3
-				add_child(idle)
-				hero.visible = false
-				idle.animation_finished.connect(_restart_idle)
-				idle.play(&"character_idle_01")
-	if ResourceLoader.exists(REUSE):
-		var reused_frames := load(REUSE) as SpriteFrames
-		if reused_frames != null and reused_frames.has_animation(&"idle_front"):
-			reused_hero = AnimatedSprite2D.new()
-			reused_hero.sprite_frames = reused_frames
-			reused_hero.centered = false
-			var tex: Texture2D = reused_frames.get_frame_texture(&"idle_front",0)
-			reused_hero.offset = Vector2(-tex.get_width()*0.5,-tex.get_height()*0.9375)
-			reused_hero.scale = Vector2.ONE*(HERO_HEIGHT/maxf(1.0,tex.get_height()))
-			reused_hero.z_index = 3
-			add_child(reused_hero)
-			reused_hero.play(&"idle_front")
-			hero.hide()
-			if is_instance_valid(idle):
-				idle.hide()
-				idle.stop()
+	var reused_frames := load(REUSE) as SpriteFrames if ResourceLoader.exists(REUSE) else null
+	if reused_frames != null:
+		for direction in ["front","back","left","right"]:
+			for action in ["idle","walk","attack","cast","hit","downed"]:
+				var name := StringName(action+"_"+direction)
+				if not reused_frames.has_animation(name) or reused_frames.get_frame_count(name) == 0:
+					push_error("PVE_SPRITE_MISSING_CLIP: "+String(name))
+					reused_frames = null
+					break
+			if reused_frames == null:
+				break
+	if reused_frames != null:
+		reused_hero = AnimatedSprite2D.new()
+		reused_hero.sprite_frames = reused_frames
+		reused_hero.centered = false
+		var tex: Texture2D = reused_frames.get_frame_texture(&"idle_front",0)
+		reused_hero.offset = Vector2(-tex.get_width()*0.5,-tex.get_height()*0.9375)
+		reused_hero.scale = Vector2.ONE*(HERO_HEIGHT/maxf(1.0,tex.get_height()))
+		reused_hero.z_index = 3
+		add_child(reused_hero)
+		reused_hero.play(&"idle_front")
+	else:
+		push_error("PVE_SPRITE_ASSET_REQUIRED: cultivation actor fallback disabled")
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	# Option controls belong to the dedicated loadout overlay, not a debug panel.
@@ -145,9 +129,6 @@ func _ready() -> void:
 	spawn.sync(world)
 	_update_view(0.0)
 
-func _restart_idle() -> void:
-	if is_instance_valid(idle):
-		idle.play(&"character_idle_01")
 
 func _select_dao(index: int) -> void:
 	if not combat.channel.is_empty():
@@ -313,8 +294,6 @@ func _update_view(alpha: float) -> void:
 	hero.position = project_tile(p)
 	camera.position = hero.position
 	camera.zoom = Vector2.ONE * zoom_level
-	if is_instance_valid(idle):
-		idle.position = hero.position
 	if is_instance_valid(reused_hero):
 		reused_hero.position = hero.position
 		var motion: Vector2 = project_tile(world.position-world.previous_position)
