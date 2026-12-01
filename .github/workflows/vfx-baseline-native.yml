@@ -1,0 +1,198 @@
+name: VFX baseline - integrated native gameplay validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/vfx-d-r5-source-materials]
+    paths:
+      - 'godot/**'
+      - 'dist/**'
+      - 'tools/native/**'
+      - '.github/workflows/vfx-baseline-native.yml'
+permissions:
+  contents: read
+concurrency:
+  group: vfx-baseline-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned official Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          git rev-parse HEAD | tee artifacts/source-sha.txt
+          curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum -c
+          unzip -q /tmp/godot.zip -d /tmp
+          sudo install -m 0755 /tmp/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          godot --version | tee artifacts/godot-version.txt
+          grep -q '^4\.7\.2\.stable' artifacts/godot-version.txt
+      - name: Export canonical Dao catalog
+        run: node tools/native/export_dao_catalog.mjs
+      - name: Reuse pinned AS48 four-direction animation
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-pil
+          /usr/bin/python3 tools/native/fetch_reused_assets.py
+      - name: Stage exact candidate export scope
+        run: /usr/bin/python3 tools/native/stage_candidate.py "$RUNNER_TEMP/tnd-native"
+      - name: Generate legacy JS oracle fixtures
+        id: oracle
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          node tools/native/generate-parity-fixtures.mjs 2>&1 | tee artifacts/oracle-foundation.log
+          node tools/native/generate-basic-hit-fixture.mjs 2>&1 | tee artifacts/oracle-basic.log
+          node tools/native/generate-dao-transaction-oracle.mjs 2>&1 | tee artifacts/oracle-dao.log
+          cp godot/native_*_fixture.json "$RUNNER_TEMP/tnd-native/"
+      - name: Import and parse native candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          p="$RUNNER_TEMP/tnd-native"
+          godot --headless --path "$p" --import 2>&1 | tee artifacts/import.log
+          for file in "$p"/scripts/native/*.gd "$p"/tests/native/*.gd; do
+            godot --headless --path "$p" --check-only --script "res://$(realpath --relative-to="$p" "$file")" 2>&1 | tee -a artifacts/parse.log
+          done
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Failed to load script' artifacts/import.log artifacts/parse.log; then exit 1; fi
+      - name: Run native parity tests
+        id: parity
+        if: steps.oracle.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -uo pipefail
+          p="$RUNNER_TEMP/tnd-native"
+          failed=0
+          godot --headless --path "$p" --script res://tests/native/native_foundation_smoke.gd 2>&1 | tee artifacts/foundation.log || failed=1
+          godot --headless --path "$p" --script res://tests/native/native_basic_hit_smoke.gd 2>&1 | tee artifacts/basic-hit.log || failed=1
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/foundation.log artifacts/basic-hit.log; then failed=1; fi
+          exit "$failed"
+      - name: Spatial and asset expansion smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_expansion_smoke.gd 2>&1 | tee artifacts/expansion.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/expansion.log; then exit 1; fi
+      - name: Dao resource transaction smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_dao_core_smoke.gd 2>&1 | tee artifacts/dao-core.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/dao-core.log; then exit 1; fi
+      - name: Compare actual legacy Dao transactions
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_dao_oracle_smoke.gd 2>&1 | tee artifacts/dao-oracle.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/dao-oracle.log; then exit 1; fi
+      - name: Channel scheduling and ultimate resource smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_channel_smoke.gd 2>&1 | tee artifacts/channel.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/channel.log; then exit 1; fi
+      - name: Break poison body and mastery smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_mechanics_smoke.gd 2>&1 | tee artifacts/mechanics.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/mechanics.log; then exit 1; fi
+      - name: Native journey kill loot cultivation reload
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_journey_smoke.gd 2>&1 | tee artifacts/journey.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/journey.log; then exit 1; fi
+      - name: V3 Sword vertical-slice focused smoke
+        run: godot --headless --path "$RUNNER_TEMP/tnd-native" --script res://tests/native/native_v3_sword_smoke.gd
+      - name: Boot actual Native scene
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --quit-after 300 2>&1 | tee artifacts/boot.log
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/boot.log; then exit 1; fi
+      - name: Install pinned export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fL --retry 3 -o /tmp/templates.tpz https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          echo 'f298490b8d44d934be425a5a65a51bf15f422428b229a06a6e11d9ffea248011  /tmp/templates.tpz' | sha256sum -c
+          unzip -q /tmp/templates.tpz -d /tmp/tnd-templates
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          cp -a /tmp/tnd-templates/templates/. "$HOME/.local/share/godot/export_templates/4.7.2.stable/"
+      - name: Export Web development candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/web
+          godot --headless --path "$RUNNER_TEMP/tnd-native" --export-debug "Web" "$PWD/artifacts/web/index.html" 2>&1 | tee artifacts/web-export.log
+          test -s artifacts/web/index.html
+          test -s artifacts/web/index.wasm
+          test -s artifacts/web/index.pck
+          if grep -E 'SCRIPT ERROR:|ERROR:' artifacts/web-export.log; then exit 1; fi
+          find artifacts/web -type f -print0 | sort -z | xargs -0 sha256sum > artifacts/build-sha256.txt
+      - name: Install browser for real Web capture
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          npm install --no-save --package-lock=false playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Run actual Web PvE in Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/web-evidence
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory artifacts/web > artifacts/web-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          node tools/native/web-m01-smoke.mjs 2>&1 | tee artifacts/web-browser.log
+          node tools/native/web-ultimate-vfx-smoke.mjs artifacts/ultimate-vfx-evidence 2>&1 | tee artifacts/ultimate-vfx-browser.log
+      - name: Upload browser evidence separately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: M01-web-runtime-${{ github.sha }}
+          path: artifacts/web-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload ultimate VFX evidence separately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: E2-ultimate-ink-jade-${{ github.sha }}
+          path: artifacts/ultimate-vfx-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload Web playable separately
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: M01-web-playable-${{ github.sha }}
+          path: artifacts/web/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload evidence and candidate artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: M01-web-diagnostics-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Enforce oracle result separately from candidate build
+        if: always()
+        env:
+          ORACLE: ${{ steps.oracle.outcome }}
+          PARITY: ${{ steps.parity.outcome }}
+        run: |
+          echo "Oracle generation: $ORACLE; native parity: $PARITY"
+          test "$ORACLE" = success && test "$PARITY" = success
