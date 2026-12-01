@@ -8,6 +8,7 @@ if dst.exists():
 dst.mkdir(parents=True)
 required = [
     "art/approved/vfx/ultimate_sword",
+    "art/candidate/vfx/shared_2d",
     "art/candidate/vfx/ultimate_sword_r2",
     "scripts/native", "scripts/combat/combat_asset_resolver.gd", "scripts/combat/sword_slash_vfx.gd",
     "third_party/godot_vfx_library_curated",

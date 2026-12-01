@@ -31,6 +31,7 @@ var impact_frames: SpriteFrames
 var seen_impact: int = 0
 var seen_cast: int = -100
 const ULTIMATE_FX=preload("res://scripts/native/native_ultimate_vfx.gd")
+const SHARED_FX=preload("res://scripts/native/native_shared_vfx.gd")
 var ultimate_fx: Node2D
 var seen_ultimate: int=0
 var last_web_tick: int = -1
@@ -591,6 +592,8 @@ func _sync_cast_vfx() -> void:
 	elif family in ["spell","poison"]:
 		_fx_sprite(family+"-cast",from,from,78.0,0.24)
 		_fx_sprite(family+"-travel",from,to,56.0,clampf(float(combat.pending_skill.get("castTime",0.38)),0.18,0.55))
+	else:
+		SHARED_FX.cast(self,skill_id,from,to,float(combat.pending_skill.get("castTime",0.38)),str(combat.pending_skill.get("runtimeV117",{}).get("slotClass","active")))
 
 func _sync_ultimate_vfx() -> void:
 	if combat.v3_ultimate_serial>seen_ultimate:
@@ -624,31 +627,13 @@ func _sync_impacts() -> void:
 		var is_ultimate: bool=str(event.get("skill_id",""))==Combat.V3.PREFIX+"ultimate"
 		if is_ultimate and is_instance_valid(ultimate_fx):
 			ultimate_fx.hit(int(event.get("action_root",-1)),pos,float(event.damage))
-		if not is_ultimate and impact_frames.get_frame_count(&"impact")==8:
-			var effect := AnimatedSprite2D.new()
-			effect.sprite_frames = impact_frames
-			effect.z_index = 4
-			effect.position = pos+Vector2(0,-34)
-			var tex: Texture2D = impact_frames.get_frame_texture(&"impact",0)
-			effect.scale = Vector2.ONE*(145.0/maxf(1.0,tex.get_width()))
-			add_child(effect)
-			effect.animation_finished.connect(effect.queue_free)
-			effect.play(&"impact")
-		var family: String=str(event.get("skill_id","")).get_slice(".",2)
-		if family in ["spell","poison"]:
-			_fx_sprite(family+"-impact",pos+Vector2(0,-30),pos+Vector2(0,-34),112.0,0.36)
-		# Licensed, pre-existing particle scene supplements sprite impact.
-		if family!="dot" and not is_ultimate:
-			var burst := BURST.instantiate() as CPUParticles2D
-			if burst!=null:
-				burst.position=pos+Vector2(0,-25)
-				burst.z_index=4
-				burst.amount=14
-				burst.scale=Vector2.ONE*0.55
-				add_child(burst)
-				burst.restart()
-				burst.emitting=true
-				get_tree().create_timer(1.0).timeout.connect(burst.queue_free)
+		if not is_ultimate:
+			var impact_id: String=str(event.get("skill_id",""))
+			var family: String=impact_id.get_slice(".",2)
+			if family in ["spell","poison"] and _fx_texture(family+"-impact")!=null:
+				_fx_sprite(family+"-impact",pos+Vector2(0,-30),pos+Vector2(0,-34),112.0,0.36)
+			else:
+				SHARED_FX.impact(self,impact_id,pos+Vector2(0,-28))
 		var number := Label.new()
 		number.text = "%.0f" % float(event.damage)
 		number.position = pos+Vector2(-10,-75)
