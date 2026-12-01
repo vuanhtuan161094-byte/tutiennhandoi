@@ -1,4 +1,4 @@
-name: Dark sword - R6 independent ground formation
+name: Dark sword - R7 proven source composition
 on:
   push:
     branches: [lab/vfx-d-r5-source-materials]
@@ -32,9 +32,8 @@ jobs:
           git -C /tmp/pixelfx checkout --detach 5294518ce7c72e48b6100a744596e0acf57f2826
           cp /tmp/pixelfx/LICENSE evidence/PIXELFX-LICENSE.txt
           git -C /tmp/pixelfx rev-parse HEAD > evidence/pixelfx-source-sha.txt
-          node "$p/dark/bake-source.mjs" /tmp/pixelfx "$p/dark/generated" | tee evidence/bake.log
-          /usr/bin/python3 "$p/dark/encode-layers.py"
-          /usr/bin/python3 "$p/dark/formation.py" "$p/dark/generated"
+          node "$p/dark/bake-r7.mjs" /tmp/pixelfx "$p/dark/generated" | tee evidence/bake.log
+          /usr/bin/python3 "$p/dark/grade-r7.py"
           python3 -m venv --system-site-packages /tmp/pixel-tools
           /tmp/pixel-tools/bin/pip install rectpack==0.2.2
           /tmp/pixel-tools/bin/python tools/game-production/assets.py inventory "$p/dark/generated" evidence/inventory.json
@@ -70,7 +69,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dark-r6-${{ github.sha }}
+          name: dark-r7-${{ github.sha }}
           path: evidence/
           if-no-files-found: warn
           retention-days: 7
