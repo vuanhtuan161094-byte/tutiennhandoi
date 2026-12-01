@@ -10,7 +10,8 @@ const MINOR = preload("res://sprites/minor.png")
 const HERO = preload("res://sprites/hero.png")
 const CHARGE = preload("res://sprites/spell-charge.png")
 const CIRCLE = preload("res://sprites/magic-circle-cast.png")
-const SMITE = preload("res://sprites/smite.png")
+const BURST = preload("res://sprites/mana-burst.png")
+const RUNE = preload("res://sprites/rune-circle.png")
 const HIT = preload("res://sprites/hit-spark.png")
 const SLAM = preload("res://sprites/ground-slam.png")
 const SLASH = preload("res://sprites/sword-slash.png")
@@ -22,7 +23,10 @@ var swords: Array[Sprite2D] = []
 var hero: Sprite2D
 var charge: Sprite2D
 var circle: Sprite2D
-var smite: Sprite2D
+var burst: Sprite2D
+var rune: Sprite2D
+var convergence: Sprite2D
+var contact: Sprite2D
 var hit: Sprite2D
 var trails: Array[Sprite2D] = []
 var descent_echo: Sprite2D
@@ -43,7 +47,10 @@ func _ready() -> void:
 	metadata=JSON.parse_string(FileAccess.get_file_as_string("res://sprites/manifest.json"))
 	circle=make_fx(CIRCLE,0)
 	charge=make_fx(CHARGE,2)
-	smite=make_fx(SMITE,4)
+	burst=make_fx(BURST,4)
+	rune=make_fx(RUNE,1)
+	convergence=make_fx(CHARGE,2)
+	contact=make_fx(HIT,5)
 	hit=make_fx(HIT,5)
 	slam=make_fx(SLAM,4)
 	surge=make_fx(SLASH,2)
@@ -56,9 +63,9 @@ func _ready() -> void:
 		trail.modulate=Color(0.70,0.89,1.0,0.68)
 		trails.append(trail)
 	descent_echo_far=make_sprite(HERO,2)
-	descent_echo_far.modulate=Color(0.32,0.46,1.0,0.13)
+	descent_echo_far.modulate=Color(0.32,0.46,1.0,0.08)
 	descent_echo=make_sprite(HERO,3)
-	descent_echo.modulate=Color(0.54,0.8,1.0,0.26)
+	descent_echo.modulate=Color(0.54,0.8,1.0,0.18)
 	hero=make_sprite(HERO,4)
 	enable_emissive(hero,0.0)
 	for direction in ["front","back","left","right"]:
@@ -135,11 +142,11 @@ func blade(s: Sprite2D,at: Vector2,angle: float,scale_value: float,show: bool) -
 	s.scale=Vector2.ONE*scale_value
 
 func orbit_point(i: int,p: float) -> Vector2:
-	var a:=TAU*float(i)/5.0+p*5.0
-	var gather:=smoothstep(0.34,0.70,p)
-	var caster_orbit:=CASTER+Vector2(cos(a)*92,sin(a)*39-79)
+	var a:=TAU*float(i)/5.0+p*5.8
+	var gather:=smoothstep(0.35,0.72,p)
+	var caster_orbit:=CASTER+Vector2(cos(a)*108,sin(a)*47-79)
 	var focus:=TARGET+Vector2(0,-174)
-	var end_orbit:=focus+Vector2(cos(a)*66,sin(a)*30)*(1.0-smoothstep(0.58,0.74,p))
+	var end_orbit:=focus+Vector2(cos(a)*78,sin(a)*38)*(1.0-smoothstep(0.58,0.74,p))
 	return caster_orbit.lerp(end_orbit,gather)
 
 func render_at(time: float) -> void:
@@ -154,19 +161,19 @@ func render_at(time: float) -> void:
 		var born:=0.035+0.023*float(i)
 		var active:=age>=0.0 and p>=born and p<0.73
 		var alpha:=smoothstep(born,born+0.045,p)*(1.0-smoothstep(0.60,0.73,p))
-		blade(swords[i],point,aim,0.5,active)
+		blade(swords[i],point,aim,0.58,active)
 		swords[i].modulate.a=alpha
-		energize(swords[i],time,0.72)
+		energize(swords[i],time,0.96)
 		# Authored crescent animation, no duplicated solid swords in orbit.
 		var trail_age:=int(floor((p*24.0+float(i)*3.0)))
-		show_frame(trails[i],"sword-slash",trail_age%18,point-velocity.normalized()*16.0,0.55)
+		show_frame(trails[i],"sword-slash",2+trail_age%11,point-velocity.normalized()*22.0,0.65)
 		trails[i].rotation=aim-PI/2.0
-		trails[i].modulate.a=alpha*0.68
+		trails[i].modulate.a=alpha*0.55
 		trails[i].visible=active and p>born+0.05
 	var form:=p>=0.58 and age>=0.0
 	var fall:=pow(clampf((p-0.76)/0.24,0.0,1.0),2.2)
-	var hero_scale:=lerpf(1.12,2.0,smoothstep(0.58,0.75,p))
-	var hpos:=TARGET+Vector2(0,-94.0-148.0*(1.0-fall))
+	var hero_scale:=lerpf(1.15,2.15,smoothstep(0.58,0.75,p))
+	var hpos:=TARGET+Vector2(0,-47.0*hero_scale-130.0*(1.0-fall))
 	var h_alpha:=(1.0-smoothstep(0.045,0.18,post))*smoothstep(0.58,0.67,p)
 	blade(hero,hpos,PI,hero_scale,form and post<0.18)
 	hero.modulate.a=h_alpha
@@ -183,16 +190,29 @@ func render_at(time: float) -> void:
 	show_frame(circle,"magic-circle-cast",mini(36,int(clampf(p*0.95+maxf(0.0,post)*0.5,0.0,1.0)*36.0)),TARGET,1.8)
 	circle.modulate.a=1.0-smoothstep(0.18,0.92,post)
 	circle.visible=circle.visible and age>=0.08
+	var rune_count:=int(metadata["rune-circle"]["frames"])
+	show_frame(rune,"rune-circle",int(maxf(0.0,age)*45.0)%rune_count,TARGET,1.65)
+	rune.modulate=Color(0.72,0.86,1.0,smoothstep(0.08,0.25,p)*(1.0-smoothstep(0.12,0.65,post))*0.72)
+	rune.visible=rune.visible and age>=0.0
+	var cp:=clampf((p-0.44)/0.30,0.0,1.0)
+	show_frame(convergence,"spell-charge",int(cp*float(charge_count-1)),TARGET+Vector2(0,-174),1.15)
+	convergence.modulate.a=smoothstep(0.44,0.55,p)*(1.0-smoothstep(0.69,0.76,p))
+	convergence.visible=age>=0.0 and p>=0.44 and p<0.76
 	show_frame(surge,"sword-slash",int((p-0.48)*50.0),TARGET+Vector2(0,-145),1.15)
 	surge.visible=age>=0.0 and p>=0.48 and p<0.77
 	surge.modulate.a=0.72
-	# Source smite first bright column is frame 16, main contact near 20.
-	# Skip the duplicated pre-strike telegraph; begin burst at actual resolve.
-	show_frame(smite,"smite",20+int(floor(post*60.0)) if post>=0.0 else -1,TARGET,1.65)
-	smite.modulate.a=0.72
-	show_frame(slam,"ground-slam",int(floor(post*60.0)) if post>=0.0 else -1,TARGET,1.55)
-	slam.modulate.a=0.86
-	show_frame(hit,"hit-spark",int(floor(post*42.0)) if post>=0.0 else -1,TARGET+Vector2(0,-40),1.75)
+	# The column from Smite visually obscured the sword; use the source radial burst.
+	# Align first visible flash with contact, with separate expanding ground response.
+	var peak:=int(metadata["mana-burst"]["peak_frame"])
+	var burst_start:=maxi(0,peak-3)
+	show_frame(burst,"mana-burst",burst_start+int(floor(post*42.0)) if post>=0.0 else -1,TARGET+Vector2(0,-8),1.8)
+	burst.modulate.a=0.90*(1.0-smoothstep(0.38,0.80,post))
+	show_frame(slam,"ground-slam",int(floor(post*42.0)) if post>=0.0 else -1,TARGET,1.75)
+	slam.modulate.a=0.92*(1.0-smoothstep(0.22,0.60,post))
+	show_frame(contact,"hit-spark",int(floor(post*55.0)) if post>=0.0 else -1,TARGET,2.0)
+	contact.modulate.a=1.0-smoothstep(0.07,0.20,post)
+	show_frame(hit,"hit-spark",int(floor(post*42.0)) if post>=0.0 else -1,TARGET+Vector2(0,-40),1.35)
+	hit.modulate.a=0.8
 	show_frame(rebound,"hit-spark",int(floor((post-0.08)*36.0)) if post>=0.08 else -1,TARGET+Vector2(20,-23),1.0)
 	rebound.modulate=Color(0.64,0.49,1.0,0.62)
 	caster.position=CASTER+Vector2(-35.0*(1.0-smoothstep(0.0,START,time)),0)

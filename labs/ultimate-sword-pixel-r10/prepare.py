@@ -6,7 +6,7 @@ src=root/'source'; out=root/'sprites'; out.mkdir(exist_ok=True)
 # Unity source sheets are irregularly packed. Decode original pivot and sequence,
 # not fixed-grid guesses. All output cels share anchor (128,208).
 manifest={}
-for name in ['spell-charge','magic-circle-cast','smite','hit-spark','ground-slam','sword-slash']:
+for name in ['spell-charge','magic-circle-cast','smite','hit-spark','ground-slam','sword-slash','mana-burst','rune-circle']:
     img=Image.open(src/(name+'.png')).convert('RGBA')
     meta=(src/(name+'.png.meta')).read_text()
     data=(src/(name+'.asset')).read_text()
@@ -25,6 +25,7 @@ for name in ['spell-charge','magic-circle-cast','smite','hit-spark','ground-slam
     assert len(order)>5,(name,len(order))
     atlas=Image.new('RGBA',(10*256,((len(order)+9)//10)*256))
     nonblank=0
+    frame_energy=[]
     for i,ident in enumerate(order):
         x,y,w,h,px,py=rows[ident]
         assert x+w<=img.width and y+h<=img.height
@@ -41,6 +42,7 @@ for name in ['spell-charge','magic-circle-cast','smite','hit-spark','ground-slam
             q=sum(signal>=cut for cut in (86,120,161,201,247))
             pixels.append((*palette[q],min(a,255 if v>120 else 190)))
         frame.putdata(pixels)
+        frame_energy.append(sum(a*(0.15+0.85*g/255) for r,g,b,a in pixels))
         ax=128-round(px*w); ay=208-round((1-py)*h)
         # Clip is prohibited for visible pixels, even if source pivot is outside cel.
         bb=frame.getbbox()
@@ -51,7 +53,7 @@ for name in ['spell-charge','magic-circle-cast','smite','hit-spark','ground-slam
         atlas.paste(cel,((i%10)*256,(i//10)*256))
     assert nonblank>5,(name,nonblank)
     atlas.save(out/(name+'.png'))
-    manifest[name]={'frames':len(order),'nonblank':nonblank,'anchor':[128,208],'cell':256,'columns':10,'source_size':list(img.size)}
+    manifest[name]={'frames':len(order),'nonblank':nonblank,'anchor':[128,208],'cell':256,'columns':10,'source_size':list(img.size),'peak_frame':max(range(len(frame_energy)),key=lambda i:frame_energy[i])}
 # User-supplied blue sword reference, isolated and quantized to 46x94 pixels.
 # Preserve the silhouette. The large sword uses the full-resolution source;
 # small sword is nearest-neighbour scaled only at runtime.

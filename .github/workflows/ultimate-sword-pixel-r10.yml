@@ -22,7 +22,7 @@ jobs:
           p=labs/ultimate-sword-pixel-r10
           mkdir -p "$p/source" "$p/art" evidence
           base=https://raw.githubusercontent.com/BaronCyrus/PixelEffects/6fff781bb7ba26eefe31232938d8160fbd9a06ed/Packages/com.baroncyrus.pixelfx/Effects
-          for path in arcane/spell-charge arcane/magic-circle-cast holy/smite impacts/hit-spark impacts/ground-slam melee/sword-slash; do
+          for path in arcane/spell-charge arcane/magic-circle-cast holy/smite impacts/hit-spark impacts/ground-slam melee/sword-slash arcane/mana-burst arcane/rune-circle; do
             name=${path##*/}
             for suffix in .png .png.meta .asset; do
               curl -fL --retry 3 "$base/$path$suffix" -o "$p/source/$name$suffix"
