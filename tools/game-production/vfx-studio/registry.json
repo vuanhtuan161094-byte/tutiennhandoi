@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "approvals": [
+    {
+      "id": "sword-blue-wow",
+      "scope": "lab-visual-only",
+      "status": "owner-approved",
+      "sha": "3dbf10421bed04e5c0f3119b901433ab1f1fe432",
+      "run": 46618452017,
+      "artifact": 15470538830,
+      "skills": [
+        "Xuyên Vân Kiếm",
+        "Vạn Diệp Kiếm",
+        "Huyền Kiếm Trận"
+      ],
+      "method": "Unity source atlas pivots + six-level contrast grading + authored motion; immutable benchmark",
+      "entry": "labs/ultimate-sword-pixel-r10/prepare.py"
+    },
+    {
+      "id": "blue-ultimate",
+      "status": "candidate",
+      "sha": "63cf75258c4c4470e0b1495b8d2f32b9c05cf3ce",
+      "run": 46581203859,
+      "artifact": 15455211781
+    },
+    {
+      "id": "dark-sword-r7",
+      "status": "technical-pass-art-pending",
+      "sha": "70ae15a7c0f9f42a4226b8c7f5a3d14e76f98f16",
+      "run": 46768195932,
+      "artifact": 15551750745,
+      "preset": "presets/dark-sword-r7.json"
+    }
+  ],
+  "rejected_methods": [
+    "unvalidated polygon-only hero weapons",
+    "hand-made thin geometric formations replacing proven animated source recipes",
+    "poster or concept presented as runtime",
+    "unverified crop or nonuniform sword scale",
+    "technical CI pass presented as visual approval"
+  ]
+}

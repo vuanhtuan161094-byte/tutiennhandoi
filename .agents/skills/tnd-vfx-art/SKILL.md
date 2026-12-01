@@ -17,3 +17,6 @@ Read `docs/design/ART_STYLE_LOCK_V1_20261201.md` first for visual decisions. Use
 
 ## Owner scope amendment (2026-12-01)
 The new authorized Lab scope includes pierce/fan/array in addition to prior ultimate. Preserve individual geometry and timings, existing characters/world and production approval gates. High-contrast palette is for weapons and VFX, not a mandate for map recolor.
+
+## VFX Studio v1 — continuous production (owner requested)
+For all scoped skill VFX work read `tools/game-production/vfx-studio/README.md` and run `python tools/game-production/vfx-studio/studio.py list` before creating assets. Use shared presets and pinned source baker, preserve approved blue WOW and approved weapon references, compare exact runtime footage, register user approvals by SHA. Do not default to procedural geometric weapons/formation, posters, new tools or full rework. Art style lock is weapons/VFX only. R7 dark candidate is technical PASS, not owner art approval. Existing Lab branch scope, no main merge, no gameplay/save changes. This newer workflow supersedes obsolete one-ultimate-only scope or no-new-tool text for the explicitly authorized VFX Studio, not production gates.
