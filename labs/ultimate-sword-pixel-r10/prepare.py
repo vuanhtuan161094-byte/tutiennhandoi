@@ -6,7 +6,7 @@ src=root/'source'; out=root/'sprites'; out.mkdir(exist_ok=True)
 # Unity source sheets are irregularly packed. Decode original pivot and sequence,
 # not fixed-grid guesses. All output cels share anchor (128,208).
 manifest={}
-for name in ['spell-charge','magic-circle-cast','smite','hit-spark']:
+for name in ['spell-charge','magic-circle-cast','smite','hit-spark','ground-slam','sword-slash']:
     img=Image.open(src/(name+'.png')).convert('RGBA')
     meta=(src/(name+'.png.meta')).read_text()
     data=(src/(name+'.asset')).read_text()
@@ -31,7 +31,7 @@ for name in ['spell-charge','magic-circle-cast','smite','hit-spark']:
         frame=img.crop((x,img.height-y-h,x+w,img.height-y))
         # Remove baked low-level bloom, preserve pixel silhouette; jade/gold palette.
         pixels=[]
-        palette=[(24,28,92),(45,44,164),(53,77,226),(25,155,242),(61,224,251),(230,251,255)]
+        palette=[(24,28,92),(58,45,158),(52,80,232),(19,156,246),(63,229,255),(230,251,255)]
         for r,g,b,a in frame.getdata():
             v=max(r,g,b)
             if v<54 or a<10:

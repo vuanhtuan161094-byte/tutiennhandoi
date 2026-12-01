@@ -22,7 +22,7 @@ jobs:
           p=labs/ultimate-sword-pixel-r10
           mkdir -p "$p/source" "$p/art" evidence
           base=https://raw.githubusercontent.com/BaronCyrus/PixelEffects/6fff781bb7ba26eefe31232938d8160fbd9a06ed/Packages/com.baroncyrus.pixelfx/Effects
-          for path in arcane/spell-charge arcane/magic-circle-cast holy/smite impacts/hit-spark; do
+          for path in arcane/spell-charge arcane/magic-circle-cast holy/smite impacts/hit-spark impacts/ground-slam melee/sword-slash; do
             name=${path##*/}
             for suffix in .png .png.meta .asset; do
               curl -fL --retry 3 "$base/$path$suffix" -o "$p/source/$name$suffix"
@@ -49,13 +49,13 @@ jobs:
           p=labs/ultimate-sword-pixel-r10
           godot --headless --path "$p" --import 2>&1 | tee evidence/import.log
           godot --headless --path "$p" --check-only --script res://preview.gd 2>&1 | tee evidence/parse.log
-          for mode in normal slow isolated; do
+          for mode in normal slow isolated mid; do
             frames=171
             if [ "$mode" = slow ]; then frames=488; fi
             xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" --write-movie "$RUNNER_TEMP/$mode.avi" --fixed-fps 60 --quit-after "$frames" -- "$mode" 2>&1 | tee "evidence/$mode.log"
             ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/$mode.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart "evidence/$mode.mp4"
           done
-          for t in 0.75 0.9 1.05 1.2 1.35 1.45 1.6 1.9; do
+          for t in 0.75 0.9 1.05 1.2 1.3 1.35 1.40 1.45 1.55 1.7 1.9; do
             ffmpeg -hide_banner -loglevel error -y -ss "$t" -i evidence/normal.mp4 -frames:v 1 "evidence/phase-$t.png"
           done
           if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|Assertion failed' evidence/*.log; then exit 1; fi
