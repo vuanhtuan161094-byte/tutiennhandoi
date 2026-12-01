@@ -48,6 +48,7 @@ jobs:
         run: |
           set -euo pipefail
           p=labs/ultimate-sword-pixel-r10
+          touch "$p/dark/.gdignore"
           godot --headless --path "$p" --import 2>&1 | tee evidence/import.log
           godot --headless --path "$p" --check-only --script res://preview.gd 2>&1 | tee evidence/parse.log
           godot --headless --path "$p" --check-only --script res://skills_preview.gd 2>&1 | tee evidence/skills-parse.log

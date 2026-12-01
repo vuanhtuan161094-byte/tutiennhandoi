@@ -104,7 +104,7 @@ def descent(f,n):
     for j in range(15):
         dx=rng.uniform(-40,40); length=rng.uniform(28,99)
         x=96+dx*(.65+.35*u); y=109-rng.uniform(0,26)
-        y0=y-length*(.42+.58*u); width=2+int(rng.random()*5)
+        y0=max(5,y-length*(.42+.58*u)); width=2+int(rng.random()*5)
         poly(d,[(x-dx*.45,y0),(x+width,y-9),(x,y),(x-width,y-12)],1+j%2)
         line(d,[(x-dx*.35,y0+13),(x,y-10)],4 if j%3 else 5)
         if j%4==0: line(d,[(x,y-34),(x,y-13)],6)
