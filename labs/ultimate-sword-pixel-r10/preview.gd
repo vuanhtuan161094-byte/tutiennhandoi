@@ -61,7 +61,7 @@ func make_fx(tex: Texture2D,z: int) -> Sprite2D:
 	s.region_enabled=true
 	s.region_filter_clip_enabled=true
 	s.centered=false
-	s.offset=Vector2(-128,-184)
+	s.offset=Vector2(-128,-208)
 	return s
 
 func pose(actor: AnimatedSprite2D,clip: StringName,age: float,height: float) -> void:
@@ -89,7 +89,8 @@ func show_frame(s: Sprite2D,name: String,index: int,at: Vector2,scale_value: flo
 	var count:=int(metadata[name]["frames"])
 	s.visible=index>=0 and index<count
 	if not s.visible: return
-	s.region_rect=Rect2((index%6)*256,(index/6)*256,256,256)
+	var columns:=int(metadata[name]["columns"])
+	s.region_rect=Rect2((index%columns)*256,int(index/columns)*256,256,256)
 	s.position=at.round()
 	s.scale=Vector2.ONE*scale_value
 
@@ -104,7 +105,6 @@ func render_at(time: float) -> void:
 	var p:=clampf(age/CAST,0.0,1.0)
 	var post:=age-CAST
 	var focus:=TARGET+Vector2(0,-145)
-	var summon:=smoothstep(0.04,0.27,p)
 	var gather:=smoothstep(0.32,0.65,p)
 	for i in range(swords.size()):
 		var angle:=TAU*float(i)/float(swords.size())+p*1.4
@@ -123,7 +123,7 @@ func render_at(time: float) -> void:
 	show_frame(circle,"magic-circle-cast",int(clampf(p*0.60+maxf(0.0,post)*0.8,0.0,1.0)*float(circle_count)),TARGET,1.0)
 	circle.visible=circle.visible and age>=0.12
 	# Start actual impact only at cast resolve; no premature damage flash.
-	show_frame(smite,"smite",int(floor(post*45.0)) if post>=0.0 else -1,TARGET,1.0)
+	show_frame(smite,"smite",int(floor(post*60.0))+1 if post>=0.0 else -1,TARGET,1.0)
 	show_frame(hit,"hit-spark",int(floor(post*30.0)) if post>=0.0 else -1,TARGET+Vector2(0,-40),1.0)
 	caster.position=CASTER+Vector2(-35.0*(1.0-smoothstep(0.0,START,time)),0)
 	if age<0.0: pose(caster,&"walk_right",time,100.0)
