@@ -205,3 +205,6 @@ Read [.agents/skills/game-production-toolchain/SKILL.md](.agents/skills/game-pro
 
 ## ART STYLE V1 — owner-approved 2026-12-01
 Read `docs/design/ART_STYLE_LOCK_V1_20261201.md` before art/VFX/character tasks. High-fidelity 2D pixel fantasy, high-contrast energy, cultivation theme without mandatory antique Chinese weapon design. This supersedes conflicting old visual-direction guidance, not gameplay or release locks. Current open VFX scope is Thiên Kiếm Quy Nhất only; retain the blue reference, actual Godot evidence, and owner visual approval. No ImageGen substitutes, no new tool, no rig, no cultivation actor in PvE. Style approved does not mean the skill is approved.
+
+## ART STYLE V1 scope amendment (2026-12-01)
+Latest owner permits additional Sword V3 VFX candidates. High-contrast palette applies to weapons/VFX; keep world and existing actor assets unchanged. See ART_STYLE_LOCK_V1_20261201.md amendment. No production integration without approval.

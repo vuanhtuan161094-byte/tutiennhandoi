@@ -1,4 +1,4 @@
-name: Pixel ultimate - one skill visual evidence
+name: Pixel Sword VFX - three skill candidates
 on:
   push:
     branches: [lab/vfx-d-r5-source-materials]
@@ -22,7 +22,7 @@ jobs:
           p=labs/ultimate-sword-pixel-r10
           mkdir -p "$p/source" "$p/art" evidence
           base=https://raw.githubusercontent.com/BaronCyrus/PixelEffects/6fff781bb7ba26eefe31232938d8160fbd9a06ed/Packages/com.baroncyrus.pixelfx/Effects
-          for path in arcane/spell-charge arcane/magic-circle-cast holy/smite impacts/hit-spark impacts/ground-slam melee/sword-slash arcane/mana-burst arcane/rune-circle; do
+          for path in arcane/spell-charge arcane/magic-circle-cast holy/smite impacts/hit-spark impacts/ground-slam melee/sword-slash arcane/mana-burst arcane/rune-circle melee/thrust; do
             name=${path##*/}
             for suffix in .png .png.meta .asset; do
               curl -fL --retry 3 "$base/$path$suffix" -o "$p/source/$name$suffix"
@@ -49,20 +49,27 @@ jobs:
           p=labs/ultimate-sword-pixel-r10
           godot --headless --path "$p" --import 2>&1 | tee evidence/import.log
           godot --headless --path "$p" --check-only --script res://preview.gd 2>&1 | tee evidence/parse.log
-          for mode in normal slow isolated mid; do
-            frames=171
-            if [ "$mode" = slow ]; then frames=488; fi
-            xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" --write-movie "$RUNNER_TEMP/$mode.avi" --fixed-fps 60 --quit-after "$frames" -- "$mode" 2>&1 | tee "evidence/$mode.log"
-            ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/$mode.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart "evidence/$mode.mp4"
+          godot --headless --path "$p" --check-only --script res://skills_preview.gd 2>&1 | tee evidence/skills-parse.log
+          for skill in pierce fan array; do
+            for mode in normal slow; do
+              frames=171
+              if [ "$mode" = slow ]; then frames=489; fi
+              name="$skill-$mode"
+              xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" res://skills_preview.tscn --write-movie "$RUNNER_TEMP/$name.avi" --fixed-fps 60 --quit-after "$frames" -- "$skill" "$mode" 2>&1 | tee "evidence/$name.log"
+              ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/$name.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart "evidence/$name.mp4"
+            done
+            for stamp in 0.75 0.95 1.05 1.30 1.60 1.90; do
+              ffmpeg -hide_banner -loglevel error -y -ss "$stamp" -i "evidence/$skill-normal.mp4" -frames:v 1 "evidence/$skill-$stamp.png"
+            done
           done
-          for t in 0.75 0.9 1.05 1.2 1.3 1.35 1.40 1.45 1.55 1.7 1.9; do
-            ffmpeg -hide_banner -loglevel error -y -ss "$t" -i evidence/normal.mp4 -frames:v 1 "evidence/phase-$t.png"
-          done
+          # Preserve the original ultimate as regression evidence.
+          xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" --write-movie "$RUNNER_TEMP/ultimate.avi" --fixed-fps 60 --quit-after 171 -- normal 2>&1 | tee evidence/ultimate.log
+          ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/ultimate.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart evidence/ultimate.mp4
           if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|Assertion failed' evidence/*.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pixel-ultimate-${{ github.sha }}
+          name: pixel-sword-skills-${{ github.sha }}
           path: evidence/
           if-no-files-found: warn
           retention-days: 7

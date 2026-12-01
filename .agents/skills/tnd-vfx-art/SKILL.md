@@ -14,3 +14,6 @@ Retain applicable non-conflicting legacy procedures from Git history and reposit
 
 ## ART STYLE V1 (owner-approved 2026-12-01)
 Read `docs/design/ART_STYLE_LOCK_V1_20261201.md` first for visual decisions. Use high-contrast 2D pixel fantasy energy; source individual pixel sprites and authored animations, preserve alpha/pivots, use selective emissive and event-aligned composition. Avoid antique-jian defaults, 3D conversion, AI sheets/posters, procedural blade geometry, excessive bloom. Current scope: only Thiên Kiếm Quy Nhất, existing blue pixel Lab; no other skill or production integration until visual approval. Existing reuse/no-new-art and runtime authority rules remain binding.
+
+## Owner scope amendment (2026-12-01)
+The new authorized Lab scope includes pierce/fan/array in addition to prior ultimate. Preserve individual geometry and timings, existing characters/world and production approval gates. High-contrast palette is for weapons and VFX, not a mandate for map recolor.
