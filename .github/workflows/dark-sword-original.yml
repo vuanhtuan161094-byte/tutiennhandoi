@@ -1,4 +1,4 @@
-name: Dark sword - R4 reference sprite runtime
+name: Dark sword - R5 eclipse choreography
 on:
   push:
     branches: [lab/vfx-d-r5-source-materials]
@@ -27,6 +27,7 @@ jobs:
           mkdir -p "$p/dark/generated"
           python3 -c 'from PIL import Image; import sys; from pathlib import Path; d=Path(sys.argv[1]); a=Image.open(d/"void_blade.png").convert("RGBA"); b=Image.open(d/"void_sigil.png").convert("RGBA"); assert a.size==(59,144) and b.size==(144,144); assert a.getchannel("A").getextrema()==(0,255) and b.getchannel("A").getextrema()==(0,255)' "$p/dark/reference"
           cp -a "$p/dark/reference" evidence/reference-sprites
+          /usr/bin/python3 "$p/dark/eclipse-art.py"
           git clone -q https://github.com/patch-gg/pixelfx.git /tmp/pixelfx
           git -C /tmp/pixelfx checkout --detach 5294518ce7c72e48b6100a744596e0acf57f2826
           cp /tmp/pixelfx/LICENSE evidence/PIXELFX-LICENSE.txt
@@ -61,14 +62,14 @@ jobs:
             xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" --write-movie "$RUNNER_TEMP/$mode.avi" --fixed-fps 60 --quit-after "$frames" -- "$mode" 2>&1 | tee "evidence/$mode.log"
             ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/$mode.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart "evidence/$mode.mp4"
           done
-          for stamp in 0.60 0.80 0.95 1.05 1.10 1.20 1.30 1.35 1.42 1.55 1.75 1.95; do
+          for stamp in 0.60 0.70 0.80 0.90 0.95 1.05 1.10 1.20 1.25 1.30 1.35 1.42 1.55 1.75 1.95 2.15; do
             ffmpeg -hide_banner -loglevel error -y -ss "$stamp" -i evidence/normal.mp4 -frames:v 1 "evidence/phase-$stamp.png"
           done
           if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|Assertion failed' evidence/*.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: dark-r4-${{ github.sha }}
+          name: dark-r5-${{ github.sha }}
           path: evidence/
           if-no-files-found: warn
           retention-days: 7

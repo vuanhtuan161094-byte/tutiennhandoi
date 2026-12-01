@@ -1,10 +1,12 @@
 extends Node2D
-## R4: reference-derived pixel weapon and sigil; Pixelfx-source animated VFX. Presentation only.
+## R5: Eclipse Fang, broken ground formation, source-engine choreography. Presentation only.
 const ACTOR=preload("res://art/native_reuse/aschar48/animations.tres")
 const MONSTER=preload("res://art/native_reuse/monster/animations.tres")
-const BLADE=preload("res://dark/reference/void_blade.png")
+const BLADE=preload("res://dark/generated/eclipse-blade.png")
+const MINOR=preload("res://dark/generated/eclipse-shard.png")
 const FX_SHADER=preload("res://dark/light_layers.gdshader")
-const SEAL=preload("res://dark/reference/void_sigil.png")
+const SEAL=preload("res://dark/generated/formation-color.png")
+const RELAY=preload("res://dark/generated/relay-color.png")
 const VORTEX=preload("res://dark/generated/flame-color.png")
 const DESCENT=preload("res://dark/generated/wake-color.png")
 const IMPACT=preload("res://dark/generated/slam-color.png")
@@ -26,6 +28,7 @@ var orbit: Array[Sprite2D]=[]
 var mist: Sprite2D
 var field: Sprite2D
 var gather: Sprite2D
+var link: Sprite2D
 var trail: Sprite2D
 var strike: Sprite2D
 var echo: Sprite2D
@@ -92,7 +95,8 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg=="slow": speed=0.35
 		if arg=="mid": RenderingServer.set_default_clear_color(Color(0.24,0.27,0.29))
-	field=sprite(SEAL,0)
+	field=sprite(SEAL,0,true)
+	link=sprite(RELAY,4,true)
 	mist=sprite(VORTEX,1,true)
 	gather=sprite(CHARGE,2,true)
 	flame_left=sprite(VORTEX,2,true)
@@ -103,7 +107,7 @@ func _ready() -> void:
 	echo=sprite(BLADE,3)
 	main=sprite(BLADE,4)
 	for i in range(5):
-		orbit.append(sprite(BLADE,3))
+		orbit.append(sprite(MINOR,3))
 	caster=actor(ACTOR,&"idle_right",ORIGIN)
 	for at in feet:
 		mobs.append(actor(MONSTER,&"stand",at))
@@ -119,40 +123,51 @@ func render_at(time: float) -> void:
 	elif post<0.16: pose(caster,&"attack_right",post)
 	else: pose(caster,&"idle_right",post)
 	var active:=age>=0.0
-	cel(gather,int(p*31.0) if active and p<0.68 else -1,32,ORIGIN+Vector2(32,-33),1.45,smoothstep(0.0,0.14,p)*(1.0-smoothstep(0.48,0.68,p)))
-	# The sigil is a true circle and keeps uniform scale throughout.
-	var seal_alpha:=smoothstep(0.04,0.25,p)*(1.0-smoothstep(0.48,1.08,post))
-	var seal_scale:=lerpf(0.78,1.95,smoothstep(0.0,0.30,p))
-	blade(field,TARGET,0.17*maxf(age,0.0),seal_scale,seal_alpha*0.88 if active else 0.0)
+	# Hand charge passes into the field, rather than two unrelated effects.
+	cel(gather,int(p*31.0) if active and p<0.36 else -1,32,ORIGIN+Vector2(32,-33),1.25,smoothstep(0.0,0.10,p)*(1.0-smoothstep(0.23,0.36,p)))
+	var send:=smoothstep(0.12,0.36,p)
+	var link_at:=(ORIGIN+Vector2(30,-38)).lerp(TARGET+Vector2(0,-13),send)
+	cel(link,int(clampf((p-0.12)/0.24,0.0,1.0)*21.0) if active and p>=0.12 and p<0.36 else -1,28,link_at,1.45,1.0)
+	# Ground projected geometry is baked in its own coordinates, no disk.
+	var field_time:=maxf(0.0,age-0.19)
+	var field_frame:=int((field_time*0.90/0.71 if post<0.0 else 0.90+post)*30.0)
+	cel(field,field_frame if active and age>0.19 else -1,64,TARGET,1.65,0.90)
 	var fire_f:=int(maxf(0.0,age)*30.0)%48 if active else -1
-	var fire_a:=smoothstep(0.1,0.40,p)*(1.0-smoothstep(0.77,1.0,p))
-	cel(mist,fire_f,48,TARGET+Vector2(0,-8),2.0,fire_a)
-	cel(flame_left,(fire_f+11)%48 if active else -1,48,TARGET+Vector2(-68,12),1.35,fire_a*0.78)
-	cel(flame_right,(fire_f+24)%48 if active else -1,48,TARGET+Vector2(68,12),1.35,fire_a*0.78)
+	var fire_a:=smoothstep(0.25,0.44,p)*(1.0-smoothstep(0.67,0.85,p))
+	cel(mist,fire_f,48,TARGET+Vector2(0,-8),1.35,fire_a*0.73)
+	cel(flame_left,(fire_f+11)%48 if active else -1,48,TARGET+Vector2(-82,17),1.05,fire_a*0.7)
+	cel(flame_right,(fire_f+24)%48 if active else -1,48,TARGET+Vector2(82,17),1.05,fire_a*0.7)
+	var merge:=smoothstep(0.49,0.75,p)
+	var form:=smoothstep(0.66,0.76,p)
+	var fall:=pow(clampf((p-0.79)/0.21,0.0,1.0),2.0)
+	var sz:=1.45
+	var rise:=135.0*(1.0-fall)
+	var h:=TARGET+Vector2(0,-float(BLADE.get_height())*0.5*sz-rise)
 	for i in range(5):
-		var a:=TAU*float(i)/5.0+p*7.0
-		var r:=lerpf(115.0,42.0,smoothstep(0.56,0.77,p))
-		var point:=TARGET+Vector2(cos(a)*r,sin(a)*r*0.47-125)
-		blade(orbit[i],point,a+PI/2.0,0.56,smoothstep(0.23+0.035*i,0.36+0.035*i,p)*(1.0-smoothstep(0.67,0.79,p)) if active else 0.0)
-	var form:=smoothstep(0.38,0.62,p)
-	var fall:=pow(clampf((p-0.76)/0.24,0.0,1.0),2.3)
-	var sz:=lerpf(0.95,1.72,form)
-	var h:=TARGET+Vector2(0,-float(BLADE.get_height())*0.5*sz-75.0*(1.0-fall))
-	blade(main,h,PI,sz,form*(1.0-smoothstep(0.025,0.16,post)) if active else 0.0)
-	blade(echo,h+Vector2(0,-35),PI,sz,0.14*smoothstep(0.82,0.95,p)*(1.0-smoothstep(0.0,0.08,post)) if active else 0.0)
-	cel(trail,int(clampf((p-0.74)/0.26,0.0,1.0)*15.0)+int(maxf(0.0,post)*60.0) if active and p>0.74 and post<0.20 else -1,32,TARGET+Vector2(0,-12),1.85,0.90*(1.0-smoothstep(0.02,0.20,post)))
-	cel(strike,int(post*43.0) if post>=0.0 else -1,68,TARGET,1.65,1.0-smoothstep(0.85,1.5,post))
-	cel(secondary,int(post*34.0) if post>=0.0 else -1,48,TARGET,1.4,1.0-smoothstep(0.85,1.35,post))
+		var a:=TAU*float(i)/5.0+p*5.0
+		var point:=TARGET+Vector2(cos(a)*118.0,sin(a)*52.0-100.0)
+		var at:=point.lerp(h,merge)
+		var aim:=lerp_angle(a+PI/2.0,PI,merge)
+		blade(orbit[i],at,aim,0.95,smoothstep(0.25+0.025*i,0.36+0.025*i,p)*(1.0-smoothstep(0.72,0.77,p)) if active else 0.0)
+		orbit[i].z_index=2 if sin(a)<0.0 else 4
+	blade(main,h,PI,sz,form*(1.0-smoothstep(0.10,0.32,post)) if active else 0.0)
+	blade(echo,h+Vector2(0,-25),PI,sz,0.15*smoothstep(0.85,0.94,p)*(1.0-smoothstep(0.0,0.08,post)) if active else 0.0)
+	# Wake follows the descending sword tip; the long axis is never scaled nonuniformly.
+	cel(trail,int(clampf((p-0.79)/0.21,0.0,1.0)*15.0)+int(maxf(0.0,post)*60.0) if active and p>0.79 and post<0.20 else -1,32,TARGET+Vector2(0,-rise-22),1.25,0.74*(1.0-smoothstep(0.02,0.20,post)))
+	cel(strike,int(post*40.0) if post>=0.0 else -1,68,TARGET,1.55,0.82*(1.0-smoothstep(0.85,1.5,post)))
+	cel(secondary,int(post*32.0) if post>=0.0 else -1,48,TARGET,1.20,0.76*(1.0-smoothstep(0.85,1.35,post)))
 	for i in range(mobs.size()):
 		var a:=mobs[i]
 		a.position=feet[i]
 		a.modulate=Color.WHITE
-		if post>=0.0 and post<0.24:
-			pose(a,&"hit",post)
-			a.position+=Vector2(7 if i!=2 else -7,0)*(1.0-smoothstep(0.0,0.24,post))
-			a.modulate=Color(0.92,0.66,1.0).lerp(Color.WHITE,smoothstep(0.04,0.20,post))
+		var hit_age:=post-feet[i].distance_to(TARGET)/850.0
+		if hit_age>=0.0 and hit_age<0.28:
+			pose(a,&"hit",hit_age)
+			var away:=Vector2(1,0) if i==0 else TARGET.direction_to(feet[i])
+			a.position+=away*12.0*(1.0-smoothstep(0.04,0.28,hit_age))
+			a.modulate=Color(0.92,0.74,1.0).lerp(Color.WHITE,smoothstep(0.04,0.20,hit_age))
 		else: pose(a,&"stand",time)
-		cel(flashes[i],int(post*48.0) if post>=0.0 and post<0.28 else -1,24,feet[i]+Vector2(0,-37),0.62,0.7*(1.0-smoothstep(0.09,0.28,post)))
+		cel(flashes[i],int(hit_age*48.0) if hit_age>=0.0 and hit_age<0.28 else -1,24,feet[i]+Vector2(0,-37),0.62,0.52*(1.0-smoothstep(0.09,0.28,hit_age)))
 
 func _process(delta: float) -> void:
 	t+=delta*speed

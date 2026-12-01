@@ -43,9 +43,68 @@ const shatter={meta:{duration:1.55,loop:false,options:{palette,seed:72}},create(
  for(let i=0;i<18;i++)ps.spawn(P.SMOKE,R.range(-8,8),-R.range(2,8),R.range(-72,72),-R.range(8,58),R.range(.75,1.35),C[2],R.range(3,7),R.range(0,.10),PF.BACK);
  return {update(dt){t+=dt;ps.update(dt);bits.update(dt);lights.update(dt);},drawBack(p){ps.draw(p,"back");},draw(p){const f=1-smooth(0,.19,t);if(f>0){sparkle(p,0,-4,18*f+2,WHITE,C[5],f);p.glow(0,-5,38,C[5],.55*f);}bits.draw(p);ps.draw(p,"front");lights.draw(p);}};
 }};
+// R5: a formation on the ground plane, authored as a time-varying
+// set of broken eclipse sectors, not a squashed opaque illustration.
+const formation={meta:{duration:2.1,loop:false,options:{palette,seed:83}},draw(p,t,o){
+ const C=fit(o.palette,8),grow=smooth(0,.28,t),lock=smooth(.28,.60,t),hit=.90,post=Math.max(0,t-hit);
+ const decay=1-smooth(.13,.85,post),collapse=smooth(.02,.40,post),a=grow*decay;
+ if(a<=0)return;
+ const sy=.43,rot=t*.32;
+ const at=(r,g)=>[r*Math.cos(g),r*sy*Math.sin(g)];
+ const arc=(r,g0,g1,hot,alpha)=>{
+   const n=Math.ceil((g1-g0)*r*1.25);
+   let last=null;
+   for(let k=0;k<=n;k++){
+      const g=g0+(g1-g0)*k/n,pt=at(r,g);
+      const front=Math.sin(g)>0,edge=hot?C[6]:front?C[5]:C[3];
+      if(last){p.line(last[0],last[1],pt[0],pt[1],edge,alpha);if(hot)p.line(last[0],last[1]+1,pt[0],pt[1]+1,C[4],alpha*.8);}
+      if(k%12===0)p.glow(pt[0],pt[1],5,hot?C[5]:C[4],alpha*.20);
+      last=pt;
+   }
+ };
+ // Three sequential concentric broken rails, with open negative space.
+ for(let j=0;j<6;j++){
+   const g=rot+j*TAU/6,open=smooth(j*.045,j*.045+.12,t),dr=collapse*(8+(j%3)*6);
+   const span=(.80-.25*collapse)*open;
+   if(span<=0)continue;
+   arc(92+dr,g+.10,g+.10+span,j%3===0,a);
+   if(lock>0)arc(67-dr*.35,-g-.80*lock,-g+.05,j%2===0,a*lock*.86);
+   const [x,y]=at(80+dr,g+.51);
+   if(open>.7){
+     p.line(x-3,y,x,y-3,C[5],a);p.line(x,y-3,x+3,y,C[6],a);p.line(x+3,y,x,y+3,C[4],a);p.line(x,y+3,x-3,y,C[4],a);
+     p.glow(x,y,7,C[5],a*.32);
+     if(j%2===0&&lock>.3){const [x2,y2]=at(34,g+.51);p.line(x,y,x2,y2,C[3],a*lock*.75);}
+   }
+ }
+ // Four inward crescent seals that close then break outward at contact.
+ for(let j=0;j<4;j++){
+   const g=-rot*1.6+j*TAU/4,rr=32+collapse*22;
+   arc(rr,g+.10,g+.82,C[6]!==0,a*lock*.84);
+   const [x,y]=at(rr,g+.43);p.glow(x,y,9,C[4],a*lock*.24);
+ }
+ // Thin floor light only: no painted purple disk.
+ p.glow(0,0,32,C[3],a*.19);
+ if(post>0&&post<.6){
+   const f=1-smooth(.05,.6,post),r=14+post*130;
+   for(let j=0;j<5;j++){const g=j*TAU/5+rot;arc(r,g,g+.42,true,f*.82);}
+ }
+}};
+const relay={meta:{duration:.45,loop:false,options:{palette,seed:11}},draw(p,t,o){
+ const C=fit(o.palette,8),a=1-smooth(.30,.45,t);
+ if(a<=0)return;
+ for(let j=0;j<4;j++){
+  const x=-j*10,y=Math.sin(t*30-j*.8)*3;
+  p.beam(x-17,y,x,y,3-j*.4,C[3+j%3],a*.75);
+  p.glow(x,y,8-j,C[4],a*.24);
+ }
+ p.circle(0,0,4,C[1],a);p.ring(0,0,5,1,C[6],a);
+ p.glow(0,0,10,C[5],a*.40);unlight(p,-4,-4,4,4,(x,y)=>x*x+y*y<9,0);
+}};
+
 const W=320,H=288,AX=160,AY=236,COLS=8;
 const jobs=[
- {name:"seal",mod:rune,n:40,dt:1/30,opts:{palette,seed:18}},
+ {name:"formation",mod:formation,n:64,dt:1/30,opts:{palette,seed:83}},
+ {name:"relay",mod:relay,n:28,dt:1/60,opts:{palette,seed:11}},
  {name:"charge",mod:charge,n:32,dt:1/30,opts:{palette,seed:21,x:-15,y:22}},
  {name:"flame",mod:flames,n:48,dt:1/30,opts:{palette,seed:27}},
  {name:"wake",mod:wake,n:32,dt:1/60,opts:{palette,seed:41}},
