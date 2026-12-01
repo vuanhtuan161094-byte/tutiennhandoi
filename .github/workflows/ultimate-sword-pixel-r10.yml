@@ -22,7 +22,7 @@ jobs:
           p=labs/ultimate-sword-pixel-r10
           mkdir -p "$p/source" "$p/art" evidence
           base=https://raw.githubusercontent.com/BaronCyrus/PixelEffects/6fff781bb7ba26eefe31232938d8160fbd9a06ed/Packages/com.baroncyrus.pixelfx/Effects
-          for path in arcane/spell-charge arcane/magic-circle-cast holy/smite impacts/hit-spark impacts/ground-slam melee/sword-slash arcane/mana-burst arcane/rune-circle melee/thrust; do
+          for path in arcane/spell-charge arcane/magic-circle-cast holy/smite impacts/hit-spark impacts/ground-slam melee/sword-slash arcane/mana-burst arcane/rune-circle melee/thrust melee/spin-slash impacts/crit-hit; do
             name=${path##*/}
             for suffix in .png .png.meta .asset; do
               curl -fL --retry 3 "$base/$path$suffix" -o "$p/source/$name$suffix"
@@ -58,7 +58,7 @@ jobs:
               xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" res://skills_preview.tscn --write-movie "$RUNNER_TEMP/$name.avi" --fixed-fps 60 --quit-after "$frames" -- "$skill" "$mode" 2>&1 | tee "evidence/$name.log"
               ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/$name.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart "evidence/$name.mp4"
             done
-            for stamp in 0.75 0.95 1.05 1.30 1.60 1.90; do
+            for stamp in 0.75 0.90 0.95 1.00 1.05 1.10 1.20 1.30 1.60 1.90 2.05; do
               ffmpeg -hide_banner -loglevel error -y -ss "$stamp" -i "evidence/$skill-normal.mp4" -frames:v 1 "evidence/$skill-$stamp.png"
             done
           done

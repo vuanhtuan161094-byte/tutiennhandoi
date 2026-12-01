@@ -6,7 +6,7 @@ src=root/'source'; out=root/'sprites'; out.mkdir(exist_ok=True)
 # Unity source sheets are irregularly packed. Decode original pivot and sequence,
 # not fixed-grid guesses. All output cels share anchor (128,208).
 manifest={}
-for name in ['spell-charge','magic-circle-cast','smite','hit-spark','ground-slam','sword-slash','mana-burst','rune-circle','thrust']:
+for name in ['spell-charge','magic-circle-cast','smite','hit-spark','ground-slam','sword-slash','mana-burst','rune-circle','thrust','spin-slash','crit-hit']:
     img=Image.open(src/(name+'.png')).convert('RGBA')
     meta=(src/(name+'.png.meta')).read_text()
     data=(src/(name+'.asset')).read_text()
