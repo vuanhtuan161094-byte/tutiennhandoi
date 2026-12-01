@@ -2,7 +2,7 @@ extends Node2D
 ## R5: Eclipse Fang, broken ground formation, source-engine choreography. Presentation only.
 const ACTOR=preload("res://art/native_reuse/aschar48/animations.tres")
 const MONSTER=preload("res://art/native_reuse/monster/animations.tres")
-const BLADE=preload("res://dark/generated/eclipse-blade.png")
+const BLADE=preload("res://dark/reference/approved-blade.png")
 const MINOR=preload("res://dark/generated/eclipse-shard.png")
 const FX_SHADER=preload("res://dark/light_layers.gdshader")
 const SEAL=preload("res://dark/generated/formation-color.png")
@@ -96,6 +96,7 @@ func _ready() -> void:
 		if arg=="slow": speed=0.35
 		if arg=="mid": RenderingServer.set_default_clear_color(Color(0.24,0.27,0.29))
 	field=sprite(SEAL,0,true)
+	field.offset=Vector2(-160,-220)
 	link=sprite(RELAY,4,true)
 	mist=sprite(VORTEX,1,true)
 	gather=sprite(CHARGE,2,true)
@@ -140,7 +141,7 @@ func render_at(time: float) -> void:
 	var merge:=smoothstep(0.49,0.75,p)
 	var form:=smoothstep(0.66,0.76,p)
 	var fall:=pow(clampf((p-0.79)/0.21,0.0,1.0),2.0)
-	var sz:=1.45
+	var sz:=1.18
 	var rise:=135.0*(1.0-fall)
 	var h:=TARGET+Vector2(0,-float(BLADE.get_height())*0.5*sz-rise)
 	for i in range(5):

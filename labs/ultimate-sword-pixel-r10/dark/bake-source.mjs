@@ -103,7 +103,6 @@ const relay={meta:{duration:.45,loop:false,options:{palette,seed:11}},draw(p,t,o
 
 const W=320,H=288,AX=160,AY=236,COLS=8;
 const jobs=[
- {name:"formation",mod:formation,n:64,dt:1/30,opts:{palette,seed:83}},
  {name:"relay",mod:relay,n:28,dt:1/60,opts:{palette,seed:11}},
  {name:"charge",mod:charge,n:32,dt:1/30,opts:{palette,seed:21,x:-15,y:22}},
  {name:"flame",mod:flames,n:48,dt:1/30,opts:{palette,seed:27}},
