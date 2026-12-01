@@ -23,7 +23,7 @@ jobs:
           mkdir -p evidence "$p/art"
           git rev-parse HEAD > evidence/source-sha.txt
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri python3-pil python3-venv
+          sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri python3-pil python3-numpy python3-venv
           /usr/bin/python3 "$p/dark/paint.py" | tee evidence/paint.log
           python3 -m venv --system-site-packages /tmp/pixel-tools
           /tmp/pixel-tools/bin/pip install rectpack==0.2.2

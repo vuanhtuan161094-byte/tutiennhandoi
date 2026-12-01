@@ -1,5 +1,5 @@
 """Original hand-authored pixel cel art for Hac Thien Diet Kiem.
-No imported images, AI images, recoloring, external VFX or source atlas.
+No imported images, AI images, recoloring, external VFX or source atlas. R2 uses authored raster strips and noise-field material shading.
 Pillow paints at native resolution; transparent cels, deterministic seed.
 """
 from pathlib import Path
@@ -8,7 +8,7 @@ import math as m, random, json, hashlib
 root=Path(__file__).resolve().parent
 out=root/'generated'
 out.mkdir(exist_ok=True)
-P=['#100919','#24112f','#41165c','#7021a2','#ad36e4','#f044b7','#ff91eb','#fff0fa']
+P=['#110b1c','#231032','#431566','#7927ad','#b844ea','#ef4dbd','#ffafea','#fff4ff']
 S=192
 A=(96,128)
 def canvas(w=S,h=S): return Image.new('RGBA',(w,h))
@@ -17,134 +17,200 @@ def line(d,pts,c,w=1): d.line([(round(x),round(y)) for x,y in pts],fill=P[c],wid
 def dot(d,x,y,c,n=1): d.rectangle((round(x),round(y),round(x)+n-1,round(y)+n-1),fill=P[c])
 def polar(a,r,ry=1,c=A): return (c[0]+r*m.cos(a),c[1]+r*ry*m.sin(a))
 def smooth(x): x=max(0,min(1,x)); return x*x*(3-2*x)
+# Explicit raster design, each character is one authored native pixel.
+# '.' transparent; lower-case facets, upper-case bright edge, X dark silhouette.
+# Rows are authored clusters, not polygon outlines or a recolored source blade.
+# Horizontal positions are padded to 34 px; the weapon is displayed at 2x.
+PALETTE={'.':(0,0,0,0),'X':'#10091b','a':'#251331','b':'#3c2057','c':'#55347f','d':'#8051b3','e':'#bf77ed','f':'#f49fe7','g':'#fff0fa','p':'#b1228b','q':'#ed43bf','h':'#2d2849','i':'#5e4b84','j':'#aa98cc'}
+# These strips start at a specified x-coordinate; repeated rows express
+# stepped pixel clusters. Each line is (repeat, x, explicit raster strip).
+ROWS=[
+(1,16,'g'),(1,15,'efg'),(1,15,'efgX'),(2,14,'eacfgX'),
+(2,14,'eabcfX'),(2,13,'deabcfpX'),(2,13,'deabcpqX'),
+(2,12,'XdeabcpqfX'),(2,12,'XdeabccpfX'),(2,12,'XdeahcbqfX'),
+(2,11,'XcdeahcbqfeX'),(2,11,'XcdeahccpqfX'),(1,10,'XcdeabhcbpqfeX'),
+(1,10,'XcdeabcbbpqfeX'),(1,9,'XcdeXabcbpqfeX'),(1,10,'XdeXabcbpqfX'),
+(1,11,'XedabccqfX'),(2,11,'XedabcqpfX'),(2,10,'XcedabcbqfeX'),
+(2,10,'XcedabcbpfeX'),(1,9,'XcedabccbpqfeX'),(1,8,'XcdeXabccbpqfeXX'),
+(1,7,'XcdeXXabccbpqfeXX'),(1,8,'XXeXabccbpqeXX'),(1,10,'XcdeabccqfX'),
+(1,11,'XdeabcqfeX'),(1,11,'XdeaabqfeX'),(1,12,'XdeabqfX'),
+(1,12,'XcdaaqfX'),(1,12,'XcdbqfeX'),
+(1,1,'eX...........XbqeX..........Xe'),
+(1,1,'feX.........XcdbqeX........Xef'),
+(1,2,'eecX......XcdeaqfeX......Xcee'),
+(1,3,'edcX....XcdeaaqfeeX....Xcde'),
+(1,4,'edccXX.XcdeabqfgecX.XXccde'),
+(1,5,'edcbbXXcdeaqfgfebXXbbcd'),
+(1,6,'XcdebbbcdeqfgfeecbbbedcX'),
+(1,7,'XcdbabccdeqfeecbaabdcX'),
+(1,8,'XXcbabXcdeqfeXbabdXX'),
+(1,10,'XXbXXcdeqeXXbXX'),
+(1,12,'XbXcdeqeXbX'),
+(1,13,'XcdeqeX'),
+(1,14,'XdeqeX'),
+(1,14,'XbbhbX'),
+(1,14,'XibhiX'),
+(1,14,'XhijhX'),
+(1,14,'XihhjX'),
+(1,14,'XbhihX'),
+(1,14,'XijhbX'),
+(1,14,'XhhijX'),
+(1,14,'XbhihX'),
+(1,13,'XcdeecX'),
+(1,12,'XcdeqfedX'),
+(1,12,'XdeqgfedX'),
+(1,13,'XdeqfeX'),
+(1,14,'XdeqX'),
+(1,15,'XfX'),
+(1,16,'X'),
+]
 def sword():
-    # Authored dark obsidian blade. Point up; stepped asymmetric crystal
-    # shoulders, facets, hooked crossguard, dark wrapped grip, amethyst pommel.
-    im=canvas(64,120); d=ImageDraw.Draw(im)
-    poly(d,[(32,2),(36,14),(40,33),(41,44),(45,56),(40,60),(41,73),(37,80),(41,84),(48,77),(53,76),(61,86),(55,84),(49,88),(44,96),(37,91),(36,105),(40,111),(34,117),(30,117),(24,111),(28,105),(27,91),(20,96),(15,88),(9,84),(3,86),(11,76),(16,77),(23,84),(27,80),(23,73),(24,60),(19,56),(23,44),(24,33),(28,14)],0)
-    poly(d,[(32,3),(36,15),(39,33),(40,45),(44,56),(38,60),(39,73),(34,82),(30,82),(25,73),(26,60),(21,56),(24,45),(25,33),(28,15)],3)
-    poly(d,[(32,7),(34,22),(34,47),(38,59),(34,77),(29,79),(28,70),(29,58),(26,48),(28,29)],1)
-    poly(d,[(32,5),(35,17),(38,38),(38,47),(42,55),(38,57),(35,47),(35,31)],5)
-    poly(d,[(31,13),(30,37),(28,47),(31,56),(29,69),(31,78),(33,70),(32,57),(35,47),(33,34)],2)
-    line(d,[(32,6),(31,23),(31,36),(29,46)],6,1)
-    line(d,[(38,36),(39,47),(42,55)],6,1)
-    line(d,[(27,34),(25,47),(22,55),(26,59)],4,1)
-    for pts in [[(34,26),(32,29),(34,36)],[(33,46),(30,50),(32,55),(31,62)],[(36,62),(34,66),(35,73)]]:
-        line(d,pts,5,1)
-    # Hooked guard, individually designed angular facets and dark inner metal.
-    for s in [-1,1]:
-        def mirror(pts): return [(32+s*x,y) for x,y in pts]
-        poly(d,mirror([(4,81),(10,84),(16,78),(21,78),(28,85),(21,83),(16,88),(12,94),(6,90)]),3)
-        poly(d,mirror([(5,84),(12,87),(17,81),(21,80),(17,85),(12,91),(8,88)]),1)
-        line(d,mirror([(4,81),(10,84),(16,78),(21,78),(27,85)]),6)
-        line(d,mirror([(12,94),(16,88),(21,83)]),4)
-    poly(d,[(32,76),(39,84),(32,93),(25,84)],4)
-    poly(d,[(32,79),(36,84),(32,89),(28,84)],6)
-    dot(d,31,83,7,2)
-    poly(d,[(29,92),(35,92),(35,106),(29,106)],2)
-    for y in range(94,106,3):
-        line(d,[(29,y+1),(34,y)],4)
-    poly(d,[(32,104),(39,111),(32,118),(25,111)],3)
-    poly(d,[(32,107),(35,111),(32,115),(29,111)],5)
-    dot(d,31,110,6)
-    return im
+    rows=[]
+    for count,x,strip in ROWS:
+        assert x+len(strip)<=34,(x,strip)
+        rows.extend(['.'*x+strip+'.'*(34-x-len(strip))]*count)
+    im=Image.new('RGBA',(34,len(rows)))
+    from PIL import ImageColor
+    im.putdata([PALETTE[c] if isinstance(PALETTE[c],tuple) else ImageColor.getrgb(PALETTE[c])+(255,) for row in rows for c in row])
+    # explicit centered 68x148 sprite; no filtering.
+    return im.resize((68,2*im.height),Image.Resampling.NEAREST)
 
-def ribbon(d,a0,a1,r,width,phase,ry=.52,c=A):
-    # jagged tapered energy ribbons; discrete pixels, variable silhouette.
-    outer=[]; inner=[]; edge=[]
-    for i in range(41):
-        u=i/40; a=a0+(a1-a0)*u
-        taper=m.sin(m.pi*u)**.64
-        wave=2.2*m.sin(a*8+phase)+1.2*m.sin(a*19-phase)
-        rr=r+wave
-        ww=width*taper*(.8+.2*m.sin(a*11+phase))
-        outer.append(polar(a,rr+ww,ry,c)); inner.append(polar(a,rr-ww*.65,ry,c))
-        edge.append(polar(a,rr+ww*.55,ry,c))
-    poly(d,outer+inner[::-1],1)
-    poly(d,outer[4:-3]+edge[4:-3][::-1],3)
-    line(d,edge[8:-7],4,2)
-    line(d,edge[18:30],5,1)
-
-def seal(f,n):
-    im=canvas(); d=ImageDraw.Draw(im); u=f/(n-1); grow=smooth(u*3)
-    r=30+48*grow
-    for k in range(3):
-        for j in range(5):
-            a=j*m.tau/5+u*.6*(1 if k%2==0 else -1)
-            ribbon(d,a,a+1.02,r-k*9,1.8 if k==0 else 1.1,u*8,.40)
-    for j in range(8):
-        a=j*m.tau/8+u*.38; x,y=polar(a,r*.82,.40)
-        # small angular rune sigils
-        poly(d,[(x,y-4),(x+3,y),(x,y+4),(x-3,y)],3)
-        line(d,[(x-2,y),(x,y-3),(x+2,y)],5)
-        dot(d,x,y,6)
-    for j in range(5):
-        a=j*m.tau/5+u*.28
-        a1=polar(a,r*.64,.4); a2=polar(a+m.tau*2/5,r*.64,.4)
-        line(d,[a1,a2],2)
-    return im
+# Pixel field renderer: coherent, advected multi-frequency value noise.
+# Native pixel resolution, opaque dark cores and discrete luminous facets.
+import numpy as np
+from PIL import ImageColor
+Y,X=np.mgrid[0:S,0:S].astype(np.float32)
+xx=X-96; yy=Y-128
+PA=np.array([ImageColor.getrgb(c) for c in ['#110b1c','#231032','#431566','#7927ad','#b844ea','#ef4dbd','#ffafea','#fff4ff']],dtype=np.uint8)
+def smooth_field(t):
+    t=np.clip(t,0,1);return t*t*(3-2*t)
+def noise(x,y,t):
+    return (.47*np.sin(x*.118+y*.073+t*2.8)+.25*np.sin(x*.241-y*.19-t*4.1)+.17*np.sin(x*.43+y*.25+t*5.3)+.11*np.cos(x*.78-y*.51-t*2.1))
+def field_image(density,light,fade=1.0):
+    den=np.clip(density,0,1)
+    # A deliberately limited ramp. Core is black-violet, bright rims
+    # and hot turbulent ridges are separate from density.
+    level=np.floor(np.clip(light,0,.999)*8).astype(np.uint8)
+    rgba=np.zeros((S,S,4),np.uint8)
+    rgba[:,:,:3]=PA[level]
+    rgba[:,:,3]=(np.clip((den-.09)*2.25,0,1)*255*fade).astype(np.uint8)
+    rgba[:,:,:3][rgba[:,:,3]==0]=0
+    rgba[:2,:,:]=0;rgba[-2:,:,:]=0;rgba[:,:2,:]=0;rgba[:,-2:,:]=0
+    return Image.fromarray(rgba)
+def combine(*ims):
+    out=canvas()
+    for im in ims: out=Image.alpha_composite(out,im)
+    return out
 
 def vortex(f,n):
-    im=canvas(); d=ImageDraw.Draw(im); u=f/(n-1)
-    for k in range(5):
-        a=u*m.tau*1.4+k*m.tau/5
-        center=(96,111-k*8)
-        r=65-7*k-14*smooth(u)
-        ribbon(d,a,a+2.0,r,6-0.6*k,u*12+k,.49,center)
-    rng=random.Random(618)
-    for j in range(29):
-        a=rng.uniform(0,m.tau)+u*8; r=rng.uniform(22,79)*(1-.62*u)
-        x,y=polar(a,r,.64,(96,102-35*u))
-        dot(d,x,y,3+j%3,1+(j%7==0))
+    u=f/(n-1); t=u*3.2
+    # Broad coiling shadow masses: five vertically staggered, rotating
+    # elliptical lobes with ragged surfaces and a bright turbulent rim.
+    r=np.sqrt(xx**2+((yy+29)*1.58)**2)
+    a=np.arctan2((yy+29)*1.58,xx)
+    den=np.zeros_like(xx); lit=np.zeros_like(xx)
+    no=noise(xx,yy,t)
+    for k in range(3):
+        center_y=-14-k*22
+        rr=np.sqrt(xx**2+((yy-center_y)*1.95)**2)
+        aa=np.arctan2((yy-center_y)*1.95,xx)
+        radius=62-10*k-9*u+9*np.sin(aa*2+t+k)
+        phase=aa-2.8*t+k*1.5
+        gate=smooth_field((np.cos(phase)+.60)*1.8)
+        width=17-2*k+4*no
+        d=(1-np.abs(rr-radius)/(width+1))*gate
+        d=np.maximum(0,d+.34*no*gate)
+        edge=np.exp(-((rr-radius-width*.50-3*no)/(3.1+2*gate))**2)*gate
+        d*=smooth_field((yy+119)/12)*smooth_field((48-yy)/14)
+        den=np.maximum(den,d)
+        lit=np.maximum(lit,(.15+.32*smooth_field(d)+.55*edge)*gate)
+    # Internal twisting plumes expand and erode naturally.
+    plume=(.68-np.sqrt((xx/(35+10*np.cos(yy*.07-t)))**2+((yy+39)/54)**2)*.59+no*.40)
+    plume*=smooth_field((yy+113)/18)*smooth_field((21-yy)/12)
+    den=np.maximum(den,plume*.76)
+    lit=np.maximum(lit,.22+.25*no+.24*np.clip(plume,0,1))
+    im=field_image(den,lit)
+    d=ImageDraw.Draw(im);rng=random.Random(618)
+    for j in range(28):
+        a0=rng.uniform(0,m.tau)+t*2; rr=rng.uniform(29,69)*(1-.35*u)
+        x,y=polar(a0,rr,.57,(96,97-24*u))
+        dot(d,x,y,4+j%3,1+(j%8==0))
+    return im
+
+def seal(f,n):
+    u=f/(n-1); r=34+43*smooth(u*3)
+    rr=np.sqrt(xx**2+(yy/0.40)**2); aa=np.arctan2(yy/.40,xx)
+    no=noise(xx,yy,u*1.8)
+    rim=np.exp(-((rr-r+2*no)/3.3)**2)
+    inner=np.exp(-((rr-r*.73)/1.8)**2)
+    sector=.55+.45*np.cos(aa*10-u*2)
+    den=np.clip(rim*.92+inner*.74+np.exp(-((rr-r*.86)/9)**2)*.19,0,1)
+    lit=np.clip(.22+rim*(.39+.34*sector)+inner*.56,0,.97)
+    im=field_image(den,lit)
+    d=ImageDraw.Draw(im)
+    for j in range(8):
+        a=j*m.tau/8+u*.15;x,y=polar(a,r*.86,.40)
+        poly(d,[(x,y-4),(x+4,y),(x,y+4),(x-4,y)],2)
+        line(d,[(x-3,y),(x,y-3),(x+3,y),(x,y+2)],5)
+        dot(d,x,y,6)
     return im
 
 def descent(f,n):
-    im=canvas(); d=ImageDraw.Draw(im); u=f/(n-1)
-    rng=random.Random(47)
-    for j in range(15):
-        dx=rng.uniform(-40,40); length=rng.uniform(28,99)
-        x=96+dx*(.65+.35*u); y=109-rng.uniform(0,26)
-        y0=max(5,y-length*(.42+.58*u)); width=2+int(rng.random()*5)
-        poly(d,[(x-dx*.45,y0),(x+width,y-9),(x,y),(x-width,y-12)],1+j%2)
-        line(d,[(x-dx*.35,y0+13),(x,y-10)],4 if j%3 else 5)
-        if j%4==0: line(d,[(x,y-34),(x,y-13)],6)
-    return im
+    u=f/(n-1); t=u*2.8
+    # Tapered dark comet wake with torn ribbons and continuous edge ridges.
+    h=(yy+115)/121
+    width=38*(1-h)**.6+9
+    sway=np.sin(yy*.058+t)*9
+    no=noise(xx,yy*1.5,t)
+    side=np.abs(xx-sway)
+    env=smooth_field((yy+117)/13)*smooth_field((16-yy)/20)
+    den=(1-side/width+.32*no)*env
+    edge=np.exp(-((side-width*.63-5*no)/4.8)**2)*env
+    core=np.exp(-((xx-sway)/8.0)**2)*env
+    lit=.17+.33*np.clip(den,0,1)+.47*edge+.19*core
+    # axial streak breakup, not discrete triangular bars
+    streak=.12*np.sin(xx*.63+yy*.054+t*4.3)
+    return field_image(den,np.clip(lit+streak,0,.98))
 
 def impact(f,n):
-    im=canvas(); d=ImageDraw.Draw(im); u=f/(n-1)
-    # Three-stage: narrow contact flash, expanding fractured ring, fading chips.
-    power=(1-u)**1.6
-    rng=random.Random(181)
-    r=9+70*smooth(u*1.7)
+    u=f/(n-1); t=u*3.0
+    # Rapid broad bloom, jagged vertical eruption, then receding annulus.
+    rr=np.sqrt(xx**2+(yy/.46)**2); aa=np.arctan2(yy/.46,xx)
+    no=noise(xx,yy,t)
+    r=10+69*smooth(min(1,u*2.6))
+    rim=np.exp(-((rr-r-4*no)/max(2,8-6*u))**2)
+    den=rim*(.98-.42*u)
+    lit=.15+rim*.67
+    # dark smoke under luminous, irregular upward plumes.
+    bloom=smooth(min(1,u*8))*(1-smooth((u-.40)/.60))
+    h=12+72*bloom
+    plume=(1-np.sqrt((xx/(20+38*bloom))**2+((yy+h*.44)/(h+3))**2)+.39*no)
+    plume*=smooth_field((10-yy)/14)*smooth_field((yy+119)/10)
+    den=np.maximum(den,np.clip(plume,0,1)*(.75+.25*bloom))
+    ridge=np.exp(-((plume-.33)/.15)**2)*smooth_field(plume*4)
+    lit=np.maximum(lit,.15+.36*np.clip(plume,0,1)+.50*ridge)
+    # hot contact core lasts only first few frames.
+    core=np.exp(-(xx**2/((11+13*bloom)**2)+(yy+5)**2/((5+18*bloom)**2)))
+    flash=(1-smooth(u/.24))
+    den=np.maximum(den,core*flash)
+    lit=np.maximum(lit,core*.99*flash)
+    im=field_image(den,lit,1-smooth((u-.72)/.28)*.98)
+    # Angular fissures and chips, secondary to volumetric burst.
+    d=ImageDraw.Draw(im);rng=random.Random(181)
     for j in range(8):
         a=j*m.tau/8+rng.uniform(-.13,.13)
-        pts=[A,polar(a+.11,r*.34,.46),polar(a-.06,r*.65,.46),polar(a+.04,r,.46)]
-        line(d,pts,2,3)
-        line(d,pts,4 if u<.67 else 3)
-        if j%2==0: line(d,[pts[2],polar(a+.28,r*.89,.46)],3)
-    for j in range(6):
-        a=j*m.tau/6+u*.27
-        ribbon(d,a,a+.91,r,3*power+1,u*17+j,.43)
-    for j in range(12):
-        a=j*m.tau/12+rng.uniform(-.16,.16); dx=m.cos(a)
-        x=96+dx*(8+49*smooth(u)); h=rng.uniform(27,83)*m.sin(m.pi*min(1,.24+u*.76))
-        y=127+m.sin(a)*r*.29
-        if u<.76:
-            poly(d,[(x-8*power,y),(x+dx*17,y-h),(x+4*power,y-12),(x+8*power,y)],1)
-            poly(d,[(x-4*power,y),(x+dx*14,y-h*.88),(x+2*power,y-10)],3)
-            line(d,[(x+dx*14,y-h*.8),(x,y-5)],5 if u<.35 else 4)
-    for j in range(24):
-        a=rng.uniform(0,m.tau); v=rng.uniform(25,78)
-        x,y=polar(a,v*smooth(u+.08),.56)
-        y-=rng.uniform(12,57)*m.sin(m.pi*u)
-        if j%5==0:
-            poly(d,[(x-3,y),(x,y-5),(x+3,y-1),(x+1,y+4)],2)
-            line(d,[(x,y-5),(x+3,y-1)],4)
-        else: dot(d,x,y,3+j%3,1+(j%6==0))
-    if u<.23:
-        h=20*power
-        poly(d,[(96,128-h),(100,124),(96+2*h,128),(100,132),(96,128+h*.55),(92,132),(96-2*h,128),(92,124)],5)
-        poly(d,[(96,128-h*.55),(98,126),(96+h,128),(98,130),(96,128+h*.35),(94,130),(96-h,128),(94,126)],7)
+        pts=[A,polar(a+.08,r*.32,.46),polar(a-.09,r*.64,.46),polar(a+.06,r,.46)]
+        line(d,pts,1,3)
+        line(d,pts,4 if u<.54 else 2)
+        if j%2==0: line(d,[pts[2],polar(a+.26,r*.88,.46)],3)
+    for j in range(30):
+        a=rng.uniform(0,m.tau);v=rng.uniform(25,78)
+        x,y=polar(a,v*smooth(u+.10),.56)
+        y-=rng.uniform(12,52)*m.sin(m.pi*u)
+        if j%4==0:
+            poly(d,[(x-4,y),(x,y-6),(x+4,y-1),(x+2,y+4)],1)
+            line(d,[(x,y-6),(x+4,y-1)],4)
+        else: dot(d,x,y,3+j%3,1+(j%7==0))
     return im
 
 def pack(name,fn,n):

@@ -83,8 +83,8 @@ func _ready() -> void:
 	field=sprite(SEAL,0,true)
 	mist=sprite(VORTEX,1,true)
 	gather=sprite(VORTEX,2,true)
-	trail=sprite(DESCENT,4,true)
-	strike=sprite(IMPACT,5,true)
+	trail=sprite(DESCENT,2,true)
+	strike=sprite(IMPACT,4,true)
 	echo=sprite(BLADE,3)
 	main=sprite(BLADE,4)
 	for i in range(5):
@@ -112,15 +112,15 @@ func render_at(time: float) -> void:
 		var a:=TAU*float(i)/5.0+p*7.0
 		var r:=lerpf(105.0,28.0,smoothstep(0.56,0.77,p))
 		var point:=TARGET+Vector2(cos(a)*r,sin(a)*r*0.47-125)
-		blade(orbit[i],point,a+PI/2.0,0.49,smoothstep(0.23+0.035*i,0.36+0.035*i,p)*(1.0-smoothstep(0.67,0.79,p)) if active else 0.0)
+		blade(orbit[i],point,a+PI/2.0,0.48,smoothstep(0.23+0.035*i,0.36+0.035*i,p)*(1.0-smoothstep(0.67,0.79,p)) if active else 0.0)
 	var form:=smoothstep(0.38,0.62,p)
 	var fall:=pow(clampf((p-0.76)/0.24,0.0,1.0),2.3)
-	var sz:=lerpf(0.78,1.75,form)
-	var h:=TARGET+Vector2(0,-59.0*sz-140.0*(1.0-fall))
+	var sz:=lerpf(0.72,1.42,form)
+	var h:=TARGET+Vector2(0,-float(BLADE.get_height())*0.5*sz-105.0*(1.0-fall))
 	blade(main,h,PI,sz,form*(1.0-smoothstep(0.05,0.24,post)) if active else 0.0)
 	blade(echo,h+Vector2(0,-35),PI,sz,0.23*smoothstep(0.78,0.91,p)*(1.0-smoothstep(0.0,0.08,post)) if active else 0.0)
-	cel(trail,int(clampf((p-0.75)/0.25,0.0,1.0)*19.0) if active and p>0.75 and post<0.10 else -1,20,h+Vector2(0,50),1.9,0.9*(1.0-smoothstep(0.0,0.10,post)))
-	cel(strike,int(post*50.0) if post>=0.0 else -1,36,TARGET,1.85,1.0-smoothstep(0.39,0.72,post))
+	cel(trail,int(clampf((p-0.75)/0.25,0.0,1.0)*19.0) if active and p>0.75 and post<0.10 else -1,20,h+Vector2(0,32),1.9,0.9*(1.0-smoothstep(0.0,0.10,post)))
+	cel(strike,int(post*50.0) if post>=0.0 else -1,36,TARGET,2.0,1.0-smoothstep(0.39,0.72,post))
 	for i in range(mobs.size()):
 		var a:=mobs[i]
 		a.position=feet[i]
@@ -130,7 +130,7 @@ func render_at(time: float) -> void:
 			a.position+=Vector2(7 if i!=2 else -7,0)*(1.0-smoothstep(0.0,0.24,post))
 			a.modulate=Color(0.92,0.66,1.0).lerp(Color.WHITE,smoothstep(0.04,0.20,post))
 		else: pose(a,&"stand",time)
-		cel(flashes[i],int(post*68.0) if post>=0.0 and post<0.20 else -1,36,feet[i]+Vector2(0,-37),0.40,0.7*(1.0-smoothstep(0.05,0.20,post)))
+		cel(flashes[i],int(post*68.0) if post>=0.0 and post<0.20 else -1,36,feet[i]+Vector2(0,-37),0.31,0.58*(1.0-smoothstep(0.05,0.20,post)))
 
 func _process(delta: float) -> void:
 	t+=delta*speed
