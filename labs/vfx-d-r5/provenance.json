@@ -1,0 +1,68 @@
+{
+  "source": "effekseer/EffectMaterials",
+  "ref": "8bf8edfedb51ac09af3d4cf788cb81746ea75a82",
+  "license": "CC0 per upstream README",
+  "verified_git_blob_sha": true,
+  "assets": [
+    {
+      "source": "Effects/Textures/tx_aura04_256.png",
+      "local": "textures/tx_aura04_256.png",
+      "sha": "4416f266e90ab948c9e9c4dbd98656933b05a427"
+    },
+    {
+      "source": "Effects/Textures/tx_directional_aura02_256.png",
+      "local": "textures/tx_directional_aura02_256.png",
+      "sha": "e6dbd127d62146c19355a477b1bee1c6544f1993"
+    },
+    {
+      "source": "Effects/Textures/tx_trail02_256.png",
+      "local": "textures/tx_trail02_256.png",
+      "sha": "abdd256ccc630b4a1416577fcc5bf26efd68f964"
+    },
+    {
+      "source": "Effects/Textures/tx_shockring02_256.png",
+      "local": "textures/tx_shockring02_256.png",
+      "sha": "fdac83238dcde5a13eb8f3d40d7180e541d8da28"
+    },
+    {
+      "source": "Effects/Textures/tx_glow01_128.png",
+      "local": "textures/tx_glow01_128.png",
+      "sha": "4bdffac67e7075280636549f04c4196d02d5d11b"
+    },
+    {
+      "source": "Effects/Textures/tx_slash01_256.png",
+      "local": "textures/tx_slash01_256.png",
+      "sha": "a72b540bd1c9a14b7d56e06ba70e555fe7da7e93"
+    },
+    {
+      "source": "Effects/Textures/tx_smoke01_256.png",
+      "local": "textures/tx_smoke01_256.png",
+      "sha": "4613f54ad9c26893d7fb94bb4a940cd39ad9ded4"
+    },
+    {
+      "source": "Effects/Textures/tx_star01_256.png",
+      "local": "textures/tx_star01_256.png",
+      "sha": "dc11bc9f8dcb0784986855427d0ff64c414f60c9"
+    },
+    {
+      "source": "Effects/Textures/tx_shockring04_256.png",
+      "local": "textures/tx_shockring04_256.png",
+      "sha": "a561f8d4b65491352d874e0785c3c916131447b6"
+    },
+    {
+      "source": "Effects/Textures/tx_magiccircle01_512.png",
+      "local": "textures/tx_magiccircle01_512.png",
+      "sha": "bad4bd0bb5bdb6e2860b107dc768b2b953d2c398"
+    },
+    {
+      "source": "Effects/Meshes/ms_slash01.fbx",
+      "local": "reference/ms_slash01.fbx.source",
+      "sha": "d47365719c240b174f9cd0fb8aad89a58f20ddbe"
+    },
+    {
+      "source": "Effects/Meshes/ms_slash02.fbx",
+      "local": "reference/ms_slash02.fbx.source",
+      "sha": "e51c341ef3b4d281ace9b76a34711269d69dcc17"
+    }
+  ]
+}
