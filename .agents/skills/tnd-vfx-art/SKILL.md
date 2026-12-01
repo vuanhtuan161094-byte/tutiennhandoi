@@ -11,3 +11,6 @@ Read docs/operations/agent-final/NATIVE_BATCH_EXECUTION_V2_3.md and the V2.3 ame
 Reuse existing sprite VFX, controlled glow/particles; no new artwork. Preserve event contact/telegraph timing and eight Dao identities, record missing effects and fallback; profile overdraw.
 
 Retain applicable non-conflicting legacy procedures from Git history and repository contracts; never weaken approval, save or runtime gates.
+
+## ART STYLE V1 (owner-approved 2026-12-01)
+Read `docs/design/ART_STYLE_LOCK_V1_20261201.md` first for visual decisions. Use high-contrast 2D pixel fantasy energy; source individual pixel sprites and authored animations, preserve alpha/pivots, use selective emissive and event-aligned composition. Avoid antique-jian defaults, 3D conversion, AI sheets/posters, procedural blade geometry, excessive bloom. Current scope: only Thiên Kiếm Quy Nhất, existing blue pixel Lab; no other skill or production integration until visual approval. Existing reuse/no-new-art and runtime authority rules remain binding.

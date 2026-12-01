@@ -202,3 +202,6 @@ Native CI uses GitHub-hosted runners and path-filtered push/manual execution via
 
 ## Shared game production toolchain — owner update 2026-11-30
 Read [.agents/skills/game-production-toolchain/SKILL.md](.agents/skills/game-production-toolchain/SKILL.md) and [tool commands](tools/game-production/README.md) before relevant art, UI, map, sprite, VFX or Web tasks. Use actual tools and integrate results into the existing game. Install only relevant profiles. Keep existing engine, scope, branch, save and release authority. No full CI per ordinary commit. Tool smoke is not game QA. This kit does not authorize engine migration or additional agents.
+
+## ART STYLE V1 — owner-approved 2026-12-01
+Read `docs/design/ART_STYLE_LOCK_V1_20261201.md` before art/VFX/character tasks. High-fidelity 2D pixel fantasy, high-contrast energy, cultivation theme without mandatory antique Chinese weapon design. This supersedes conflicting old visual-direction guidance, not gameplay or release locks. Current open VFX scope is Thiên Kiếm Quy Nhất only; retain the blue reference, actual Godot evidence, and owner visual approval. No ImageGen substitutes, no new tool, no rig, no cultivation actor in PvE. Style approved does not mean the skill is approved.
