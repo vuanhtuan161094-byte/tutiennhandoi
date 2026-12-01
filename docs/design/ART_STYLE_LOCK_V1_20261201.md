@@ -30,3 +30,6 @@ Current change only locks direction and updates agent routing on the existing La
 
 ## Scope amendment — 2026-12-01 (owner)
 The latest owner direction limits the vibrant pixel style to weapons and VFX; do not impose a saturated pixel palette on world maps or automatically replace existing characters. Owner now requests several additional VFX; the three Sword V3 active candidates pierce/fan/array are open in the existing Lab. This supersedes the only-ultimate scope restriction above, not runtime approval or gameplay locks. See `labs/ultimate-sword-pixel-r10/SWORD_SKILLS_EXPANSION.md`.
+
+## Owner visual approval — 2026-12-01
+Owner explicitly accepted the WOW versions of Xuyên Vân Kiếm (pierce), Vạn Diệp Kiếm (fan), Huyền Kiếm Trận (array). Approved visual baseline: exact SHA 3dbf10421bed04e5c0f3119b901433ab1f1fe432, successful CI 46618452017, artifact 15470538830. Preserve this version and its earlier comparison SHA 8c33bb5de1e72270ccb8adf3903180f5baf1e272. Approval is for Lab visual presentation only, not gameplay integration or damage/mechanics changes. Production integration still requires runtime event wiring and verification. Do not automatically recolor or overwrite these approved variants. Dark sword is a hypothetical example under discussion, not a new gameplay skill authorization.
