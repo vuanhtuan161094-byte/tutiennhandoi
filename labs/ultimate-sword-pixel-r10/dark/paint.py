@@ -224,6 +224,10 @@ def pack(name,fn,n):
     return dict(frames=n,cell=S,anchor=list(A),columns=8,peak=max(range(n),key=lambda i:peaks[i]),sha256=hashlib.sha256(path.read_bytes()).hexdigest())
 
 blade=sword(); blade.save(out/'obsidian.png')
+import sys
+if '--blade-only' in sys.argv:
+    print('Original raster blade:',blade.size)
+    raise SystemExit(0)
 manifest={name:pack(name,fn,n) for name,fn,n in [('seal',seal,32),('vortex',vortex,32),('descent',descent,20),('impact',impact,36)]}
 manifest['obsidian']={'size':list(blade.size),'sha256':hashlib.sha256((out/'obsidian.png').read_bytes()).hexdigest()}
 (out/'manifest.json').write_text(json.dumps(manifest,indent=2))

@@ -1,4 +1,4 @@
-name: Original dark sword VFX
+name: Dark sword - source-engine R3
 on:
   push:
     branches: [lab/vfx-d-r5-source-materials]
@@ -24,7 +24,13 @@ jobs:
           git rev-parse HEAD > evidence/source-sha.txt
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri python3-pil python3-numpy python3-venv
-          /usr/bin/python3 "$p/dark/paint.py" | tee evidence/paint.log
+          /usr/bin/python3 "$p/dark/paint.py" --blade-only | tee evidence/paint.log
+          git clone -q https://github.com/patch-gg/pixelfx.git /tmp/pixelfx
+          git -C /tmp/pixelfx checkout --detach 5294518ce7c72e48b6100a744596e0acf57f2826
+          cp /tmp/pixelfx/LICENSE evidence/PIXELFX-LICENSE.txt
+          git -C /tmp/pixelfx rev-parse HEAD > evidence/pixelfx-source-sha.txt
+          node "$p/dark/bake-source.mjs" /tmp/pixelfx "$p/dark/generated" | tee evidence/bake.log
+          /usr/bin/python3 "$p/dark/encode-layers.py"
           python3 -m venv --system-site-packages /tmp/pixel-tools
           /tmp/pixel-tools/bin/pip install rectpack==0.2.2
           /tmp/pixel-tools/bin/python tools/game-production/assets.py inventory "$p/dark/generated" evidence/inventory.json
@@ -32,7 +38,7 @@ jobs:
           cp -a "$p/dark/generated" evidence/original-sprites
           /usr/bin/python3 tools/native/fetch_reused_assets.py
           cp -a godot/art/native_reuse "$p/art/"
-          # Do not download any external VFX or stage the blue-sword preview.
+          # No external baked VFX sprites; generate source-engine variants locally.
           # Temporarily exclude old Lab scripts whose imported assets are absent.
           mkdir -p /tmp/old-lab
           mv "$p"/preview.gd "$p"/preview.tscn "$p"/skills_preview.gd "$p"/skills_preview.tscn /tmp/old-lab/
