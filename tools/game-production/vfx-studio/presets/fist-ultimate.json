@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "id": "fist-ultimate",
+  "status": "candidate",
+  "source": {
+    "url": "https://github.com/patch-gg/pixelfx.git",
+    "sha": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT"
+  },
+  "cell": [
+    320,
+    288
+  ],
+  "anchor": [
+    160,
+    236
+  ],
+  "columns": 8,
+  "fps": 30,
+  "manifest": "manifest.json",
+  "grade": {
+    "min_alpha": 15,
+    "min_value": 54,
+    "cuts": [
+      86,
+      120,
+      161,
+      201,
+      247
+    ],
+    "ramp": [
+      [
+        62,
+        25,
+        17
+      ],
+      [
+        124,
+        47,
+        20
+      ],
+      [
+        195,
+        81,
+        24
+      ],
+      [
+        240,
+        131,
+        37
+      ],
+      [
+        255,
+        195,
+        75
+      ],
+      [
+        255,
+        243,
+        185
+      ]
+    ]
+  },
+  "effects": [
+    {
+      "name": "charge",
+      "recipe": "arcane/spell-charge",
+      "frames": 48,
+      "options": {
+        "palette": [
+          "#351c19",
+          "#76301c",
+          "#ba4c21",
+          "#e97925",
+          "#ffb542",
+          "#ffd981",
+          "#fff0bd",
+          "#ffffff"
+        ],
+        "seed": 21,
+        "x": -15,
+        "y": 22
+      }
+    },
+    {
+      "name": "slam",
+      "recipe": "impacts/ground-slam",
+      "frames": 60,
+      "options": {
+        "palette": [
+          "#351c19",
+          "#76301c",
+          "#ba4c21",
+          "#e97925",
+          "#ffb542",
+          "#ffd981",
+          "#fff0bd",
+          "#ffffff"
+        ],
+        "stone": "#68412e",
+        "reach": 85,
+        "seed": 34
+      },
+      "peak_window": [
+        0,
+        18
+      ]
+    },
+    {
+      "name": "hit",
+      "recipe": "impacts/hit-spark",
+      "frames": 16,
+      "options": {
+        "palette": [
+          "#351c19",
+          "#76301c",
+          "#ba4c21",
+          "#e97925",
+          "#ffb542",
+          "#ffd981",
+          "#fff0bd",
+          "#ffffff"
+        ],
+        "height": 26,
+        "aim": 0.15,
+        "seed": 4
+      },
+      "peak_window": [
+        0,
+        3
+      ]
+    }
+  ],
+  "weapons": [],
+  "runtime": {
+    "scene": "labs/ultimate-sword-pixel-r10/three-dao/preview.tscn",
+    "mode": "fist-ultimate",
+    "skill_id": "skill.dao.fist.ultimate",
+    "gameplay_authority": false
+  }
+}

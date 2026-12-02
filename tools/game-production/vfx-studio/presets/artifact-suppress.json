@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "id": "artifact-suppress",
+  "status": "candidate",
+  "source": {
+    "url": "https://github.com/patch-gg/pixelfx.git",
+    "sha": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT"
+  },
+  "cell": [
+    320,
+    288
+  ],
+  "anchor": [
+    160,
+    236
+  ],
+  "columns": 8,
+  "fps": 30,
+  "manifest": "manifest.json",
+  "grade": {
+    "min_alpha": 15,
+    "min_value": 54,
+    "cuts": [
+      86,
+      120,
+      161,
+      201,
+      247
+    ],
+    "ramp": [
+      [
+        22,
+        45,
+        42
+      ],
+      [
+        40,
+        88,
+        75
+      ],
+      [
+        60,
+        145,
+        112
+      ],
+      [
+        106,
+        197,
+        148
+      ],
+      [
+        186,
+        235,
+        173
+      ],
+      [
+        248,
+        255,
+        222
+      ]
+    ]
+  },
+  "effects": [
+    {
+      "name": "charge",
+      "recipe": "arcane/spell-charge",
+      "frames": 48,
+      "options": {
+        "palette": [
+          "#142a2b",
+          "#235851",
+          "#378b75",
+          "#65bea1",
+          "#a0e6b5",
+          "#e5f9c8",
+          "#fffbe1",
+          "#ffffff"
+        ],
+        "seed": 21,
+        "x": -15,
+        "y": 22
+      }
+    },
+    {
+      "name": "slam",
+      "recipe": "impacts/ground-slam",
+      "frames": 60,
+      "options": {
+        "palette": [
+          "#142a2b",
+          "#235851",
+          "#378b75",
+          "#65bea1",
+          "#a0e6b5",
+          "#e5f9c8",
+          "#fffbe1",
+          "#ffffff"
+        ],
+        "stone": "#45524a",
+        "reach": 85,
+        "seed": 34
+      },
+      "peak_window": [
+        0,
+        18
+      ]
+    },
+    {
+      "name": "hit",
+      "recipe": "impacts/hit-spark",
+      "frames": 16,
+      "options": {
+        "palette": [
+          "#142a2b",
+          "#235851",
+          "#378b75",
+          "#65bea1",
+          "#a0e6b5",
+          "#e5f9c8",
+          "#fffbe1",
+          "#ffffff"
+        ],
+        "height": 26,
+        "aim": 0.15,
+        "seed": 4
+      },
+      "peak_window": [
+        0,
+        3
+      ]
+    }
+  ],
+  "weapons": [],
+  "runtime": {
+    "scene": "labs/ultimate-sword-pixel-r10/three-dao/preview.tscn",
+    "mode": "artifact-suppress",
+    "skill_id": "skill.dao.artifact.suppress",
+    "gameplay_authority": false
+  }
+}

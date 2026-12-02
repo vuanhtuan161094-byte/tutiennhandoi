@@ -277,6 +277,36 @@
         "fire/spirit-flame"
       ],
       "note": "R2 suspended flame seals each consumed at a launch, no generic ground rune"
+    },
+    {
+      "id": "heavy-fist",
+      "shape": "finisher",
+      "recipes": [
+        "arcane/spell-charge",
+        "impacts/ground-slam",
+        "impacts/hit-spark"
+      ],
+      "master": "original fist sprite"
+    },
+    {
+      "id": "golden-body",
+      "shape": "self-buff",
+      "recipes": [
+        "holy/divine-shield",
+        "holy/blessing",
+        "holy/heal"
+      ],
+      "master": "original actor silhouette"
+    },
+    {
+      "id": "artifact-seal",
+      "shape": "cast",
+      "recipes": [
+        "arcane/spell-charge",
+        "impacts/ground-slam",
+        "impacts/hit-spark"
+      ],
+      "master": "original jade seal sprite"
     }
   ],
   "note": "Candidate production catalog; not a new skill ledger. Preserve actual timing and target semantics."

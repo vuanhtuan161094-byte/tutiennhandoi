@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "three-dao",
+  "jobs": [
+    {
+      "preset": "fist-ultimate",
+      "output": "fist-ultimate"
+    },
+    {
+      "preset": "body-ultimate",
+      "output": "body-ultimate"
+    },
+    {
+      "preset": "artifact-suppress",
+      "output": "artifact-suppress"
+    }
+  ]
+}

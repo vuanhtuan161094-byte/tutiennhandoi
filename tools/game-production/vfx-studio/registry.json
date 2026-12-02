@@ -91,6 +91,24 @@
         "note": "Owner viewed video; ground formation unsatisfactory; request cultivation novel references."
       },
       "next_candidate": "spell-fire-chain-r2"
+    },
+    {
+      "id": "fist-ultimate",
+      "status": "candidate",
+      "preset": "presets/fist-ultimate.json",
+      "scope": "lab-visual-only"
+    },
+    {
+      "id": "body-ultimate",
+      "status": "candidate",
+      "preset": "presets/body-ultimate.json",
+      "scope": "lab-visual-only"
+    },
+    {
+      "id": "artifact-suppress",
+      "status": "candidate",
+      "preset": "presets/artifact-suppress.json",
+      "scope": "lab-visual-only"
     }
   ],
   "rejected_methods": [

@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "id": "body-ultimate",
+  "status": "candidate",
+  "source": {
+    "url": "https://github.com/patch-gg/pixelfx.git",
+    "sha": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT"
+  },
+  "cell": [
+    320,
+    288
+  ],
+  "anchor": [
+    160,
+    236
+  ],
+  "columns": 8,
+  "fps": 30,
+  "manifest": "manifest.json",
+  "grade": {
+    "min_alpha": 15,
+    "min_value": 54,
+    "cuts": [
+      86,
+      120,
+      161,
+      201,
+      247
+    ],
+    "ramp": [
+      [
+        61,
+        43,
+        19
+      ],
+      [
+        133,
+        87,
+        26
+      ],
+      [
+        190,
+        137,
+        48
+      ],
+      [
+        236,
+        186,
+        73
+      ],
+      [
+        255,
+        226,
+        131
+      ],
+      [
+        255,
+        250,
+        212
+      ]
+    ]
+  },
+  "effects": [
+    {
+      "name": "shield",
+      "recipe": "holy/divine-shield",
+      "frames": 72,
+      "options": {
+        "palette": [
+          "#352017",
+          "#75401a",
+          "#b66b24",
+          "#e6a43d",
+          "#ffc75b",
+          "#ffe08c",
+          "#fff3c3",
+          "#ffffff"
+        ],
+        "radius": 31,
+        "seed": 8
+      }
+    },
+    {
+      "name": "blessing",
+      "recipe": "holy/blessing",
+      "frames": 90,
+      "options": {
+        "palette": [
+          "#352017",
+          "#75401a",
+          "#b66b24",
+          "#e6a43d",
+          "#ffc75b",
+          "#ffe08c",
+          "#fff3c3",
+          "#ffffff"
+        ],
+        "seed": 7
+      }
+    },
+    {
+      "name": "heal",
+      "recipe": "holy/heal",
+      "frames": 60,
+      "options": {
+        "palette": [
+          "#352017",
+          "#75401a",
+          "#b66b24",
+          "#e6a43d",
+          "#ffc75b",
+          "#ffe08c",
+          "#fff3c3",
+          "#ffffff"
+        ],
+        "seed": 9
+      }
+    }
+  ],
+  "weapons": [],
+  "runtime": {
+    "scene": "labs/ultimate-sword-pixel-r10/three-dao/preview.tscn",
+    "mode": "body-ultimate",
+    "skill_id": "skill.dao.body.ultimate",
+    "gameplay_authority": false
+  }
+}
