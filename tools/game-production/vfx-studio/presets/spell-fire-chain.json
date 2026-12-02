@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "spell-fire-chain",
-  "status": "candidate",
+  "status": "candidate-r2",
   "source": {
     "url": "https://github.com/patch-gg/pixelfx.git",
     "sha": "5294518ce7c72e48b6100a744596e0acf57f2826",
@@ -130,9 +130,9 @@
       ]
     },
     {
-      "name": "rune",
-      "recipe": "arcane/rune-circle",
-      "frames": 120,
+      "name": "seal-flame",
+      "recipe": "fire/spirit-flame",
+      "frames": 90,
       "options": {
         "palette": [
           "#4a1712",
@@ -145,7 +145,7 @@
           "#fff3a6",
           "#ffffff"
         ],
-        "seed": 18
+        "seed": 7
       }
     }
   ],
@@ -157,6 +157,8 @@
     "channel_s": 2,
     "base_hits": 4,
     "gameplay_authority": false,
-    "element_visual": "fire-candidate"
+    "element_visual": "fire-candidate",
+    "reference": "cultivation-motifs/fire-fusion",
+    "revision": "four suspended fire seals instead of ground rune"
   }
 }

@@ -5,13 +5,13 @@ const MONSTER=preload("res://art/native_reuse/monster/animations.tres")
 const CHARGE=preload("res://spell/generated/charge.png")
 const ORB=preload("res://spell/generated/orb.png")
 const BURST=preload("res://spell/generated/burst.png")
-const RUNE=preload("res://spell/generated/rune.png")
+const SEAL=preload("res://spell/generated/seal-flame.png")
 var cfg:Dictionary
 var meta:Dictionary
 var caster:AnimatedSprite2D
 var monster:AnimatedSprite2D
 var charge:Sprite2D
-var rune:Sprite2D
+var seals:Array[Sprite2D]=[]
 var balls:Array[Sprite2D]=[]
 var impacts:Array[Sprite2D]=[]
 var source:=Vector2(430,425)
@@ -86,11 +86,11 @@ func _ready()->void:
 	source=Vector2(float(cfg.origin[0]),float(cfg.origin[1]))
 	target=Vector2(float(cfg.target[0]),float(cfg.target[1]))
 	assert(hits==4 and is_equal_approx(duration,2.0))
-	rune=sprite(RUNE,0,true)
 	charge=sprite(CHARGE,4,true)
 	caster=actor(ACTOR,&"idle_right",source)
 	monster=actor(MONSTER,&"stand",target)
 	for i in range(hits):
+		seals.append(sprite(SEAL,2,true))
 		balls.append(sprite(ORB,4,true))
 		impacts.append(sprite(BURST,5,true))
 	render_at(0.0)
@@ -111,8 +111,6 @@ func render_at(time:float)->void:
 		pose(caster,action,maxf(0.0,channel_age-next_launch+0.16))
 	else:
 		pose(caster,&"idle_right",time)
-	var seal_alpha:=smoothstep(0.0,0.25,age)*(1.0-smoothstep(duration,duration+0.35,channel_age)) if age>=0.0 else 0.0
-	frame(rune,"rune",int(maxf(0.0,age)*32.0)%int(meta["rune"]["frames"]),source,1.45,seal_alpha*0.64)
 	var charge_alpha:=smoothstep(0.0,0.14,age)*(0.42+0.58*wind) if active else 0.0
 	if channel_age>=0.0 and channel_age>=next_launch and channel_age<next_launch+0.12:
 		charge_alpha*=0.25
@@ -122,6 +120,17 @@ func render_at(time:float)->void:
 		var contact:=float(i+1)*interval
 		var launch:=contact-flight
 		var q:=clampf((channel_age-launch)/flight,0.0,1.0)
+		# Four spiritual flame tokens orbit the caster, each collapses into the hand
+		# just before its corresponding projectile. No unrelated ground circle.
+		var born:=0.045+float(i)*0.07
+		var build:=smoothstep(born,born+0.13,age)
+		var theta:=float(i)*TAU/float(hits)+age*0.86-PI/2.0
+		var orbit:=source+Vector2(cos(theta)*66.0,sin(theta)*31.0-80.0)
+		var merge:=smoothstep(launch-0.15,launch,channel_age)
+		var seal_at:=orbit.lerp(hand,merge)
+		var seal_alpha:=build*(1.0-smoothstep(launch-0.045,launch,channel_age)) if age>=0.0 else 0.0
+		frame(seals[i],"seal-flame",(i*19+int(maxf(0.0,age)*30.0))%int(meta["seal-flame"]["frames"]),seal_at,0.67+0.13*merge,seal_alpha*0.87)
+		seals[i].z_index=2 if sin(theta)<0.0 else 4
 		var flying:=channel_age>=launch and channel_age<contact
 		var arc_height:=18.0+float(i%2)*15.0
 		var pos:=hand.lerp(chest,q)+Vector2(0,-sin(q*PI)*arc_height)

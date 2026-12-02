@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "status": "reference-library-not-gameplay-authority",
+  "principles": [
+    "Read existing skill form, timing, target and event authority first.",
+    "Choose a distinct visual mechanism from cultivation fiction; do not copy character art, names or shot layouts as mandatory production assets.",
+    "Record source vs new art interpretation separately.",
+    "Prefer source-baked sprites and original runtime choreography; no poster.",
+    "Each skill needs signature silhouette, buildup, release, contact, decay; formation only when meaningful.",
+    "Never change elemental damage, hit count, targets, CC or duration solely for VFX."
+  ],
+  "references": [
+    {
+      "id": "sword-thread-array",
+      "work": "Phàm Nhân Tu Tiên",
+      "motif": "Đại Canh Kiếm Trận",
+      "source": "https://vietnamthuquan.eu/TacPham/pham-nhan-tu-tien-22882/chuong-1398",
+      "source_fact": "Golden sword threads emerge inside an array.",
+      "adaptation": "Flying swords establish nodes; fine cutting threads connect and close a volume, not a flat floor circle.",
+      "dao": [
+        "sword",
+        "formation"
+      ]
+    },
+    {
+      "id": "lightning-flying-sword",
+      "work": "Phàm Nhân Tu Tiên",
+      "motif": "Thanh Trúc Phong Vân Kiếm",
+      "source": "https://tuchanbaodien.com/pham-nhan-tu-tien/phap-bao/thanh-truc-phong-van-kiem/",
+      "source_kind": "secondary",
+      "source_fact": "Flying sword set with lightning-associated material.",
+      "adaptation": "Independent sword trajectories and brief lightning between sword edges.",
+      "dao": [
+        "sword",
+        "artifact"
+      ]
+    },
+    {
+      "id": "multi-arm-avatar",
+      "work": "Phàm Nhân Tu Tiên",
+      "motif": "Phạm Thánh Chân Ma pháp tướng",
+      "source": "https://vietnamthuquan.eu/TacPham/pham-nhan-tu-tien-22882/chuong-1625",
+      "source_fact": "Manifested form merges with body; multiple arms wield treasures.",
+      "adaptation": "Translucent multi-arm silhouette follows the body on heavy defensive/counter actions.",
+      "dao": [
+        "body"
+      ]
+    },
+    {
+      "id": "fire-fusion",
+      "work": "Đấu Phá Thương Khung",
+      "motif": "Phật Nộ Hỏa Liên",
+      "source": "https://trichtienlau.com/truyen/dau-pha-thuong-khung-2/chuong-605",
+      "source_fact": "Distinct flames fused into a lotus technique.",
+      "adaptation": "Flame tokens converge and are expended sequentially for ordinary channel; lotus fusion reserved for separate ultimate candidate, never silently added to this skill.",
+      "dao": [
+        "spell"
+      ]
+    },
+    {
+      "id": "intent-domain",
+      "work": "Tiên Nghịch",
+      "motif": "Sinh Tử Ý Cảnh",
+      "source": "https://www.hoathinh3d.vn/truyen/tien-nghich/chuong-473",
+      "source_fact": "Cultivator studies embodiment of life-death intent.",
+      "adaptation": "Local desaturation, ink veil, fleeting seal at target; avoid changing real time or control authority.",
+      "dao": [
+        "mind",
+        "formation"
+      ]
+    },
+    {
+      "id": "immortal-fist-shadow",
+      "work": "Nhất Niệm Vĩnh Hằng",
+      "motif": "Bất Diệt Đế Quyền",
+      "source": "https://vietnamthuquan.eu/TacPham/nhat-niem-vinh-hang-22863/chuong-1628",
+      "source_fact": "A manifested fist image accompanies the technique.",
+      "adaptation": "A huge directional fist silhouette materializes from actual punch with compressed shock front and ground dust.",
+      "dao": [
+        "fist"
+      ]
+    }
+  ],
+  "unresearched_dao": [
+    "poison"
+  ],
+  "note": "Source pages include translated chapter excerpts and secondary summaries; art interpretation only. Add verified poison and artifact references in later scope; no claim of full eight-Dao research."
+}

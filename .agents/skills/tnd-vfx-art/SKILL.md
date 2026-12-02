@@ -23,3 +23,5 @@ For all scoped skill VFX work read `tools/game-production/vfx-studio/README.md` 
 
 ## Studio V2 batch route
 Use catalog.json to select family/palette and batch.py plan/bake with shared effect cache. Review actual video. Preserve R7 overall direction; R8 reopens only small sword/flight. Never infer art approval from CI or cache. No palette-only mass production.
+## Cultivation motif rule (owner request 2026-12-02)
+Read `tools/game-production/vfx-studio/cultivation-motifs.json` and choose a documented signature mechanism before selecting effects. Do not copy names/art or invent source facts. Avoid default generic circles, palette-only variants and poster output. Every candidate retains its real form/hit timing; approved previous skills remain locked. Source inspiration is not an authorization to change mechanics.

@@ -79,7 +79,18 @@
       "id": "spell-fire-chain",
       "status": "candidate",
       "preset": "presets/spell-fire-chain.json",
-      "scope": "lab-visual-only"
+      "scope": "lab-visual-only",
+      "technical": {
+        "sha": "5906e3ebdb65063ee8e29364063c5f8f322cd75f",
+        "run": 46789932362,
+        "artifact": 15560782365,
+        "status": "pass"
+      },
+      "owner_feedback": {
+        "status": "formation-rejected",
+        "note": "Owner viewed video; ground formation unsatisfactory; request cultivation novel references."
+      },
+      "next_candidate": "spell-fire-chain-r2"
     }
   ],
   "rejected_methods": [
