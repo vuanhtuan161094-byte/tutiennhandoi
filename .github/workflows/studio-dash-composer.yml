@@ -11,65 +11,116 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       LIBGL_ALWAYS_SOFTWARE: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Bake existing Studio preset
+      - name: Prepare runner dependencies
+        timeout-minutes: 4
         run: |
           set -euo pipefail
           p=labs/ultimate-sword-pixel-r10
           mkdir -p evidence "$p/art"
           git rev-parse HEAD > evidence/source-sha.txt
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri python3-pil
-          git clone -q https://github.com/patch-gg/pixelfx.git /tmp/pixelfx
-          git -C /tmp/pixelfx checkout --detach 5294518ce7c72e48b6100a744596e0acf57f2826
+          echo "Checking installed dependencies"
+          if ! command -v xvfb-run >/dev/null || ! command -v ffmpeg >/dev/null; then
+            timeout 90s sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+            timeout 90s sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y xvfb ffmpeg libgl1-mesa-dri
+          fi
+          if ! python3 -c 'import PIL'; then
+            python3 -m venv "$RUNNER_TEMP/studio-python"
+            "$RUNNER_TEMP/studio-python/bin/pip" install --timeout 15 --retries 1 Pillow==11.3.0
+            echo "$RUNNER_TEMP/studio-python/bin" >> "$GITHUB_PATH"
+          fi
+          command -v xvfb-run
+          ffmpeg -version | sed -n '1p'
+          node --version
+      - name: Bake existing Studio preset
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          p=labs/ultimate-sword-pixel-r10
+          echo "Fetching pinned source"
+          git init -q /tmp/pixelfx
+          git -C /tmp/pixelfx remote add origin https://github.com/patch-gg/pixelfx.git
+          timeout 60s git -C /tmp/pixelfx fetch --depth=1 origin 5294518ce7c72e48b6100a744596e0acf57f2826
+          git -C /tmp/pixelfx checkout --detach FETCH_HEAD
           cp /tmp/pixelfx/LICENSE evidence/PIXELFX-LICENSE.txt
           studio=tools/game-production/vfx-studio
-          /usr/bin/python3 "$studio/studio.py" bake --preset "$studio/presets/sword-fundamentals.json" --source /tmp/pixelfx --out "$p/dash/generated" --cache "$RUNNER_TEMP/dash-cache" | tee evidence/bake.log
+          python3 "$studio/studio.py" bake --preset "$studio/presets/sword-fundamentals.json" --source /tmp/pixelfx --out "$p/dash/generated" --cache "$RUNNER_TEMP/dash-cache" | tee evidence/bake.log
           cp -a "$p/dash/generated" evidence/studio-sprites
           cp "$p/dash/case.json" evidence/case.json
-          /usr/bin/python3 tools/native/fetch_reused_assets.py
-          cp -a godot/art/native_reuse "$p/art/"
+      - name: Fetch pinned combat actors and Godot
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          p=labs/ultimate-sword-pixel-r10
+          python3 -u "$p/dash/fetch_actors.py" | tee evidence/actors.log
           mkdir -p /tmp/other-lab
           mv "$p"/preview.gd "$p"/preview.tscn "$p"/skills_preview.gd "$p"/skills_preview.tscn "$p"/dark /tmp/other-lab/
           sed -i 's@res://preview.tscn@res://dash/preview.tscn@' "$p/project.godot"
-          curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          curl -fL --retry 2 --connect-timeout 15 --max-time 90 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
           echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum -c
           unzip -q /tmp/godot.zip -d /tmp
           sudo install -m 0755 /tmp/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
-      - name: Render real Godot footage and validate eight contacts
+      - name: Import and parse Godot scene
+        timeout-minutes: 3
         run: |
           set -euo pipefail
           p=labs/ultimate-sword-pixel-r10
           godot --headless --path "$p" --import 2>&1 | tee evidence/import.log
           godot --headless --path "$p" --check-only --script res://dash/preview.gd 2>&1 | tee evidence/parse.log
-          for mode in normal slow mid; do
-            frames=216
-            if [ "$mode" = slow ]; then frames=618; fi
-            xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" --write-movie "$RUNNER_TEMP/$mode.avi" --fixed-fps 60 --quit-after "$frames" -- "$mode" 2>&1 | tee "evidence/$mode.log"
-            ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/$mode.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart "evidence/$mode.mp4"
-          done
+          if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|Assertion failed' evidence/*.log; then exit 1; fi
+      - name: Render normal video and validate contacts
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          p=labs/ultimate-sword-pixel-r10
+          xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" --write-movie "$RUNNER_TEMP/normal.avi" --fixed-fps 60 --quit-after 216 -- normal 2>&1 | tee evidence/normal.log
+          ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/normal.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart evidence/normal.mp4
           for stamp in 0.55 0.65 0.72 1.00 1.29 1.57 1.86 2.14 2.43 2.71 3.30; do
             ffmpeg -hide_banner -loglevel error -y -ss "$stamp" -i evidence/normal.mp4 -frames:v 1 "evidence/phase-$stamp.png"
           done
           python3 - <<'PY'
           import json,re,pathlib
           cfg=json.load(open("evidence/case.json"))
-          for mode in ("normal","slow","mid"):
-              log=pathlib.Path("evidence",mode+".log").read_text()
-              contacts=re.findall(r"DASH_CONTACT (\d+) target=(\d+)",log)
+          contacts=re.findall(r"DASH_CONTACT (\d+) target=(\d+)",pathlib.Path("evidence/normal.log").read_text())
+          assert contacts==[(str(i+1),str(x+1)) for i,x in enumerate(cfg["route"])],contacts
+          assert len(set(x[1] for x in contacts))==5
+          print("PASS: 8 contacts, 5 targets")
+          PY
+          if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|Assertion failed' evidence/*.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-dash-normal-${{ github.sha }}
+          path: evidence/
+          retention-days: 7
+      - name: Render slow and mid-tone variants
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          p=labs/ultimate-sword-pixel-r10
+          for mode in slow mid; do
+            frames=216
+            if [ "$mode" = slow ]; then frames=618; fi
+            xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" --write-movie "$RUNNER_TEMP/$mode.avi" --fixed-fps 60 --quit-after "$frames" -- "$mode" 2>&1 | tee "evidence/$mode.log"
+            ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/$mode.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart "evidence/$mode.mp4"
+          done
+          python3 - <<'PY'
+          import json,re,pathlib
+          cfg=json.load(open("evidence/case.json"))
+          for mode in ("slow","mid"):
+              contacts=re.findall(r"DASH_CONTACT (\d+) target=(\d+)",pathlib.Path("evidence",mode+".log").read_text())
               assert contacts==[(str(i+1),str(x+1)) for i,x in enumerate(cfg["route"])],(mode,contacts)
               assert len(set(x[1] for x in contacts))==5
-          print("PASS: eight real runtime contact events, five distinct targets, all three modes")
+          print("PASS: 8 contacts, 5 targets, both variants")
           PY
           if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|Assertion failed' evidence/*.log; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: studio-dash-5m-8h-${{ github.sha }}
+          name: studio-dash-full-${{ github.sha }}
           path: evidence/
           if-no-files-found: warn
           retention-days: 7
