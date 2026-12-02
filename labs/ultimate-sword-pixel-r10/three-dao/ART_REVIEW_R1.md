@@ -1,0 +1,12 @@
+# Three Dao R1 visual failure review
+Source: actual Godot artifact 15562123148, run 46792341862, SHA b97f6a37a38de70865d3ed6acb97b6dc80b1bbe1. Owner feedback 2026-12-02: golden body/avatar acceptable, shield too prominent; fist and seal rejected.
+## Observations
+Fist 86x92 and seal 100x104 are flat polygon masters from bake_masters.py, scaled up to 2.15x and 1.95x. The fist reads as a solid boxing glove rather than projected qi, jade seal reads as toy-like block. At 1.35s both are large objects floating above target; their motion is the same shared heavy() staging/hover/fall. Contact shares ground-slam and hit-spark, insufficiently distinguishes physical impulse from magical suppression. Ground slam edge warning on both presets. Technical PASS is not art approval.
+## Correction rule
+- Approve source master and silhouette at actual on-screen size before choreography. No default polygon-only master for signature object, no upscaling as replacement for material detail. Use distinct pixel material clusters and transparent energy layers.
+- Fist: connected to caster's actual punch direction/pose, compressed gathering then directional release, readable knuckles and forearm qi, fast acceleration, short impact hold and recoil; no solid glove dropping independently from sky.
+- Artifact: inspect visually distinctive bronze/jade artifact motifs (e.g. ancient seal or cauldron); readable engraved surfaces, bevels and distinct crown, orbit/command → levitate → press with sustained localized energy → withdraw. Not a second fist with a different texture. No new gameplay effects.
+- Body: only reduce shield alpha from 0.76 to 0.23 (~70% reduction), keep avatar, healing, timings and five-second protection. R2 needs render verification.
+- A shared baker is valuable; sharing all hero choreography by effect family is not acceptable when it erases identity. Distinct motion signature, keyframe contact, value hierarchy and actor readability before production.
+External art references: https://www.riotgames.com/en/artedu/visual-effects ; https://www.gameanim.com/2019/05/15/the-12-principles-of-animation-in-video-games/ . These support shape/value/timing and action weight, not claim to validate these specific masters.
+Rejected fist and seal remain R1 candidates in history. No redesign claimed in this commit.

@@ -170,7 +170,7 @@ func body(age:float)->void:
 	avatar.scale*=lerpf(1.04,1.55,smoothstep(0.0,0.24,age))
 	avatar.visible=envelope>0.001
 	avatar.modulate=Color(1,1,1,0.40*envelope)
-	frame("shield",int(maxf(0.0,age)*30.0)%72,source,1.8,0.76*envelope)
+	frame("shield",int(maxf(0.0,age)*30.0)%72,source,1.8,0.23*envelope)
 	frame("blessing",int(maxf(0.0,age)*30.0)%90,source,1.15,0.55*envelope)
 	frame("heal",int(maxf(0.0,age)*30.0),source,1.2,(1.0-smoothstep(0.40,1.15,age)) if age>=0.0 and age<1.15 else 0.0)
 	if age>=0.0 and not logged:

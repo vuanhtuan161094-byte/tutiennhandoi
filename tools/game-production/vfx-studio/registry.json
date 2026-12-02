@@ -96,19 +96,49 @@
       "id": "fist-ultimate",
       "status": "candidate",
       "preset": "presets/fist-ultimate.json",
-      "scope": "lab-visual-only"
+      "scope": "lab-visual-only",
+      "technical": {
+        "sha": "b97f6a37a38de70865d3ed6acb97b6dc80b1bbe1",
+        "run": 46792341862,
+        "artifact": 15562123148,
+        "status": "pass"
+      },
+      "owner_feedback": {
+        "status": "art-rejected",
+        "note": "Subject master and choreography fail; no production integration."
+      }
     },
     {
       "id": "body-ultimate",
       "status": "candidate",
       "preset": "presets/body-ultimate.json",
-      "scope": "lab-visual-only"
+      "scope": "lab-visual-only",
+      "technical": {
+        "sha": "b97f6a37a38de70865d3ed6acb97b6dc80b1bbe1",
+        "run": 46792341862,
+        "artifact": 15562123148,
+        "status": "pass"
+      },
+      "owner_feedback": {
+        "status": "avatar-approved-shield-opacity-revision",
+        "note": "Keep golden body and avatar unchanged; reduce shield opacity."
+      }
     },
     {
       "id": "artifact-suppress",
       "status": "candidate",
       "preset": "presets/artifact-suppress.json",
-      "scope": "lab-visual-only"
+      "scope": "lab-visual-only",
+      "technical": {
+        "sha": "b97f6a37a38de70865d3ed6acb97b6dc80b1bbe1",
+        "run": 46792341862,
+        "artifact": 15562123148,
+        "status": "pass"
+      },
+      "owner_feedback": {
+        "status": "art-rejected",
+        "note": "Subject master and choreography fail; no production integration."
+      }
     }
   ],
   "rejected_methods": [
