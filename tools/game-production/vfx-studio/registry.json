@@ -66,6 +66,20 @@
       "status": "candidate",
       "preset": "presets/dark-sword-r8.json",
       "scope": "minor sword and flight only"
+    },
+    {
+      "id": "dash-chain-5m-8h",
+      "status": "owner-favorable-deferred-polish",
+      "sha": "0309c3de1859cb28b0824ca90ee7d0deaead9d63",
+      "run": 46789060577,
+      "scope": "lab-visual-only",
+      "note": "Owner requests shadow afterimages later; pause now."
+    },
+    {
+      "id": "spell-fire-chain",
+      "status": "candidate",
+      "preset": "presets/spell-fire-chain.json",
+      "scope": "lab-visual-only"
     }
   ],
   "rejected_methods": [

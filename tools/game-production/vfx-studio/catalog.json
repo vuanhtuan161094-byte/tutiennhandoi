@@ -266,6 +266,17 @@
         "arcane/rune-circle",
         "impacts/ground-slam"
       ]
+    },
+    {
+      "id": "channel-projectile",
+      "shape": "channel",
+      "recipes": [
+        "arcane/spell-charge",
+        "fire/fireball",
+        "explosions/small-explosion",
+        "arcane/rune-circle"
+      ],
+      "note": "Staggered projectiles arrive at authored contact times; fire direction candidate"
     }
   ],
   "note": "Candidate production catalog; not a new skill ledger. Preserve actual timing and target semantics."

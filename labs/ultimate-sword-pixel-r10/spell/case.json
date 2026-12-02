@@ -1,0 +1,20 @@
+{
+  "skill_id": "skill.dao.spell.channel",
+  "name": "Huyền Pháp Liên Châu",
+  "cast": 0.4,
+  "channel": 2,
+  "hits": 4,
+  "lead_in": 0.45,
+  "flight": 0.27,
+  "recovery": 0.9,
+  "origin": [
+    430,
+    425
+  ],
+  "target": [
+    820,
+    425
+  ],
+  "element": "fire-candidate",
+  "scope": "visual only"
+}

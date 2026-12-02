@@ -1,0 +1,162 @@
+{
+  "schema": 1,
+  "id": "spell-fire-chain",
+  "status": "candidate",
+  "source": {
+    "url": "https://github.com/patch-gg/pixelfx.git",
+    "sha": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT"
+  },
+  "cell": [
+    320,
+    288
+  ],
+  "anchor": [
+    160,
+    236
+  ],
+  "columns": 8,
+  "fps": 30,
+  "manifest": "spell-manifest.json",
+  "grade": {
+    "min_alpha": 15,
+    "min_value": 54,
+    "cuts": [
+      86,
+      120,
+      161,
+      201,
+      247
+    ],
+    "ramp": [
+      [
+        91,
+        23,
+        20
+      ],
+      [
+        175,
+        38,
+        20
+      ],
+      [
+        234,
+        77,
+        21
+      ],
+      [
+        255,
+        145,
+        32
+      ],
+      [
+        255,
+        211,
+        88
+      ],
+      [
+        255,
+        249,
+        215
+      ]
+    ]
+  },
+  "effects": [
+    {
+      "name": "charge",
+      "recipe": "arcane/spell-charge",
+      "frames": 48,
+      "options": {
+        "palette": [
+          "#4a1712",
+          "#8a1f17",
+          "#c9281f",
+          "#f2561d",
+          "#ff8a2a",
+          "#ffc23d",
+          "#ffe26b",
+          "#fff3a6",
+          "#ffffff"
+        ],
+        "seed": 21,
+        "x": -15,
+        "y": 22
+      }
+    },
+    {
+      "name": "orb",
+      "recipe": "fire/fireball",
+      "frames": 36,
+      "options": {
+        "palette": [
+          "#4a1712",
+          "#8a1f17",
+          "#c9281f",
+          "#f2561d",
+          "#ff8a2a",
+          "#ffc23d",
+          "#ffe26b",
+          "#fff3a6",
+          "#ffffff"
+        ],
+        "radius": 9,
+        "speed": 120,
+        "seed": 5
+      }
+    },
+    {
+      "name": "burst",
+      "recipe": "explosions/small-explosion",
+      "frames": 27,
+      "options": {
+        "palette": [
+          "#4a1712",
+          "#8a1f17",
+          "#c9281f",
+          "#f2561d",
+          "#ff8a2a",
+          "#ffc23d",
+          "#ffe26b",
+          "#fff3a6",
+          "#ffffff"
+        ],
+        "size": 0.75,
+        "stone": "#694036",
+        "seed": 7
+      },
+      "peak_window": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "rune",
+      "recipe": "arcane/rune-circle",
+      "frames": 120,
+      "options": {
+        "palette": [
+          "#4a1712",
+          "#8a1f17",
+          "#c9281f",
+          "#f2561d",
+          "#ff8a2a",
+          "#ffc23d",
+          "#ffe26b",
+          "#fff3a6",
+          "#ffffff"
+        ],
+        "seed": 18
+      }
+    }
+  ],
+  "weapons": [],
+  "runtime": {
+    "scene": "labs/ultimate-sword-pixel-r10/spell/preview.tscn",
+    "skill_id": "skill.dao.spell.channel",
+    "cast_s": 0.4,
+    "channel_s": 2,
+    "base_hits": 4,
+    "gameplay_authority": false,
+    "element_visual": "fire-candidate"
+  }
+}
