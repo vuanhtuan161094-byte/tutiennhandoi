@@ -31,3 +31,6 @@ Golden body/avatar accepted; only shield opacity revision. Fist and artifact mas
 
 ## Studio V3 master/motion gate
 Use the source review and master-review output before runtime. Master silhouette, depth shading, texture and emissive separated; no flat polygon master upscaled as final. Use dedicated choreography functions for each Dao. Reuse upstream contact recipe appropriate to force direction; keep original actor and gameplay timing. No 3D character conversion or rig. R1 fist/seal ART FAIL; R3 is candidate. Body R2 shield opacity 0.23 preserved.
+
+## V4 source-first override
+R3 fist and seal are art-rejected. Read `tools/game-production/vfx-studio/SOURCE_FIRST_MASTER.md`. For complex hero shapes, do not default to algorithmic illustration; use high-quality original/licensed or explicitly requested ImageGen isolated masters. Import with `import_master.py` and review anatomy/silhouette/material at native scale. This supersedes previous blanket no-new-art text for expressly authorized Lab master assets only; no AI full-scene/sheet replacing runtime, no rig, no main merge. Preserve approved body and sword. Studio owns processing, animation and evidence, not automatic artistic judgment.

@@ -107,8 +107,15 @@
         "status": "art-rejected",
         "note": "Subject master and choreography fail; no production integration."
       },
-      "next_candidate": "r3-material-motion",
-      "art_approval": false
+      "next_candidate": "source-first-master-pending",
+      "art_approval": false,
+      "r3_review": {
+        "sha": "1058e91ace6b569e7834e2e765a76b4babb3b5d5",
+        "run": 46794090034,
+        "artifact": 15562348272,
+        "status": "art-rejected",
+        "note": "Owner rejected unusual silhouette/material; source-first master required."
+      }
     },
     {
       "id": "body-ultimate",
@@ -147,8 +154,15 @@
         "status": "art-rejected",
         "note": "Subject master and choreography fail; no production integration."
       },
-      "next_candidate": "r3-material-motion",
-      "art_approval": false
+      "next_candidate": "source-first-master-pending",
+      "art_approval": false,
+      "r3_review": {
+        "sha": "1058e91ace6b569e7834e2e765a76b4babb3b5d5",
+        "run": 46794090034,
+        "artifact": 15562348272,
+        "status": "art-rejected",
+        "note": "Owner rejected unusual silhouette/material; source-first master required."
+      }
     }
   ],
   "rejected_methods": [
@@ -156,6 +170,7 @@
     "hand-made thin geometric formations replacing proven animated source recipes",
     "poster or concept presented as runtime",
     "unverified crop or nonuniform sword scale",
-    "technical CI pass presented as visual approval"
+    "technical CI pass presented as visual approval",
+    "algorithmic relief approximating anatomy or ornate signature treasures as final art"
   ]
 }

@@ -214,3 +214,6 @@ For all scoped skill VFX work read `tools/game-production/vfx-studio/README.md` 
 
 ## Studio V3 master / motion
 For signature VFX read Studio README and three-dao/MASTER_MOTION_RESEARCH.md; require master review sheet, provenance and independent runtime motion. Reject shared generic heavy choreography across Dao. Keep owner approved body and existing sword assets. No gameplay changes or main merge.
+
+## Studio V4 source-first
+For complex signature art, follow `tools/game-production/vfx-studio/SOURCE_FIRST_MASTER.md`; approved source artwork before Studio import/bake, actual Godot evidence before acceptance. ImageGen isolated masters only when authorized; not generated battle footage. Historical procedural master.py is not default for fist/treasure art.

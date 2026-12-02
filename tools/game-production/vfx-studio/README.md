@@ -36,3 +36,6 @@ Read `labs/ultimate-sword-pixel-r10/three-dao/ART_REVIEW_R1.md`. Validate subjec
 
 ## V3 signature masters / motion gate
 Use `master.py` for the current authored relief materials (fist, seal); inspect its `master-review.png` at native size and runtime size before approval. It renders 2D normals/UV material details and separate emissive, not generic arbitrary props. Reference `MASTER_MOTION_RESEARCH.md` in three-dao Lab for pinned sources and lessons. Separate hero trajectories by Dao; effects still baked by existing batch.py. No automatic visual pass; retain prior approved actor and body. New master families need appropriate source/reference or authored method, not a copy of this fist/treasure generator.
+
+## V4 source-first signature assets
+Read `SOURCE_FIRST_MASTER.md`. `master.py` is historical/debug only for rejected complex shapes. Use `import_master.py` for isolated original, licensed or explicitly authorized ImageGen source masters; review at real size before composing. No AI full-scene or spritesheet substitutes for Godot. Preserve proven batch baking, event choreography and approved art.
