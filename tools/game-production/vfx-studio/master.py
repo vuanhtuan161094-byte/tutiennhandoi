@@ -18,7 +18,7 @@ def relief_fist():
  # The upper surface is rendered as a depth field; bright contours and knuckle
  # valleys emerge from the normal rather than flat polygon fills.
  W,H=176,116
- parts=[(32,57,35,17,13,0),(65,57,43,23,19,0),(103,54,34,32,28,0)]
+ parts=[(36,57,32,17,13,0),(65,57,43,23,19,0),(103,54,34,32,28,0)]
  for i,(cy,rx,ry) in enumerate([(30,23,11),(47,27,12),(65,26,12),(82,21,10)]):
   parts.append((128-i*1.5,cy,rx,ry,22-i*1.4,7))
  parts.extend([(98,84,28,14,20,5),(114,91,20,12,15,5),(79,74,25,15,12,1)])
@@ -58,7 +58,7 @@ def relief_fist():
 def seal():
  # Orthographic three-face seal: each face is a local UV material, with
  # engraved maze/fret relief, bevel gradients, mineral grain and specular.
- W,H=144,152
+ W,H=144,160
  im=Image.new("RGBA",(W,H));d=im.load()
  def face(o,u,v,kind):
   det=u[0]*v[1]-u[1]*v[0]
@@ -121,6 +121,7 @@ def main():
  for i,(name,im) in enumerate(images.items()):
   path=out/(name+".png");im.save(path)
   bbox=im.getchannel("A").getbbox();assert bbox and im.getchannel("A").getextrema()[0]==0
+  assert bbox[0]>0 and bbox[1]>0 and bbox[2]<im.width and bbox[3]<im.height, (name,bbox,im.size)
   report["assets"][name]={"size":list(im.size),"bbox":bbox,"sha256":hashlib.sha256(path.read_bytes()).hexdigest(),"alpha_levels":len(set(im.getchannel("A").getdata()))}
   draw.text((i*250+8,10),name+" 1x / 2x crop",fill=(230,235,237))
   sheet.paste(im,(i*250+12,32),im)
