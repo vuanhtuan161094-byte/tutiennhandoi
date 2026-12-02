@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "dash-chain-5m-8h",
+  "origin": [
+    430,
+    430
+  ],
+  "monsters": [
+    [
+      605,
+      325
+    ],
+    [
+      858,
+      340
+    ],
+    [
+      850,
+      520
+    ],
+    [
+      590,
+      535
+    ],
+    [
+      725,
+      425
+    ]
+  ],
+  "route": [
+    0,
+    2,
+    3,
+    1,
+    4,
+    0,
+    3,
+    2
+  ],
+  "start_s": 0.55,
+  "travel_s": 0.155,
+  "hold_s": 0.13,
+  "stand_off_px": 64,
+  "recovery_s": 0.65,
+  "ghost_spacing_s": 0.027,
+  "ghost_count": 4,
+  "trail_scale": 1.1,
+  "hit_scale": 1.25,
+  "slash_scale": 1.45,
+  "scope": "visual-lab-only"
+}

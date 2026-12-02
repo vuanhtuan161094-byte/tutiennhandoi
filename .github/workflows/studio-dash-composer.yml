@@ -1,0 +1,75 @@
+name: VFX Studio - dash 5 monsters 8 strikes
+on:
+  push:
+    branches: [lab/vfx-d-r5-source-materials]
+    paths:
+      - 'labs/ultimate-sword-pixel-r10/dash/**'
+      - '.github/workflows/studio-dash-composer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bake existing Studio preset
+        run: |
+          set -euo pipefail
+          p=labs/ultimate-sword-pixel-r10
+          mkdir -p evidence "$p/art"
+          git rev-parse HEAD > evidence/source-sha.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri python3-pil
+          git clone -q https://github.com/patch-gg/pixelfx.git /tmp/pixelfx
+          git -C /tmp/pixelfx checkout --detach 5294518ce7c72e48b6100a744596e0acf57f2826
+          cp /tmp/pixelfx/LICENSE evidence/PIXELFX-LICENSE.txt
+          studio=tools/game-production/vfx-studio
+          /usr/bin/python3 "$studio/studio.py" bake --preset "$studio/presets/sword-fundamentals.json" --source /tmp/pixelfx --out "$p/dash/generated" --cache "$RUNNER_TEMP/dash-cache" | tee evidence/bake.log
+          cp -a "$p/dash/generated" evidence/studio-sprites
+          cp "$p/dash/case.json" evidence/case.json
+          /usr/bin/python3 tools/native/fetch_reused_assets.py
+          cp -a godot/art/native_reuse "$p/art/"
+          mkdir -p /tmp/other-lab
+          mv "$p"/preview.gd "$p"/preview.tscn "$p"/skills_preview.gd "$p"/skills_preview.tscn "$p"/dark /tmp/other-lab/
+          sed -i 's@res://preview.tscn@res://dash/preview.tscn@' "$p/project.godot"
+          curl -fL --retry 3 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum -c
+          unzip -q /tmp/godot.zip -d /tmp
+          sudo install -m 0755 /tmp/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+      - name: Render real Godot footage and validate eight contacts
+        run: |
+          set -euo pipefail
+          p=labs/ultimate-sword-pixel-r10
+          godot --headless --path "$p" --import 2>&1 | tee evidence/import.log
+          godot --headless --path "$p" --check-only --script res://dash/preview.gd 2>&1 | tee evidence/parse.log
+          for mode in normal slow mid; do
+            frames=216
+            if [ "$mode" = slow ]; then frames=618; fi
+            xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" --write-movie "$RUNNER_TEMP/$mode.avi" --fixed-fps 60 --quit-after "$frames" -- "$mode" 2>&1 | tee "evidence/$mode.log"
+            ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/$mode.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart "evidence/$mode.mp4"
+          done
+          for stamp in 0.55 0.65 0.72 1.00 1.29 1.57 1.86 2.14 2.43 2.71 3.30; do
+            ffmpeg -hide_banner -loglevel error -y -ss "$stamp" -i evidence/normal.mp4 -frames:v 1 "evidence/phase-$stamp.png"
+          done
+          python3 - <<'PY'
+          import json,re,pathlib
+          cfg=json.load(open("evidence/case.json"))
+          for mode in ("normal","slow","mid"):
+              log=pathlib.Path("evidence",mode+".log").read_text()
+              contacts=re.findall(r"DASH_CONTACT (\d+) target=(\d+)",log)
+              assert contacts==[(str(i+1),str(x+1)) for i,x in enumerate(cfg["route"])],(mode,contacts)
+              assert len(set(x[1] for x in contacts))==5
+          print("PASS: eight real runtime contact events, five distinct targets, all three modes")
+          PY
+          if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|Assertion failed' evidence/*.log; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-dash-5m-8h-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 7
