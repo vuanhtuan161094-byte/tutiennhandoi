@@ -1,0 +1,272 @@
+{
+  "schema": 1,
+  "palettes": {
+    "sword_blue": {
+      "ramp": [
+        [
+          24,
+          28,
+          92
+        ],
+        [
+          58,
+          45,
+          158
+        ],
+        [
+          52,
+          80,
+          232
+        ],
+        [
+          19,
+          156,
+          246
+        ],
+        [
+          63,
+          229,
+          255
+        ],
+        [
+          230,
+          251,
+          255
+        ]
+      ],
+      "status": "approved-style"
+    },
+    "void_violet": {
+      "ramp": [
+        [
+          32,
+          20,
+          77
+        ],
+        [
+          79,
+          39,
+          150
+        ],
+        [
+          128,
+          59,
+          220
+        ],
+        [
+          187,
+          83,
+          249
+        ],
+        [
+          237,
+          148,
+          255
+        ],
+        [
+          253,
+          239,
+          255
+        ]
+      ],
+      "status": "candidate-style"
+    },
+    "fire": {
+      "ramp": [
+        [
+          52,
+          32,
+          25
+        ],
+        [
+          143,
+          56,
+          22
+        ],
+        [
+          231,
+          107,
+          25
+        ],
+        [
+          255,
+          173,
+          41
+        ],
+        [
+          255,
+          224,
+          120
+        ],
+        [
+          255,
+          248,
+          213
+        ]
+      ],
+      "status": "unverified"
+    },
+    "ice": {
+      "ramp": [
+        [
+          17,
+          36,
+          65
+        ],
+        [
+          33,
+          84,
+          133
+        ],
+        [
+          50,
+          141,
+          187
+        ],
+        [
+          97,
+          204,
+          231
+        ],
+        [
+          165,
+          234,
+          255
+        ],
+        [
+          242,
+          255,
+          255
+        ]
+      ],
+      "status": "unverified"
+    },
+    "poison": {
+      "ramp": [
+        [
+          18,
+          41,
+          27
+        ],
+        [
+          40,
+          85,
+          42
+        ],
+        [
+          88,
+          138,
+          41
+        ],
+        [
+          145,
+          213,
+          45
+        ],
+        [
+          201,
+          249,
+          99
+        ],
+        [
+          242,
+          255,
+          207
+        ]
+      ],
+      "status": "unverified"
+    },
+    "blood": {
+      "ramp": [
+        [
+          41,
+          15,
+          49
+        ],
+        [
+          116,
+          32,
+          110
+        ],
+        [
+          197,
+          41,
+          97
+        ],
+        [
+          247,
+          67,
+          82
+        ],
+        [
+          255,
+          131,
+          200
+        ],
+        [
+          255,
+          242,
+          239
+        ]
+      ],
+      "status": "unverified"
+    }
+  },
+  "families": [
+    {
+      "id": "single-slash",
+      "shape": "single",
+      "recipes": [
+        "arcane/spell-charge",
+        "melee/sword-slash",
+        "impacts/hit-spark"
+      ]
+    },
+    {
+      "id": "dash",
+      "shape": "dash",
+      "recipes": [
+        "melee/thrust",
+        "melee/sword-slash",
+        "impacts/hit-spark"
+      ]
+    },
+    {
+      "id": "pierce",
+      "shape": "line",
+      "recipes": [
+        "melee/thrust",
+        "impacts/crit-hit"
+      ]
+    },
+    {
+      "id": "fan",
+      "shape": "cone",
+      "recipes": [
+        "melee/sword-slash",
+        "impacts/hit-spark"
+      ]
+    },
+    {
+      "id": "formation",
+      "shape": "circle",
+      "recipes": [
+        "arcane/rune-circle",
+        "arcane/magic-circle-cast",
+        "arcane/mana-burst",
+        "impacts/ground-slam"
+      ]
+    },
+    {
+      "id": "void-ultimate",
+      "shape": "circle",
+      "recipes": [
+        "shadow/void-orb",
+        "shadow/dark-explosion",
+        "arcane/rune-circle",
+        "impacts/ground-slam"
+      ]
+    }
+  ],
+  "note": "Candidate production catalog; not a new skill ledger. Preserve actual timing and target semantics."
+}

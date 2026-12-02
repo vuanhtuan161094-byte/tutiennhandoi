@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "sword-production",
+  "jobs": [
+    {
+      "preset": "dark-sword-r8",
+      "output": "generated"
+    },
+    {
+      "preset": "sword-fundamentals",
+      "output": "fundamentals-generated"
+    }
+  ]
+}

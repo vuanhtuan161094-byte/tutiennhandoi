@@ -7,7 +7,7 @@ const MINOR=preload("res://dark/generated/minor-grade.png")
 const RUNE=preload("res://dark/generated/rune.png")
 const CIRCLE=preload("res://dark/generated/circle.png")
 const VOID=preload("res://dark/generated/void.png")
-const SLASH=preload("res://dark/generated/slash.png")
+const SLASH=preload("res://dark/generated/flight.png")
 const IMPACT=preload("res://dark/generated/slam.png")
 const CHARGE=preload("res://dark/generated/charge.png")
 const BURST=preload("res://dark/generated/burst.png")
@@ -92,7 +92,7 @@ func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg=="slow": speed=0.35
 		if arg=="mid": RenderingServer.set_default_clear_color(Color(0.24,0.27,0.29))
-	metadata=JSON.parse_string(FileAccess.get_file_as_string("res://dark/generated/r7-manifest.json"))
+	metadata=JSON.parse_string(FileAccess.get_file_as_string("res://dark/generated/r8-manifest.json"))
 	field=sprite(RUNE,0,true)
 	inner=sprite(RUNE,1,true)
 	circle=sprite(CIRCLE,0,true)
@@ -114,11 +114,12 @@ func _ready() -> void:
 	render_at(0.0)
 
 func point(i: int,p: float) -> Vector2:
-	var theta:=TAU*float(i)/5.0+p*6.3
-	var from:=ORIGIN+Vector2(cos(theta)*83,sin(theta)*40-76)
-	var to:=TARGET+Vector2(cos(theta)*96,sin(theta)*44-128)
-	var merge:=smoothstep(0.52,0.75,p)
-	return from.lerp(to,smoothstep(0.15,0.52,p)).lerp(TARGET+Vector2(0,-232),merge)
+	var theta:=TAU*float(i)/5.0+p*3.8
+	var from:=ORIGIN+Vector2(cos(theta)*72,sin(theta)*36-75)
+	var to:=TARGET+Vector2(cos(theta)*100,sin(theta)*49-132)
+	var merge:=smoothstep(0.53,0.75,p)
+	var travel:=smoothstep(0.16,0.54,p)
+	return from.lerp(to,travel).lerp(TARGET+Vector2(0,-232),merge)
 
 func render_at(time: float) -> void:
 	var age:=time-START
@@ -146,9 +147,12 @@ func render_at(time: float) -> void:
 		var aim:=v.angle()+PI/2.0 if v.length_squared()>0.1 else PI
 		var born:=0.04+0.035*float(i)
 		var a:=smoothstep(born,born+0.07,p)*(1.0-smoothstep(0.68,0.76,p)) if active else 0.0
-		blade(orbit[i],at,aim,1.12,a)
-		cel(cuts[i],2+int(p*28.0+i*3.0)%11,24,at-v.normalized()*20.0,0.80,a*0.80)
-		cuts[i].rotation=aim-PI/2.0
+		blade(orbit[i],at,aim,0.82,a)
+		var direction:=v.normalized() if v.length_squared()>0.1 else Vector2.RIGHT
+		var speed_alpha:=clampf(v.length()/9.0,0.0,1.0)
+		cel(cuts[i],2+int(p*21.0+i)%4,24,at-direction*48.0,0.74,a*speed_alpha*0.58)
+		cuts[i].rotation=direction.angle()
+		orbit[i].z_index=4 if sin(TAU*float(i)/5.0+p*3.8)>0.0 else 2
 	var form:=smoothstep(0.62,0.75,p)
 	var fall:=pow(clampf((p-0.77)/0.23,0.0,1.0),2.2)
 	var sz:=lerpf(0.96,1.48,form)

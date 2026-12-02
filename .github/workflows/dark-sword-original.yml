@@ -1,4 +1,4 @@
-name: VFX Studio - sword fundamentals and dark regression
+name: VFX Studio - batch production and minor sword polish
 on:
   push:
     branches: [lab/vfx-d-r5-source-materials]
@@ -34,8 +34,13 @@ jobs:
           cp /tmp/pixelfx/LICENSE evidence/PIXELFX-LICENSE.txt
           git -C /tmp/pixelfx rev-parse HEAD > evidence/pixelfx-source-sha.txt
           /usr/bin/python3 tools/game-production/vfx-studio/studio.py check-presets
-          /usr/bin/python3 tools/game-production/vfx-studio/studio.py bake --preset tools/game-production/vfx-studio/presets/dark-sword-r7.json --source /tmp/pixelfx --out "$p/dark/generated" | tee evidence/bake.log
-          /usr/bin/python3 tools/game-production/vfx-studio/studio.py bake --preset tools/game-production/vfx-studio/presets/sword-fundamentals.json --source /tmp/pixelfx --out "$p/dark/fundamentals-generated" | tee evidence/fundamentals-bake.log
+          studio=tools/game-production/vfx-studio
+          /usr/bin/python3 "$studio/batch.py" plan --batch "$studio/batches/sword-production.json" | tee evidence/batch-plan.log
+          /usr/bin/python3 "$studio/batch.py" bake --batch "$studio/batches/sword-production.json" --source /tmp/pixelfx --out "$p/dark" --cache "$RUNNER_TEMP/vfx-cache" | tee evidence/bake.log
+          cp "$p/dark/studio-batch-report.json" evidence/batch-cold.json
+          /usr/bin/python3 "$studio/batch.py" bake --batch "$studio/batches/sword-production.json" --source /tmp/pixelfx --out "$p/dark" --cache "$RUNNER_TEMP/vfx-cache" | tee evidence/cache-replay.log
+          cp "$p/dark/studio-batch-report.json" evidence/batch-warm.json
+          /usr/bin/python3 -c 'import json; a=json.load(open("evidence/batch-warm.json")); assert a["baked"]==0 and a["hits"]==a["effects"],a'
           cp -a "$p/dark/fundamentals-generated" evidence/fundamentals-sprites
           python3 -m venv --system-site-packages /tmp/pixel-tools
           /tmp/pixel-tools/bin/pip install rectpack==0.2.2
@@ -85,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: studio-sword-fundamentals-${{ github.sha }}
+          name: studio-batch-r8-${{ github.sha }}
           path: evidence/
           if-no-files-found: warn
           retention-days: 7

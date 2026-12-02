@@ -39,6 +39,11 @@
           "slam: one edge-touch frame"
         ],
         "art": "pending"
+      },
+      "owner_feedback": {
+        "status": "overall-favorable-minor-swords-reopen",
+        "scope": "overall visual direction; not final approval",
+        "note": "Small swords in flight need improvement; preserve main skill."
       }
     },
     {
@@ -49,7 +54,18 @@
         "Lưu Quang Thân Pháp"
       ],
       "preset": "presets/sword-fundamentals.json",
-      "scope": "lab-visual-only"
+      "scope": "lab-visual-only",
+      "technical": {
+        "sha": "438e0118b29927872211a3cb5bb330e47bc46df3",
+        "run": 46775683514,
+        "artifact": 15554718442
+      }
+    },
+    {
+      "id": "dark-sword-r8",
+      "status": "candidate",
+      "preset": "presets/dark-sword-r8.json",
+      "scope": "minor sword and flight only"
     }
   ],
   "rejected_methods": [

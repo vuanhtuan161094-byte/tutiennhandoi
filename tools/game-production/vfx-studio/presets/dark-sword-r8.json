@@ -1,0 +1,304 @@
+{
+  "schema": 1,
+  "id": "dark-sword-r8",
+  "status": "candidate-minor-polish",
+  "source": {
+    "url": "https://github.com/patch-gg/pixelfx.git",
+    "sha": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT"
+  },
+  "cell": [
+    320,
+    288
+  ],
+  "anchor": [
+    160,
+    236
+  ],
+  "columns": 8,
+  "fps": 30,
+  "manifest": "r8-manifest.json",
+  "grade": {
+    "min_alpha": 15,
+    "min_value": 54,
+    "cuts": [
+      86,
+      120,
+      161,
+      201,
+      247
+    ],
+    "ramp": [
+      [
+        32,
+        20,
+        77
+      ],
+      [
+        79,
+        39,
+        150
+      ],
+      [
+        128,
+        59,
+        220
+      ],
+      [
+        187,
+        83,
+        249
+      ],
+      [
+        237,
+        148,
+        255
+      ],
+      [
+        253,
+        239,
+        255
+      ]
+    ]
+  },
+  "effects": [
+    {
+      "name": "charge",
+      "recipe": "arcane/spell-charge",
+      "frames": 48,
+      "options": {
+        "palette": [
+          "#141029",
+          "#31205e",
+          "#5424a2",
+          "#823af3",
+          "#c05cff",
+          "#ed83f2",
+          "#e2baff",
+          "#fff3ff"
+        ],
+        "seed": 21,
+        "x": -15,
+        "y": 22
+      }
+    },
+    {
+      "name": "rune",
+      "recipe": "arcane/rune-circle",
+      "frames": 120,
+      "options": {
+        "palette": [
+          "#141029",
+          "#31205e",
+          "#5424a2",
+          "#823af3",
+          "#c05cff",
+          "#ed83f2",
+          "#e2baff",
+          "#fff3ff"
+        ],
+        "seed": 18
+      }
+    },
+    {
+      "name": "circle",
+      "recipe": "arcane/magic-circle-cast",
+      "frames": 118,
+      "options": {
+        "palette": [
+          "#141029",
+          "#31205e",
+          "#5424a2",
+          "#823af3",
+          "#c05cff",
+          "#ed83f2",
+          "#e2baff",
+          "#fff3ff"
+        ],
+        "seed": 6
+      }
+    },
+    {
+      "name": "slash",
+      "recipe": "melee/sword-slash",
+      "frames": 24,
+      "options": {
+        "palette": [
+          "#141029",
+          "#31205e",
+          "#5424a2",
+          "#823af3",
+          "#c05cff",
+          "#ed83f2",
+          "#e2baff",
+          "#fff3ff"
+        ],
+        "sparks": [
+          "#fff3ff",
+          "#e2baff",
+          "#bd60ff",
+          "#6934b7"
+        ],
+        "seed": 2
+      }
+    },
+    {
+      "name": "burst",
+      "recipe": "arcane/mana-burst",
+      "frames": 55,
+      "options": {
+        "palette": [
+          "#141029",
+          "#31205e",
+          "#5424a2",
+          "#823af3",
+          "#c05cff",
+          "#ed83f2",
+          "#e2baff",
+          "#fff3ff"
+        ],
+        "seed": 9
+      },
+      "peak_window": [
+        5,
+        20
+      ]
+    },
+    {
+      "name": "slam",
+      "recipe": "impacts/ground-slam",
+      "frames": 97,
+      "options": {
+        "palette": [
+          "#141029",
+          "#31205e",
+          "#5424a2",
+          "#823af3",
+          "#c05cff",
+          "#ed83f2",
+          "#e2baff",
+          "#fff3ff"
+        ],
+        "stone": "#37274d",
+        "reach": 88,
+        "seed": 34
+      },
+      "peak_window": [
+        0,
+        18
+      ]
+    },
+    {
+      "name": "hit",
+      "recipe": "impacts/crit-hit",
+      "frames": 24,
+      "options": {
+        "palette": [
+          "#141029",
+          "#31205e",
+          "#5424a2",
+          "#823af3",
+          "#c05cff",
+          "#ed83f2",
+          "#e2baff",
+          "#fff3ff"
+        ],
+        "seed": 19
+      }
+    },
+    {
+      "name": "void",
+      "recipe": "shadow/void-orb",
+      "frames": 96,
+      "options": {
+        "palette": [
+          "#07050d",
+          "#171027",
+          "#351756",
+          "#6628a9",
+          "#a03bea",
+          "#e55edb",
+          "#efc0ff",
+          "#fff3ff"
+        ],
+        "seed": 5
+      },
+      "preserve_dark": true
+    },
+    {
+      "name": "darkburst",
+      "recipe": "shadow/dark-explosion",
+      "frames": 114,
+      "options": {
+        "palette": [
+          "#07050d",
+          "#171027",
+          "#351756",
+          "#6628a9",
+          "#a03bea",
+          "#e55edb",
+          "#efc0ff",
+          "#fff3ff"
+        ],
+        "seed": 6
+      },
+      "preserve_dark": true,
+      "peak_window": [
+        15,
+        34
+      ]
+    },
+    {
+      "name": "flight",
+      "recipe": "melee/thrust",
+      "frames": 24,
+      "options": {
+        "palette": [
+          "#141029",
+          "#31205e",
+          "#5424a2",
+          "#823af3",
+          "#c05cff",
+          "#ed83f2",
+          "#e2baff",
+          "#fff3ff"
+        ],
+        "sparks": [
+          "#fff3ff",
+          "#e2baff",
+          "#bd60ff",
+          "#6934b7"
+        ],
+        "reach": 48,
+        "x": -32,
+        "y": 20,
+        "seed": 4
+      },
+      "peak_window": [
+        1,
+        7
+      ]
+    }
+  ],
+  "weapons": [
+    {
+      "source": "repo:labs/ultimate-sword-pixel-r10/dark/reference/approved-blade.png",
+      "output": "hero-grade",
+      "grade": "r7",
+      "approval": "concept-only"
+    },
+    {
+      "source": "repo:labs/ultimate-sword-pixel-r10/dark/reference/approved-blade.png",
+      "output": "minor-grade",
+      "grade": "minor-r8",
+      "approval": "candidate-derived-lod"
+    }
+  ],
+  "runtime": {
+    "scene": "labs/ultimate-sword-pixel-r10/dark/preview.tscn",
+    "script": "labs/ultimate-sword-pixel-r10/dark/preview.gd",
+    "cast_s": 0.9,
+    "gameplay_authority": false,
+    "baseline": "70ae15a7c0f9f42a4226b8c7f5a3d14e76f98f16"
+  }
+}

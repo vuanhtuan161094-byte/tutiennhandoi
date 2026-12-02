@@ -1,5 +1,5 @@
 """VFX Studio: pinned source -> preset -> validated PNG atlas -> review evidence."""
-import argparse, hashlib, json, pathlib, re, subprocess, sys
+import argparse, hashlib, json, pathlib, re, subprocess, sys, shutil, tempfile
 HERE=pathlib.Path(__file__).resolve().parent
 ROOT=HERE.parents[2]
 PIN="5294518ce7c72e48b6100a744596e0acf57f2826"
@@ -29,7 +29,7 @@ def validate(c):
   names.add(name)
  require(names,"empty effects")
  for e in c.get("weapons",[]):
-  require(safe_name(e["output"]) and e["output"] not in names and e["grade"] in ("r7","none"),"invalid weapon")
+  require(safe_name(e["output"]) and e["output"] not in names and e["grade"] in ("r7","none","minor-r8"),"invalid weapon")
   prefix,rel=e["source"].split(":",1)
   require(prefix in ("repo","out") and not pathlib.Path(rel).is_absolute() and ".." not in pathlib.Path(rel).parts,"invalid weapon path")
   names.add(e["output"])
@@ -54,23 +54,106 @@ def verify(c,out):
  dump(out/"studio-validation.json",report)
  print(json.dumps(report,ensure_ascii=False))
  return report
-def bake(c,preset,source,out):
+def cache_key(c,e):
+ import PIL
+ spec={k:c[k] for k in ("source","cell","anchor","columns","fps","grade")}
+ spec["effect"]={k:v for k,v in e.items() if k!="name"}
+ spec["engine"]=digest(HERE/"bake.mjs")
+ spec["studio"]=digest(HERE/"studio.py")
+ spec["node"]=subprocess.check_output(["node","--version"],text=True).strip()
+ spec["pillow"]=PIL.__version__
+ return hashlib.sha256(json.dumps(spec,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+def cache_read(entry,c,e):
+ from PIL import Image
+ try:
+  v=load(entry/"meta.json");p=entry/"atlas.png"
+  w,h=c["cell"];cols=c["columns"];n=e["frames"]
+  if digest(p)!=v["sha256"] or v["size"]!=[w*cols,h*((n+cols-1)//cols)] or v["frames"]!=n:return None
+  with Image.open(p) as im:
+   if list(im.size)!=v["size"]:return None
+   im.verify()
+  return v
+ except (OSError,ValueError,KeyError,TypeError):return None
+def encode_missing(c,source,out,effects):
+ from PIL import Image
+ if not effects:return {}
+ with tempfile.TemporaryDirectory(prefix="vfx-bake-") as td:
+  q=pathlib.Path(td);sub=dict(c,effects=effects,weapons=[])
+  spec=q/"preset.json";dump(spec,sub)
+  subprocess.run(["node",str(HERE/"bake.mjs"),str(source),str(q),str(spec)],check=True)
+  m=load(q/c["manifest"])
+  for name,v in m.items():
+   raw=q/(name+".rgba");im=Image.frombytes("RGBA",tuple(v["size"]),raw.read_bytes())
+   target=out/(name+".png");im.save(target);v["sha256"]=digest(target)
+  return m
+def bake(c,preset,source,out,cache=None):
  from PIL import Image
  require(subprocess.check_output(["git","-C",str(source),"rev-parse","HEAD"],text=True).strip()==PIN,"source SHA mismatch")
  require(not subprocess.check_output(["git","-C",str(source),"status","--porcelain"],text=True).strip(),"source checkout not clean")
  out.mkdir(parents=True,exist_ok=True)
- subprocess.run(["node",str(HERE/"bake.mjs"),str(source),str(out),str(preset)],check=True)
- m=load(out/c["manifest"])
- for name,v in m.items():
-  raw=out/(name+".rgba");im=Image.frombytes("RGBA",tuple(v["size"]),raw.read_bytes())
-  target=out/(name+".png");im.save(target);raw.unlink();v["sha256"]=digest(target)
+ m={};keys={};missing=[];hits=0;aliases={}
+ if cache:cache.mkdir(parents=True,exist_ok=True)
+ for e in c["effects"]:
+  name=e["name"]
+  if not cache:missing.append(e);continue
+  k=cache_key(c,e);keys[name]=k
+  v=cache_read(cache/k,c,e)
+  if v is not None:
+   shutil.copyfile(cache/k/"atlas.png",out/(name+".png"));m[name]=v;hits+=1
+  elif k in aliases:
+   aliases[k].append(name)
+  else:
+   aliases[k]=[name];missing.append(e)
+ m.update(encode_missing(c,source,out,missing))
+ if cache:
+  for e in missing:
+   name=e["name"];k=keys[name];entry=cache/k
+   with tempfile.TemporaryDirectory(dir=cache,prefix=".stage-") as td:
+    tmp=pathlib.Path(td)/"entry";tmp.mkdir()
+    shutil.copyfile(out/(name+".png"),tmp/"atlas.png");dump(tmp/"meta.json",m[name])
+    if entry.exists():shutil.rmtree(entry)
+    tmp.rename(entry)
+   for alias in aliases[k][1:]:
+    shutil.copyfile(out/(name+".png"),out/(alias+".png"));m[alias]=dict(m[name]);hits+=1
  dump(out/c["manifest"],m)
+ cache_report={"preset":c["id"],"hits":hits,"baked":len(missing),"effects":len(c["effects"])}
+ dump(out/"studio-cache.json",cache_report)
+ print(json.dumps(cache_report))
  provenance={"preset":c["id"],"preset_sha256":digest(preset),"source":c["source"],"weapons":{}}
  for e in c.get("weapons",[]):
   prefix,rel=e["source"].split(":",1);src=(ROOT if prefix=="repo" else out)/rel
-  im=Image.open(src).convert("RGBA");a=im.getchannel("A").tobytes()
+  im=Image.open(src).convert("RGBA")
+  if e["grade"]=="minor-r8":
+   from PIL import ImageFilter
+   im=im.resize((40,98),Image.Resampling.BOX)
+   alpha=im.getchannel("A").point(lambda a:255 if a>=92 else 0)
+   w,h=im.size; pix=alpha.load();seen=set();groups=[]
+   for yy in range(h):
+    for xx in range(w):
+     if not pix[xx,yy] or (xx,yy) in seen:continue
+     todo=[(xx,yy)];seen.add((xx,yy));group=[]
+     while todo:
+      x,y=todo.pop();group.append((x,y))
+      for dy in (-1,0,1):
+       for dx in (-1,0,1):
+        q=(x+dx,y+dy)
+        if 0<=q[0]<w and 0<=q[1]<h and q not in seen and pix[q[0],q[1]]:
+         seen.add(q);todo.append(q)
+     groups.append(group)
+   require(groups,"empty minor weapon")
+   mask=Image.new("L",im.size);mp=mask.load()
+   for x,y in max(groups,key=len):mp[x,y]=255
+   im.putalpha(mask)
+   edge=mask.filter(ImageFilter.MinFilter(3));ep=edge.load();d=im.load()
+   for yy in range(h):
+    for xx in range(w):
+     rr,gg,bb,aa=d[xx,yy]
+     if not aa:continue
+     if not ep[xx,yy] and max(rr,gg,bb)>42:
+      d[xx,yy]=(max(rr,150),max(gg,70),max(bb,225),aa)
+  a=im.getchannel("A").tobytes()
   require(im.getchannel("A").getextrema()==(0,255),"weapon alpha invalid")
-  if e["grade"]=="r7":
+  if e["grade"] in ("r7","minor-r8"):
    data=[]
    for r,g,b,alpha in im.getdata():
     if not alpha:data.append((0,0,0,0));continue
@@ -88,13 +171,14 @@ def main():
  sub.add_parser("check-presets")
  for cmd in ("bake","verify"):
   s=sub.add_parser(cmd);s.add_argument("--preset",required=True,type=pathlib.Path);s.add_argument("--out",required=True,type=pathlib.Path)
-  if cmd=="bake":s.add_argument("--source",required=True,type=pathlib.Path)
+  if cmd=="bake":
+   s.add_argument("--source",required=True,type=pathlib.Path);s.add_argument("--cache",type=pathlib.Path)
  a=p.parse_args()
  if a.cmd=="list":print(json.dumps(load(HERE/"registry.json"),indent=2,ensure_ascii=False));return
  if a.cmd=="check-presets":
   for f in sorted((HERE/"presets").glob("*.json")):validate(load(f));print("PASS",f.name)
   return
  c=validate(load(a.preset))
- if a.cmd=="bake":bake(c,a.preset.resolve(),a.source.resolve(),a.out.resolve())
+ if a.cmd=="bake":bake(c,a.preset.resolve(),a.source.resolve(),a.out.resolve(),a.cache.resolve() if a.cache else None)
  else:verify(c,a.out.resolve())
 if __name__=="__main__":main()
