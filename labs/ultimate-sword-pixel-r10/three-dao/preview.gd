@@ -120,9 +120,14 @@ func _ready()->void:
 		master_offset=tex.get_size()*0.5-anchor
 		hero=sprite(tex,4)
 		hero.offset=master_offset
+		var spirit_mat:=ShaderMaterial.new()
+		spirit_mat.shader=QI_SHADER
+		spirit_mat.set_shader_parameter("master_energy",true)
+		hero.material=spirit_mat
 		for i in range(3):
 			var echo:=sprite(tex,1)
 			echo.offset=master_offset
+			echo.material=spirit_mat
 			echoes.append(echo)
 		if mode=="fist-ultimate" and ResourceLoader.exists(master_path+"-energy.png"):
 			energy=sprite(load(master_path+"-energy.png") as Texture2D,5)
@@ -157,10 +162,11 @@ func fist_motion(age:float)->void:
 	var chest:=target+Vector2(-14,-47)
 	var sz:=lerpf(0.28,1.24,smoothstep(0.18,0.83,p))
 	var start_at:=hand+Vector2(22*sz,0)
-	var end_at:=chest-Vector2(65*sz,0)
+	var end_at:=chest-Vector2(93*sz,0)
 	var at:=start_at.lerp(end_at,surge)-Vector2(19*recoil,0)
 	var alpha:=smoothstep(0.18,0.42,p)*(1.0-smoothstep(0.035,0.25,post)) if active else 0.0
 	solid(hero,at,sz,alpha)
+	(hero.material as ShaderMaterial).set_shader_parameter("phase",age)
 	if is_instance_valid(energy):
 		solid(energy,at,sz,alpha)
 		(energy.material as ShaderMaterial).set_shader_parameter("phase",age)
@@ -195,10 +201,11 @@ func artifact_motion(age:float)->void:
 	var at:=hover.lerp(crown,command).lerp(target+Vector2(0,-95),press).lerp(hover,return_q)
 	var alpha:=smoothstep(0.06,0.26,p)*(1.0-smoothstep(0.62,0.91,post)) if active else 0.0
 	solid(hero,at,size,alpha,0.035*sin(age*5.0)*(1.0-press))
+	(hero.material as ShaderMaterial).set_shader_parameter("phase",age)
 	for i in range(3):
 		var theta:=float(i)*TAU/3.0+age*5.2
 		var orbit:=source+Vector2(cos(theta)*78.0,sin(theta)*33.0-86.0)
-		solid(echoes[i],orbit.lerp(hover,merge),0.34,alpha*(1.0-merge),0.08*sin(theta))
+		solid(echoes[i],orbit.lerp(hover,merge),0.29,alpha*(1.0-merge)*0.25,0.08*sin(theta))
 	frame("charge",int(p*42.0),source+Vector2(22,-42),1.10,alpha*(1.0-command)*0.8)
 	var lock:=smoothstep(0.63,0.88,p)*(1.0-smoothstep(0.19,0.65,post)) if active else 0.0
 	frame("press",int(maxf(0.0,age)*45.0)%120,target,lerpf(2.25,1.30,press),lock*0.73)
