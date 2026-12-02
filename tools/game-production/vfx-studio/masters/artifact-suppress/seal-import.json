@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "name": "seal",
+  "source_kind": "imagegen",
+  "provenance": "ImageGen generation 382604bb-c394-436c-93f0-72cb3486108f; approved visual direction; manually isolated and padded; original sha256 c64470d51713505e9227e860d5167fbcb67e40369b29d895bdc61929a4e7a316",
+  "source_size": [
+    1302,
+    1302
+  ],
+  "source_crop": [
+    24,
+    28,
+    1275,
+    1278
+  ],
+  "canvas": [
+    160,
+    192
+  ],
+  "anchor": [
+    80.182,
+    125.492
+  ],
+  "status": "candidate-art-review-required",
+  "assets": [
+    {
+      "file": "seal.png",
+      "source_sha256": "85d30b3d15f1edc1afe3f7a33f661103b22465917fd4cd71135f83d62546de5d",
+      "sha256": "11719d6978f83363e960c365655ba09f2d6ebea9183c5855a9ebd566590b466c",
+      "bbox": [
+        7,
+        20,
+        146,
+        168
+      ]
+    }
+  ]
+}

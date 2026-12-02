@@ -1,0 +1,6 @@
+{
+  "status": "reviewed-candidate",
+  "reviewer": "ChatGPT visual/source review; owner approved art direction, runtime unreviewed",
+  "notes": "Source alpha and padding validated by Studio importer; runtime opacity split preview only; no gameplay approval.",
+  "import_sha256": "f3c8b99d8a5f3b7a165c2b125b3369e8b311f87b673c586ec55884a9e29c64e9"
+}

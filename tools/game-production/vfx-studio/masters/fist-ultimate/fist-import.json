@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "name": "fist",
+  "source_kind": "imagegen",
+  "provenance": "ImageGen generation 549f8dac-fcca-4951-b0f7-e2892ed939b4; approved visual direction; manually isolated and padded; original sha256 f981b8f8b4b66fbc3b35ab578db12dba8d0298673752381971f41f7a414dedf2",
+  "source_size": [
+    1584,
+    1072
+  ],
+  "source_crop": [
+    754,
+    318,
+    1443,
+    778
+  ],
+  "canvas": [
+    192,
+    128
+  ],
+  "anchor": [
+    92.839,
+    64.209
+  ],
+  "status": "candidate-art-review-required",
+  "assets": [
+    {
+      "file": "fist.png",
+      "source_sha256": "3024d9d41963bb94f6f176be181c139745dd65979f7a2755d4f84c751fa77ed0",
+      "sha256": "5406255a9b02c87edf63321dbd1aa5c67c27a8e41e5a02535e9f87792374cb4e",
+      "bbox": [
+        6,
+        4,
+        186,
+        124
+      ]
+    }
+  ]
+}

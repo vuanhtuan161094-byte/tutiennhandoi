@@ -108,7 +108,7 @@
       "args": [
         "fist-ultimate"
       ],
-      "status": "blocked-source",
+      "status": "ready",
       "master_policy": "source-first",
       "masters": [
         "fist"
@@ -141,7 +141,7 @@
       "args": [
         "artifact-suppress"
       ],
-      "status": "blocked-source",
+      "status": "ready",
       "master_policy": "source-first",
       "masters": [
         "seal"

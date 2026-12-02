@@ -18,7 +18,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: studio-production-${{ github.ref }}-${{ inputs.job || 'push' }}
+  group: studio-production-${{ github.ref }}-${{ github.sha }}-${{ inputs.job || 'push' }}
   cancel-in-progress: true
 jobs:
   policy:
@@ -40,6 +40,11 @@ jobs:
           set -euo pipefail
           s=tools/game-production/vfx-studio
           python3 "$s/studio.py" check-presets
+          if ! python3 -c 'import PIL'; then
+            python3 -m venv "$RUNNER_TEMP/studio-policy-python"
+            "$RUNNER_TEMP/studio-policy-python/bin/pip" install --timeout 15 --retries 1 Pillow==11.3.0
+            export PATH="$RUNNER_TEMP/studio-policy-python/bin:$PATH"
+          fi
           python3 "$s/production.py" check
           if [ -n "$REQUEST" ]; then
             job="$REQUEST"
