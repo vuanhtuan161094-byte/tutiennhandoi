@@ -1,0 +1,183 @@
+{
+  "schema": 1,
+  "engine": {
+    "version": "4.7.2",
+    "sha256": "cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4",
+    "viewport": [
+      1280,
+      720
+    ],
+    "fps": 60
+  },
+  "jobs": [
+    {
+      "id": "dash-chain-5m-8h",
+      "preset": "sword-fundamentals",
+      "scene": "dash",
+      "generated": "generated",
+      "args": [],
+      "status": "ready",
+      "master_policy": "existing-actor",
+      "frames": 216,
+      "events": {
+        "DASH_CONTACT": 8
+      },
+      "stamps": [
+        0.65,
+        0.72,
+        1,
+        1.29,
+        1.57,
+        1.86,
+        2.14,
+        2.43,
+        2.71
+      ],
+      "files": [
+        "preview.gd",
+        "preview.tscn",
+        "case.json"
+      ]
+    },
+    {
+      "id": "spell-fire-chain",
+      "preset": "spell-fire-chain",
+      "scene": "spell",
+      "generated": "generated",
+      "args": [],
+      "status": "ready",
+      "master_policy": "source-effects",
+      "frames": 240,
+      "events": {
+        "SPELL_CONTACT": 4
+      },
+      "stamps": [
+        0.65,
+        1.12,
+        1.37,
+        1.62,
+        1.87,
+        2.12,
+        2.37,
+        2.62,
+        2.87
+      ],
+      "files": [
+        "preview.gd",
+        "preview.tscn",
+        "case.json"
+      ]
+    },
+    {
+      "id": "body-ultimate",
+      "preset": "body-ultimate",
+      "scene": "three-dao",
+      "generated": "body-ultimate",
+      "args": [
+        "body-ultimate"
+      ],
+      "status": "ready",
+      "master_policy": "existing-actor",
+      "frames": 372,
+      "events": {
+        "DAO_EVENT shield_start": 1,
+        "DAO_EVENT shield_end": 1,
+        "DAO_EVENT impact": 0
+      },
+      "stamps": [
+        0.5,
+        0.8,
+        1.4,
+        2.5,
+        4.5,
+        5.3,
+        5.7
+      ],
+      "files": [
+        "preview.gd",
+        "preview.tscn",
+        "golden.gdshader",
+        "qi.gdshader"
+      ]
+    },
+    {
+      "id": "fist-ultimate",
+      "preset": "fist-ultimate",
+      "scene": "three-dao",
+      "generated": "fist-ultimate",
+      "args": [
+        "fist-ultimate"
+      ],
+      "status": "blocked-source",
+      "master_policy": "source-first",
+      "masters": [
+        "fist"
+      ],
+      "frames": 204,
+      "events": {
+        "DAO_EVENT impact": 1
+      },
+      "stamps": [
+        0.75,
+        1.1,
+        1.35,
+        1.5,
+        1.65,
+        1.9,
+        2.3
+      ],
+      "files": [
+        "preview.gd",
+        "preview.tscn",
+        "golden.gdshader",
+        "qi.gdshader"
+      ]
+    },
+    {
+      "id": "artifact-suppress",
+      "preset": "artifact-suppress",
+      "scene": "three-dao",
+      "generated": "artifact-suppress",
+      "args": [
+        "artifact-suppress"
+      ],
+      "status": "blocked-source",
+      "master_policy": "source-first",
+      "masters": [
+        "seal"
+      ],
+      "frames": 204,
+      "events": {
+        "DAO_EVENT impact": 1
+      },
+      "stamps": [
+        0.75,
+        1.1,
+        1.35,
+        1.5,
+        1.65,
+        1.9,
+        2.3
+      ],
+      "files": [
+        "preview.gd",
+        "preview.tscn",
+        "golden.gdshader",
+        "qi.gdshader"
+      ]
+    }
+  ],
+  "benchmark_routes": [
+    {
+      "id": "sword-blue-wow",
+      "workflow": "ultimate-sword-pixel-r10.yml",
+      "status": "immutable-benchmark"
+    },
+    {
+      "id": "dark-sword-r8",
+      "workflow": "dark-sword-original.yml",
+      "status": "retained-legacy-benchmark"
+    }
+  ],
+  "rules": "No procedural master fallback; blocked source may not bake/render. Technical pass is not owner art approval."
+}

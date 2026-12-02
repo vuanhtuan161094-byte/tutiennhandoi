@@ -1,0 +1,104 @@
+name: VFX Studio - unified production
+on:
+  push:
+    branches: [lab/vfx-d-r5-source-materials]
+    paths:
+      - 'tools/game-production/vfx-studio/**'
+      - '.github/workflows/studio-production.yml'
+      - 'labs/ultimate-sword-pixel-r10/three-dao/preview.gd'
+      - 'labs/ultimate-sword-pixel-r10/dash/**'
+      - 'labs/ultimate-sword-pixel-r10/spell/**'
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Ready production job ID
+        required: true
+        default: body-ultimate
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: studio-production-${{ github.ref }}-${{ inputs.job || 'push' }}
+  cancel-in-progress: true
+jobs:
+  policy:
+    if: github.ref_name == 'lab/vfx-d-r5-source-materials'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      job: ${{ steps.route.outputs.job }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check presets and route
+        id: route
+        env:
+          REQUEST: ${{ inputs.job }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          s=tools/game-production/vfx-studio
+          python3 "$s/studio.py" check-presets
+          python3 "$s/production.py" check
+          if [ -n "$REQUEST" ]; then
+            job="$REQUEST"
+          elif ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null || git diff --name-only "$BEFORE" HEAD | grep -Fx "$s/queue.json" >/dev/null; then
+            job="$(python3 -c 'import json; print(json.load(open("tools/game-production/vfx-studio/queue.json"))["job"])')"
+          else
+            job=""
+          fi
+          if [ -n "$job" ]; then
+            python3 - "$job" <<'PY'
+          import json,sys
+          rows=json.load(open("tools/game-production/vfx-studio/production.json"))["jobs"]
+          assert any(j["id"]==sys.argv[1] and j["status"]=="ready" for j in rows),"Blocked or unknown job"
+          PY
+          fi
+          echo "job=$job" >> "$GITHUB_OUTPUT"
+  render:
+    needs: policy
+    if: needs.policy.outputs.job != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      JOB: ${{ needs.policy.outputs.job }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare bounded dependencies
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          git rev-parse HEAD > evidence/source-sha.txt
+          if ! command -v xvfb-run >/dev/null || ! command -v ffmpeg >/dev/null; then
+            timeout 90s sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
+            timeout 90s sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y xvfb ffmpeg libgl1-mesa-dri
+          fi
+          if ! python3 -c 'import PIL'; then
+            python3 -m venv "$RUNNER_TEMP/studio-python"
+            "$RUNNER_TEMP/studio-python/bin/pip" install --timeout 15 --retries 1 Pillow==11.3.0
+            echo "$RUNNER_TEMP/studio-python/bin" >> "$GITHUB_PATH"
+          fi
+          git init -q /tmp/pixelfx
+          git -C /tmp/pixelfx remote add origin https://github.com/patch-gg/pixelfx.git
+          timeout 60s git -C /tmp/pixelfx fetch --depth=1 origin 5294518ce7c72e48b6100a744596e0acf57f2826
+          git -C /tmp/pixelfx checkout --detach FETCH_HEAD
+          cp /tmp/pixelfx/LICENSE evidence/PIXELFX-LICENSE.txt
+          curl -fL --retry 2 --connect-timeout 15 --max-time 90 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum -c
+          unzip -q /tmp/godot.zip -d /tmp
+          sudo install -m 0755 /tmp/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+      - name: Source gate and bake selected job
+        timeout-minutes: 6
+        run: python3 tools/game-production/vfx-studio/production.py prepare --job "$JOB" --project "$RUNNER_TEMP/studio-project" --source /tmp/pixelfx --cache "$RUNNER_TEMP/studio-cache" --evidence evidence
+      - name: Godot normal runtime
+        timeout-minutes: 4
+        run: python3 tools/game-production/vfx-studio/production.py render --job "$JOB" --project "$RUNNER_TEMP/studio-project" --evidence evidence --mode normal
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-${{ env.JOB }}-${{ github.sha }}
+          path: evidence/
+          retention-days: 7

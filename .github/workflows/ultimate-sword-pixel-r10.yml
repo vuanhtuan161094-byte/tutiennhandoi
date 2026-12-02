@@ -1,11 +1,5 @@
 name: Pixel Sword VFX - three skill candidates
 on:
-  push:
-    branches: [lab/vfx-d-r5-source-materials]
-    paths:
-      - 'labs/ultimate-sword-pixel-r10/**'
-      - '!labs/ultimate-sword-pixel-r10/dark/**'
-      - '.github/workflows/ultimate-sword-pixel-r10.yml'
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,11 +1,5 @@
 name: VFX Studio - batch production and minor sword polish
 on:
-  push:
-    branches: [lab/vfx-d-r5-source-materials]
-    paths:
-      - 'labs/ultimate-sword-pixel-r10/dark/**'
-      - '.github/workflows/dark-sword-original.yml'
-      - 'tools/game-production/vfx-studio/**'
   workflow_dispatch:
 permissions:
   contents: read

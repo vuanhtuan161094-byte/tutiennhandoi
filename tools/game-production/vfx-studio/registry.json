@@ -115,7 +115,8 @@
         "artifact": 15562348272,
         "status": "art-rejected",
         "note": "Owner rejected unusual silhouette/material; source-first master required."
-      }
+      },
+      "production_status": "blocked-source"
     },
     {
       "id": "body-ultimate",
@@ -162,7 +163,8 @@
         "artifact": 15562348272,
         "status": "art-rejected",
         "note": "Owner rejected unusual silhouette/material; source-first master required."
-      }
+      },
+      "production_status": "blocked-source"
     }
   ],
   "rejected_methods": [
@@ -172,5 +174,6 @@
     "unverified crop or nonuniform sword scale",
     "technical CI pass presented as visual approval",
     "algorithmic relief approximating anatomy or ornate signature treasures as final art"
-  ]
+  ],
+  "production_contract": "PRODUCTION_CONTRACT.md"
 }

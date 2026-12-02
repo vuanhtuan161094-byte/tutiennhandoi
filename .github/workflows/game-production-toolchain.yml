@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'tools/game-production/**'
+      - '!tools/game-production/vfx-studio/**'
       - '.github/workflows/game-production-toolchain.yml'
 permissions:
   contents: read

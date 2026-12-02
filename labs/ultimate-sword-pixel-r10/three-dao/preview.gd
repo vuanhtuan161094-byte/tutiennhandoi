@@ -2,9 +2,6 @@ extends Node2D
 ## One Studio composer, three distinct skill mechanisms. Existing actor sprites.
 const ACTOR=preload("res://art/native_reuse/aschar48/animations.tres")
 const MONSTER=preload("res://art/native_reuse/monster/animations.tres")
-const FIST=preload("res://three-dao/masters/fist.png")
-const SEAL=preload("res://three-dao/masters/seal.png")
-const FIST_ENERGY=preload("res://three-dao/masters/fist-energy.png")
 const QI_SHADER=preload("res://three-dao/qi.gdshader")
 const GOLD_SHADER=preload("res://three-dao/golden.gdshader")
 var mode:="fist-ultimate"
@@ -14,6 +11,7 @@ var caster:AnimatedSprite2D
 var monster:AnimatedSprite2D
 var avatar:AnimatedSprite2D
 var hero:Sprite2D
+var master_offset:=Vector2.ZERO
 var energy:Sprite2D
 var echoes:Array[Sprite2D]=[]
 var materials:Dictionary={}
@@ -110,16 +108,28 @@ func _ready()->void:
 			material("slam",2)
 			material("hit",5)
 			material("wake",2)
-			energy=sprite(FIST_ENERGY,5)
-			var mat:=ShaderMaterial.new()
-			mat.shader=QI_SHADER
-			energy.material=mat
 		else:
 			material("press",1)
 			material("burst",5)
-		hero=sprite(FIST if mode=="fist-ultimate" else SEAL,4)
+		var master_name:="fist" if mode=="fist-ultimate" else "seal"
+		var master_path:="res://three-dao/masters/"+master_name
+		var tex:=load(master_path+".png") as Texture2D
+		assert(tex!=null,"Missing source-first master")
+		var report:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(master_path+"-import.json"))
+		var anchor:=Vector2(float(report.anchor[0]),float(report.anchor[1]))
+		master_offset=tex.get_size()*0.5-anchor
+		hero=sprite(tex,4)
+		hero.offset=master_offset
 		for i in range(3):
-			echoes.append(sprite(FIST if mode=="fist-ultimate" else SEAL,1))
+			var echo:=sprite(tex,1)
+			echo.offset=master_offset
+			echoes.append(echo)
+		if mode=="fist-ultimate" and ResourceLoader.exists(master_path+"-energy.png"):
+			energy=sprite(load(master_path+"-energy.png") as Texture2D,5)
+			energy.offset=master_offset
+			var mat:=ShaderMaterial.new()
+			mat.shader=QI_SHADER
+			energy.material=mat
 	render_at(0.0)
 
 func react(post:float)->void:
@@ -151,8 +161,9 @@ func fist_motion(age:float)->void:
 	var at:=start_at.lerp(end_at,surge)-Vector2(19*recoil,0)
 	var alpha:=smoothstep(0.18,0.42,p)*(1.0-smoothstep(0.035,0.25,post)) if active else 0.0
 	solid(hero,at,sz,alpha)
-	solid(energy,at,sz,alpha)
-	(energy.material as ShaderMaterial).set_shader_parameter("phase",age)
+	if is_instance_valid(energy):
+		solid(energy,at,sz,alpha)
+		(energy.material as ShaderMaterial).set_shader_parameter("phase",age)
 	for i in range(3):
 		var u:=pow(clampf((p-0.74-0.035*float(i+1))/0.26,0.0,1.0),2.6)
 		solid(echoes[i],start_at.lerp(end_at,u),sz,alpha*(0.24-0.055*float(i))*smoothstep(0.78,0.90,p)*(1.0-recoil))

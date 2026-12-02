@@ -209,11 +209,5 @@ Read `docs/design/ART_STYLE_LOCK_V1_20261201.md` before art/VFX/character tasks.
 ## ART STYLE V1 scope amendment (2026-12-01)
 Latest owner permits additional Sword V3 VFX candidates. High-contrast palette applies to weapons/VFX; keep world and existing actor assets unchanged. See ART_STYLE_LOCK_V1_20261201.md amendment. No production integration without approval.
 
-## VFX Studio v1 — continuous production (owner requested)
-For all scoped skill VFX work read `tools/game-production/vfx-studio/README.md` and run `python tools/game-production/vfx-studio/studio.py list` before creating assets. Use shared presets and pinned source baker, preserve approved blue WOW and approved weapon references, compare exact runtime footage, register user approvals by SHA. Do not default to procedural geometric weapons/formation, posters, new tools or full rework. Art style lock is weapons/VFX only. R7 dark candidate is technical PASS, not owner art approval. Existing Lab branch scope, no main merge, no gameplay/save changes. This newer workflow supersedes obsolete one-ultimate-only scope or no-new-tool text for the explicitly authorized VFX Studio, not production gates.
-
-## Studio V3 master / motion
-For signature VFX read Studio README and three-dao/MASTER_MOTION_RESEARCH.md; require master review sheet, provenance and independent runtime motion. Reject shared generic heavy choreography across Dao. Keep owner approved body and existing sword assets. No gameplay changes or main merge.
-
-## Studio V4 source-first
-For complex signature art, follow `tools/game-production/vfx-studio/SOURCE_FIRST_MASTER.md`; approved source artwork before Studio import/bake, actual Godot evidence before acceptance. ImageGen isolated masters only when authorized; not generated battle footage. Historical procedural master.py is not default for fist/treasure art.
+## VFX Studio — unified production (owner 2026-12-02)
+The current VFX scope and workflow are defined by `.agents/skills/tnd-vfx-art/SKILL.md` and `tools/game-production/vfx-studio/PRODUCTION_CONTRACT.md`. These supersede conflicting historical VFX-only scope and production directions above, not gameplay/save/release authority. One active entrypoint and queue, source-first complex art, no rejected procedural fallback, preserve existing approved visuals. No rig, Codex Cloud or main merge.

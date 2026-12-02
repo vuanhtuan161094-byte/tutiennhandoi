@@ -1,10 +1,5 @@
 name: VFX Studio - dash 5 monsters 8 strikes
 on:
-  push:
-    branches: [lab/vfx-d-r5-source-materials]
-    paths:
-      - 'labs/ultimate-sword-pixel-r10/dash/**'
-      - '.github/workflows/studio-dash-composer.yml'
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,102 +1,13 @@
-name: VFX Studio - three Dao R3 master and motion
+name: Archive - Three Dao R3 rejected masters
 on:
-  push:
-    branches: [lab/vfx-d-r5-source-materials]
-    paths:
-      - 'labs/ultimate-sword-pixel-r10/three-dao/**'
-      - '.github/workflows/studio-three-dao.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  render:
+  archive:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    env:
-      LIBGL_ALWAYS_SOFTWARE: '1'
     steps:
-      - uses: actions/checkout@v4
-      - name: Prepare runner dependencies
-        timeout-minutes: 4
-        run: |
-          set -euo pipefail
-          p=labs/ultimate-sword-pixel-r10
-          mkdir -p evidence "$p/art"
-          git rev-parse HEAD > evidence/source-sha.txt
-          echo "Checking installed dependencies"
-          if ! command -v xvfb-run >/dev/null || ! command -v ffmpeg >/dev/null; then
-            timeout 90s sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 update
-            timeout 90s sudo apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=15 -o Acquire::https::Timeout=15 install -y xvfb ffmpeg libgl1-mesa-dri
-          fi
-          if ! python3 -c 'import PIL'; then
-            python3 -m venv "$RUNNER_TEMP/studio-python"
-            "$RUNNER_TEMP/studio-python/bin/pip" install --timeout 15 --retries 1 Pillow==11.3.0
-            echo "$RUNNER_TEMP/studio-python/bin" >> "$GITHUB_PATH"
-          fi
-          command -v xvfb-run
-          ffmpeg -version | sed -n '1p'
-          node --version
-      - name: Batch bake source recipes and original pixel masters
-        timeout-minutes: 5
-        run: |
-          set -euo pipefail
-          p=labs/ultimate-sword-pixel-r10
-          git init -q /tmp/pixelfx
-          git -C /tmp/pixelfx remote add origin https://github.com/patch-gg/pixelfx.git
-          timeout 60s git -C /tmp/pixelfx fetch --depth=1 origin 5294518ce7c72e48b6100a744596e0acf57f2826
-          git -C /tmp/pixelfx checkout --detach FETCH_HEAD
-          cp /tmp/pixelfx/LICENSE evidence/PIXELFX-LICENSE.txt
-          studio=tools/game-production/vfx-studio
-          python3 "$studio/batch.py" bake --batch "$studio/batches/three-dao.json" --source /tmp/pixelfx --out "$p/three-dao" --cache "$RUNNER_TEMP/dao-cache" | tee evidence/bake.log
-          python3 "$studio/master.py" "$p/three-dao/masters"
-          cp -a "$p/three-dao/masters" evidence/
-          cp "$p/three-dao/studio-batch-report.json" evidence/
-          for mode in fist-ultimate body-ultimate artifact-suppress; do
-            mkdir -p "evidence/$mode"
-            cp "$p/three-dao/$mode/"*.json "evidence/$mode/"
-          done
-      - name: Fetch pinned combat actors and Godot
-        timeout-minutes: 5
-        run: |
-          set -euo pipefail
-          p=labs/ultimate-sword-pixel-r10
-          python3 -u "$p/dash/fetch_actors.py" | tee evidence/actors.log
-          mkdir -p "$RUNNER_TEMP/dao-project"
-          cp -a "$p/project.godot" "$p/three-dao" "$p/art" "$RUNNER_TEMP/dao-project/"
-          sed -i 's@res://preview.tscn@res://three-dao/preview.tscn@' "$RUNNER_TEMP/dao-project/project.godot"
-          curl -fL --retry 2 --connect-timeout 15 --max-time 90 -o /tmp/godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
-          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  /tmp/godot.zip' | sha256sum -c
-          unzip -q /tmp/godot.zip -d /tmp
-          sudo install -m 0755 /tmp/Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
-      - name: Import and render three distinct skills
-        timeout-minutes: 7
-        run: |
-          set -euo pipefail
-          p="$RUNNER_TEMP/dao-project"
-          godot --headless --path "$p" --import 2>&1 | tee evidence/import.log
-          godot --headless --path "$p" --check-only --script res://three-dao/preview.gd 2>&1 | tee evidence/parse.log
-          for mode in fist-ultimate body-ultimate artifact-suppress; do
-            frames=204
-            if [ "$mode" = body-ultimate ]; then frames=372; fi
-            xvfb-run -a -s '-screen 0 1280x720x24' godot --path "$p" --write-movie "$RUNNER_TEMP/$mode.avi" --fixed-fps 60 --quit-after "$frames" -- "$mode" 2>&1 | tee "evidence/$mode/runtime.log"
-            ffmpeg -hide_banner -loglevel error -y -i "$RUNNER_TEMP/$mode.avi" -c:v libx264 -pix_fmt yuv420p -crf 17 -movflags +faststart "evidence/$mode/normal.mp4"
-            stamps="0.75 1.10 1.35 1.50 1.65 1.90 2.30"
-            if [ "$mode" = body-ultimate ]; then stamps="0.50 0.80 1.40 2.50 4.50 5.30 5.70"; fi
-            for stamp in $stamps; do
-              ffmpeg -hide_banner -loglevel error -y -ss "$stamp" -i "evidence/$mode/normal.mp4" -frames:v 1 "evidence/$mode/phase-$stamp.png"
-            done
-            if [ "$mode" = body-ultimate ]; then
-              test "$(grep -c 'DAO_EVENT shield_start' "evidence/$mode/runtime.log")" = 1
-              test "$(grep -c 'DAO_EVENT shield_end' "evidence/$mode/runtime.log")" = 1
-              test "$(grep -c 'DAO_EVENT impact' "evidence/$mode/runtime.log" || true)" = 0
-            else
-              test "$(grep -c 'DAO_EVENT impact' "evidence/$mode/runtime.log")" = 1
-            fi
-          done
-          if grep -RE 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|Assertion failed' evidence --include='*.log'; then exit 1; fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: studio-three-dao-${{ github.sha }}
-          path: evidence/
-          retention-days: 7
+      - run: |
+          echo "Archived rejected R3. Use unified Studio production for current work."
+          echo "Historical evidence: run 46794090034; source SHA 1058e91ace6b569e7834e2e765a76b4babb3b5d5."
+          exit 1

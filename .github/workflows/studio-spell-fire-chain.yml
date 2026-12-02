@@ -1,10 +1,5 @@
 name: VFX Studio - Phap Dao fire chain
 on:
-  push:
-    branches: [lab/vfx-d-r5-source-materials]
-    paths:
-      - 'labs/ultimate-sword-pixel-r10/spell/**'
-      - '.github/workflows/studio-spell-fire-chain.yml'
   workflow_dispatch:
 permissions:
   contents: read
