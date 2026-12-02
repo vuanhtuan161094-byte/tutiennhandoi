@@ -29,7 +29,27 @@
       "sha": "70ae15a7c0f9f42a4226b8c7f5a3d14e76f98f16",
       "run": 46768195932,
       "artifact": 15551750745,
-      "preset": "presets/dark-sword-r7.json"
+      "preset": "presets/dark-sword-r7.json",
+      "studio_regression": {
+        "sha": "c49b71d94bbfe4a7e315c72c8f81f70d2d3e0853",
+        "run": 46768803139,
+        "artifact": 15552115180,
+        "status": "technical-pass",
+        "warnings": [
+          "slam: one edge-touch frame"
+        ],
+        "art": "pending"
+      }
+    },
+    {
+      "id": "sword-fundamentals",
+      "status": "candidate",
+      "skills": [
+        "Thanh Phong Kiếm",
+        "Lưu Quang Thân Pháp"
+      ],
+      "preset": "presets/sword-fundamentals.json",
+      "scope": "lab-visual-only"
     }
   ],
   "rejected_methods": [

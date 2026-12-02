@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "id": "sword-fundamentals",
+  "status": "candidate",
+  "source": {
+    "url": "https://github.com/patch-gg/pixelfx.git",
+    "sha": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT"
+  },
+  "cell": [
+    320,
+    288
+  ],
+  "anchor": [
+    160,
+    236
+  ],
+  "columns": 8,
+  "fps": 30,
+  "manifest": "fundamentals-manifest.json",
+  "grade": {
+    "min_alpha": 15,
+    "min_value": 54,
+    "cuts": [
+      86,
+      120,
+      161,
+      201,
+      247
+    ],
+    "ramp": [
+      [
+        24,
+        28,
+        92
+      ],
+      [
+        58,
+        45,
+        158
+      ],
+      [
+        52,
+        80,
+        232
+      ],
+      [
+        19,
+        156,
+        246
+      ],
+      [
+        63,
+        229,
+        255
+      ],
+      [
+        230,
+        251,
+        255
+      ]
+    ]
+  },
+  "effects": [
+    {
+      "name": "slash",
+      "recipe": "melee/sword-slash",
+      "frames": 24,
+      "options": {
+        "palette": [
+          "#161c43",
+          "#4239bb",
+          "#245cfa",
+          "#00baff",
+          "#50efff",
+          "#b6f5ff",
+          "#e8ffff"
+        ],
+        "sparks": [
+          "#e8ffff",
+          "#50efff",
+          "#00baff",
+          "#4239bb"
+        ],
+        "radius": 42,
+        "seed": 2
+      },
+      "peak_window": [
+        1,
+        6
+      ]
+    },
+    {
+      "name": "hit",
+      "recipe": "impacts/hit-spark",
+      "frames": 16,
+      "options": {
+        "palette": [
+          "#161c43",
+          "#4239bb",
+          "#245cfa",
+          "#00baff",
+          "#50efff",
+          "#b6f5ff",
+          "#e8ffff"
+        ],
+        "height": 26,
+        "aim": 0.1,
+        "seed": 4
+      },
+      "peak_window": [
+        0,
+        3
+      ]
+    },
+    {
+      "name": "thrust",
+      "recipe": "melee/thrust",
+      "frames": 24,
+      "options": {
+        "palette": [
+          "#161c43",
+          "#4239bb",
+          "#245cfa",
+          "#00baff",
+          "#50efff",
+          "#b6f5ff",
+          "#e8ffff"
+        ],
+        "sparks": [
+          "#e8ffff",
+          "#50efff",
+          "#00baff",
+          "#4239bb"
+        ],
+        "reach": 84,
+        "x": -48,
+        "seed": 4
+      },
+      "peak_window": [
+        1,
+        7
+      ]
+    },
+    {
+      "name": "charge",
+      "recipe": "arcane/spell-charge",
+      "frames": 48,
+      "options": {
+        "palette": [
+          "#161c43",
+          "#4239bb",
+          "#245cfa",
+          "#00baff",
+          "#50efff",
+          "#b6f5ff",
+          "#e8ffff"
+        ],
+        "seed": 21,
+        "x": -15,
+        "y": 22
+      }
+    }
+  ],
+  "weapons": [],
+  "runtime": {
+    "scene": "labs/ultimate-sword-pixel-r10/dark/fundamentals.tscn",
+    "script": "labs/ultimate-sword-pixel-r10/dark/fundamentals.gd",
+    "skills": [
+      {
+        "id": "skill.v3.sword.basic",
+        "cast_s": 0.22,
+        "resolve_s": 0.25,
+        "cap": 1
+      },
+      {
+        "id": "skill.v3.sword.step",
+        "cast_s": 0.2,
+        "resolve_s": 0.2,
+        "cap": 1
+      }
+    ],
+    "gameplay_authority": false
+  }
+}
