@@ -28,3 +28,6 @@ Read `tools/game-production/vfx-studio/cultivation-motifs.json` and choose a doc
 
 ## Three Dao R1 owner feedback
 Golden body/avatar accepted; only shield opacity revision. Fist and artifact masters rejected, no production integration. Enforce source-master and motion gate in Studio README. Do not reuse shared heavy choreography as a substitute for separate Dao identities.
+
+## Studio V3 master/motion gate
+Use the source review and master-review output before runtime. Master silhouette, depth shading, texture and emissive separated; no flat polygon master upscaled as final. Use dedicated choreography functions for each Dao. Reuse upstream contact recipe appropriate to force direction; keep original actor and gameplay timing. No 3D character conversion or rig. R1 fist/seal ART FAIL; R3 is candidate. Body R2 shield opacity 0.23 preserved.

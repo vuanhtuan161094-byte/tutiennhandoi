@@ -211,3 +211,6 @@ Latest owner permits additional Sword V3 VFX candidates. High-contrast palette a
 
 ## VFX Studio v1 — continuous production (owner requested)
 For all scoped skill VFX work read `tools/game-production/vfx-studio/README.md` and run `python tools/game-production/vfx-studio/studio.py list` before creating assets. Use shared presets and pinned source baker, preserve approved blue WOW and approved weapon references, compare exact runtime footage, register user approvals by SHA. Do not default to procedural geometric weapons/formation, posters, new tools or full rework. Art style lock is weapons/VFX only. R7 dark candidate is technical PASS, not owner art approval. Existing Lab branch scope, no main merge, no gameplay/save changes. This newer workflow supersedes obsolete one-ultimate-only scope or no-new-tool text for the explicitly authorized VFX Studio, not production gates.
+
+## Studio V3 master / motion
+For signature VFX read Studio README and three-dao/MASTER_MOTION_RESEARCH.md; require master review sheet, provenance and independent runtime motion. Reject shared generic heavy choreography across Dao. Keep owner approved body and existing sword assets. No gameplay changes or main merge.

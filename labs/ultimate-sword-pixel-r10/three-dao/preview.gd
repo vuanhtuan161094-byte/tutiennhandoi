@@ -4,6 +4,8 @@ const ACTOR=preload("res://art/native_reuse/aschar48/animations.tres")
 const MONSTER=preload("res://art/native_reuse/monster/animations.tres")
 const FIST=preload("res://three-dao/masters/fist.png")
 const SEAL=preload("res://three-dao/masters/seal.png")
+const FIST_ENERGY=preload("res://three-dao/masters/fist-energy.png")
+const QI_SHADER=preload("res://three-dao/qi.gdshader")
 const GOLD_SHADER=preload("res://three-dao/golden.gdshader")
 var mode:="fist-ultimate"
 var source:=Vector2(470,425)
@@ -12,6 +14,7 @@ var caster:AnimatedSprite2D
 var monster:AnimatedSprite2D
 var avatar:AnimatedSprite2D
 var hero:Sprite2D
+var energy:Sprite2D
 var echoes:Array[Sprite2D]=[]
 var materials:Dictionary={}
 var manifest:Dictionary
@@ -103,8 +106,17 @@ func _ready()->void:
 		material("heal",5)
 	else:
 		material("charge",4)
-		material("slam",2)
-		material("hit",5)
+		if mode=="fist-ultimate":
+			material("slam",2)
+			material("hit",5)
+			material("wake",2)
+			energy=sprite(FIST_ENERGY,5)
+			var mat:=ShaderMaterial.new()
+			mat.shader=QI_SHADER
+			energy.material=mat
+		else:
+			material("press",1)
+			material("burst",5)
 		hero=sprite(FIST if mode=="fist-ultimate" else SEAL,4)
 		for i in range(3):
 			echoes.append(sprite(FIST if mode=="fist-ultimate" else SEAL,1))
@@ -119,46 +131,71 @@ func react(post:float)->void:
 		monster.modulate=Color(1.0,0.76,0.51).lerp(Color.WHITE,smoothstep(0.025,0.17,post))
 	else: pose(monster,&"stand",t)
 
-func heavy(age:float)->void:
-	var fist:=mode=="fist-ultimate"
-	var cast_s:=1.0 if fist else 1.1
-	var post:=age-cast_s
-	var p:=clampf(age/cast_s,0.0,1.0)
+func fist_motion(age:float)->void:
+	var post:=age-1.0
+	var p:=clampf(age,0.0,1.0)
+	var active:=age>=0.0
+	var release:=smoothstep(0.72,1.0,p)
+	var surge:=pow(clampf((p-0.74)/0.26,0.0,1.0),2.6)
+	var recoil:=smoothstep(0.0,0.18,post)
+	caster.position=source+Vector2(-9.0*sin(p*PI)*(1.0-release)+19.0*release*(1.0-recoil),0)
 	if age<0.0: pose(caster,&"idle_right",t)
-	elif post<0.0: pose(caster,&"cast_right",age)
-	elif post<0.26: pose(caster,&"attack_right",post)
+	elif p<0.72: pose(caster,&"cast_right",age)
+	elif post<0.23: pose(caster,&"attack_right",maxf(0.0,age-0.72))
 	else: pose(caster,&"idle_right",post)
-	var charge_alpha:=smoothstep(0.0,0.14,p)*(1.0-smoothstep(0.62,0.90,p)) if age>=0.0 else 0.0
-	frame("charge",int(p*42.0),source+Vector2(27,-53),1.65,charge_alpha)
-	var form:=smoothstep(0.15,0.57,p)
-	var fall:=pow(clampf((p-0.73)/0.27,0.0,1.0),2.0)
-	var size:=lerpf(0.45,2.15,form) if fist else lerpf(0.45,1.95,form)
-	var lift:=lerpf(0.0,104.0,smoothstep(0.15,0.65,p))
-	var end:=target+Vector2(0,-45.0-float(hero.texture.get_height())*size*0.30)
-	var staging:=source+Vector2(65,-100-lift)
-	var above:=target+Vector2(0,-210.0)
-	var pos:=staging.lerp(above,smoothstep(0.35,0.70,p)).lerp(end,fall)
-	var alpha:=form*(1.0-smoothstep(0.045,0.25,post)) if age>=0.0 else 0.0
-	if fist:
-		solid(hero,pos,size,alpha,-0.12*(1.0-fall))
-		for i in range(3):
-			var lag:=clampf(p-0.045*float(i+1),0.0,1.0)
-			var old_fall:=pow(clampf((lag-0.73)/0.27,0.0,1.0),2.0)
-			var at:=above.lerp(end,old_fall)
-			solid(echoes[i],at,size,alpha*(0.24-0.05*float(i))*smoothstep(0.75,0.85,p)*(1.0-smoothstep(0.01,0.11,post)))
-	else:
-		# Three subordinate manifestations feed the main jade seal, no extra damage packets.
-		for i in range(3):
-			var theta:=float(i)*TAU/3.0+p*TAU*0.64
-			var orbit:=source+Vector2(cos(theta)*74.0,sin(theta)*36.0-105.0)
-			var merge:=smoothstep(0.28,0.58,p)
-			solid(echoes[i],orbit.lerp(staging,merge),0.62,form*(1.0-merge),0.10*sin(theta))
-		solid(hero,pos,size,alpha,0.0)
-	frame("slam",int(maxf(0.0,post)*36.0),target,1.65 if fist else 1.45,(1.0-smoothstep(0.35,1.12,post)) if post>=0.0 and post<1.12 else 0.0)
-	frame("hit",int(maxf(0.0,post)*40.0),target,1.6,(1.0-smoothstep(0.06,0.27,post)) if post>=0.0 and post<0.27 else 0.0)
+	var hand:=caster.position+Vector2(33,-52)
+	var chest:=target+Vector2(-14,-47)
+	var sz:=lerpf(0.28,1.24,smoothstep(0.18,0.83,p))
+	var start_at:=hand+Vector2(22*sz,0)
+	var end_at:=chest-Vector2(65*sz,0)
+	var at:=start_at.lerp(end_at,surge)-Vector2(19*recoil,0)
+	var alpha:=smoothstep(0.18,0.42,p)*(1.0-smoothstep(0.035,0.25,post)) if active else 0.0
+	solid(hero,at,sz,alpha)
+	solid(energy,at,sz,alpha)
+	(energy.material as ShaderMaterial).set_shader_parameter("phase",age)
+	for i in range(3):
+		var u:=pow(clampf((p-0.74-0.035*float(i+1))/0.26,0.0,1.0),2.6)
+		solid(echoes[i],start_at.lerp(end_at,u),sz,alpha*(0.24-0.055*float(i))*smoothstep(0.78,0.90,p)*(1.0-recoil))
+	frame("charge",int(p*42.0),hand,1.25,smoothstep(0.0,0.14,p)*(1.0-release) if active else 0.0)
+	var tail:=smoothstep(0.75,0.84,p)*(1.0-smoothstep(0.02,0.16,post)) if active else 0.0
+	frame("wake",2+int(release*5.0),at-Vector2(50,-25),1.2,tail*0.72)
+	frame("hit",int(maxf(0.0,post)*38.0),target,2.0,(1.0-smoothstep(0.14,0.48,post)) if post>=0.0 and post<0.48 else 0.0)
+	frame("slam",int(maxf(0.0,post)*34.0),target,1.28,0.7*(1.0-smoothstep(0.30,0.95,post)) if post>=0.0 and post<0.95 else 0.0)
 	react(post)
 	if not logged and post>=0.0:
-		print("DAO_EVENT impact ",mode," at=",START+cast_s)
+		print("DAO_EVENT impact ",mode," at=",START+1.0)
+		logged=true
+
+func artifact_motion(age:float)->void:
+	var post:=age-1.1
+	var p:=clampf(age/1.1,0.0,1.0)
+	var active:=age>=0.0
+	caster.position=source
+	if age<0.0:pose(caster,&"idle_right",t)
+	elif post<0.13:pose(caster,&"cast_right",age)
+	else:pose(caster,&"idle_right",post)
+	var hover:=source+Vector2(65,-116)
+	var crown:=target+Vector2(0,-206)
+	var merge:=smoothstep(0.24,0.56,p)
+	var command:=smoothstep(0.44,0.77,p)
+	var press:=pow(clampf((p-0.80)/0.20,0.0,1.0),1.55)
+	var return_q:=smoothstep(0.19,0.70,post)
+	var size:=lerpf(0.38,1.36,smoothstep(0.25,0.72,p))*(1.0-0.65*return_q)
+	var at:=hover.lerp(crown,command).lerp(target+Vector2(0,-95),press).lerp(hover,return_q)
+	var alpha:=smoothstep(0.06,0.26,p)*(1.0-smoothstep(0.62,0.91,post)) if active else 0.0
+	solid(hero,at,size,alpha,0.035*sin(age*5.0)*(1.0-press))
+	for i in range(3):
+		var theta:=float(i)*TAU/3.0+age*5.2
+		var orbit:=source+Vector2(cos(theta)*78.0,sin(theta)*33.0-86.0)
+		solid(echoes[i],orbit.lerp(hover,merge),0.34,alpha*(1.0-merge),0.08*sin(theta))
+	frame("charge",int(p*42.0),source+Vector2(22,-42),1.10,alpha*(1.0-command)*0.8)
+	var lock:=smoothstep(0.63,0.88,p)*(1.0-smoothstep(0.19,0.65,post)) if active else 0.0
+	frame("press",int(maxf(0.0,age)*45.0)%120,target,lerpf(2.25,1.30,press),lock*0.73)
+	var peak:=int(manifest["burst"]["peak_frame"])
+	frame("burst",maxi(0,peak-2)+int(maxf(0.0,post)*33.0),target+Vector2(0,-13),1.55,(1.0-smoothstep(0.23,0.67,post)) if post>=0.0 and post<0.67 else 0.0)
+	react(post)
+	if not logged and post>=0.0:
+		print("DAO_EVENT impact ",mode," at=",START+1.1)
 		logged=true
 
 func body(age:float)->void:
@@ -183,7 +220,8 @@ func body(age:float)->void:
 func render_at(time:float)->void:
 	var age:=time-START
 	if mode=="body-ultimate": body(age)
-	else: heavy(age)
+	elif mode=="fist-ultimate": fist_motion(age)
+	else: artifact_motion(age)
 
 func _process(delta:float)->void:
 	t+=delta*speed

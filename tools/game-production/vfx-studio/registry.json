@@ -106,7 +106,9 @@
       "owner_feedback": {
         "status": "art-rejected",
         "note": "Subject master and choreography fail; no production integration."
-      }
+      },
+      "next_candidate": "r3-material-motion",
+      "art_approval": false
     },
     {
       "id": "body-ultimate",
@@ -122,6 +124,12 @@
       "owner_feedback": {
         "status": "avatar-approved-shield-opacity-revision",
         "note": "Keep golden body and avatar unchanged; reduce shield opacity."
+      },
+      "shield_revision": {
+        "sha": "01e273a33bfb382b445ff6d54403e74ffa31ea2f",
+        "run": 46793200084,
+        "status": "technical-pass",
+        "opacity": 0.23
       }
     },
     {
@@ -138,7 +146,9 @@
       "owner_feedback": {
         "status": "art-rejected",
         "note": "Subject master and choreography fail; no production integration."
-      }
+      },
+      "next_candidate": "r3-material-motion",
+      "art_approval": false
     }
   ],
   "rejected_methods": [

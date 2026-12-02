@@ -1,4 +1,4 @@
-name: VFX Studio - three Dao batch
+name: VFX Studio - three Dao R3 master and motion
 on:
   push:
     branches: [lab/vfx-d-r5-source-materials]
@@ -48,7 +48,7 @@ jobs:
           cp /tmp/pixelfx/LICENSE evidence/PIXELFX-LICENSE.txt
           studio=tools/game-production/vfx-studio
           python3 "$studio/batch.py" bake --batch "$studio/batches/three-dao.json" --source /tmp/pixelfx --out "$p/three-dao" --cache "$RUNNER_TEMP/dao-cache" | tee evidence/bake.log
-          python3 "$p/three-dao/bake_masters.py" "$p/three-dao/masters"
+          python3 "$studio/master.py" "$p/three-dao/masters"
           cp -a "$p/three-dao/masters" evidence/
           cp "$p/three-dao/studio-batch-report.json" evidence/
           for mode in fist-ultimate body-ultimate artifact-suppress; do

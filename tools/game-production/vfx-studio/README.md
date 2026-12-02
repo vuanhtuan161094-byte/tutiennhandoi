@@ -33,3 +33,6 @@ Read `cultivation-motifs.json` before authoring new skill VFX. Source facts and 
 
 ## Signature master and motion gate (three Dao R1 lessons)
 Read `labs/ultimate-sword-pixel-r10/three-dao/ART_REVIEW_R1.md`. Validate subject silhouette/material at intended display size before runtime; do not upscale rough polygon placeholders. Shared baking is encouraged, identical hero choreography across distinct Dao is not. Keep art-rejected assets out of production; record owner feedback independently from technical PASS.
+
+## V3 signature masters / motion gate
+Use `master.py` for the current authored relief materials (fist, seal); inspect its `master-review.png` at native size and runtime size before approval. It renders 2D normals/UV material details and separate emissive, not generic arbitrary props. Reference `MASTER_MOTION_RESEARCH.md` in three-dao Lab for pinned sources and lessons. Separate hero trajectories by Dao; effects still baked by existing batch.py. No automatic visual pass; retain prior approved actor and body. New master families need appropriate source/reference or authored method, not a copy of this fist/treasure generator.

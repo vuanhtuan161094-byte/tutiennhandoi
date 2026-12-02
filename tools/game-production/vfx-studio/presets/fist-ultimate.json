@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "fist-ultimate",
-  "status": "candidate",
+  "status": "candidate-r2",
   "source": {
     "url": "https://github.com/patch-gg/pixelfx.git",
     "sha": "5294518ce7c72e48b6100a744596e0acf57f2826",
@@ -108,8 +108,8 @@
     },
     {
       "name": "hit",
-      "recipe": "impacts/hit-spark",
-      "frames": 16,
+      "recipe": "impacts/blunt-hit",
+      "frames": 27,
       "options": {
         "palette": [
           "#351c19",
@@ -121,13 +121,45 @@
           "#fff0bd",
           "#ffffff"
         ],
+        "warm": "#ffc16e",
+        "dust": "#a17d66",
+        "clod": "#674335",
         "height": 26,
-        "aim": 0.15,
-        "seed": 4
+        "seed": 9
       },
       "peak_window": [
         0,
-        3
+        6
+      ]
+    },
+    {
+      "name": "wake",
+      "recipe": "melee/thrust",
+      "frames": 24,
+      "options": {
+        "palette": [
+          "#351c19",
+          "#76301c",
+          "#ba4c21",
+          "#e97925",
+          "#ffb542",
+          "#ffd981",
+          "#fff0bd",
+          "#ffffff"
+        ],
+        "sparks": [
+          "#fff0bd",
+          "#ffd981",
+          "#ffb542",
+          "#ba4c21"
+        ],
+        "reach": 82,
+        "x": -40,
+        "seed": 4
+      },
+      "peak_window": [
+        1,
+        7
       ]
     }
   ],
@@ -136,6 +168,7 @@
     "scene": "labs/ultimate-sword-pixel-r10/three-dao/preview.tscn",
     "mode": "fist-ultimate",
     "skill_id": "skill.dao.fist.ultimate",
-    "gameplay_authority": false
+    "gameplay_authority": false,
+    "motion": "directional fist linked to actual hand"
   }
 }
